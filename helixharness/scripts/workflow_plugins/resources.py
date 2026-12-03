@@ -94,4 +94,6 @@ def verify_materialized(root, resource):
     for name, content in resource['files'].items():
         path = safe_path(root, name)
         require(path.is_file() and path.read_bytes() == decode(content), 'frozen resource changed: ' + name)
+        if os.name == 'nt':
+            continue  # Windows filesystems do not preserve POSIX execute bits.
         require(bool(path.stat().st_mode & 0o111) == (name in resource.get('executables', [])), 'frozen resource mode changed: ' + name)

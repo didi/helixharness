@@ -90,7 +90,7 @@ def recent_projects(add=None):
     from .scopes import global_root
     path = global_root() / 'editor-projects.json'
     try:
-        values = json.loads(path.read_text())
+        values = json.loads(path.read_text(encoding='utf-8'))
         if not isinstance(values, list):
             values = []
     except (OSError, ValueError):

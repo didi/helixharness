@@ -66,10 +66,10 @@ def relative(value):
 
 def input_location(value):
     """Accept explicit absolute paths or portable repository-relative paths."""
-    require(isinstance(value, str) and value and '\\' not in value
-            and not any(ord(c) < 32 for c in value), 'invalid input path')
-    if Path(value).is_absolute() or PurePosixPath(value).is_absolute():
-        require('..' not in PurePosixPath(value).parts, 'invalid input path')
+    require(isinstance(value, str) and value and not any(ord(c) < 32 for c in value), 'invalid input path')
+    path = Path(value)
+    if path.is_absolute():
+        require('..' not in path.parts, 'invalid input path')
         return value
     return relative(value)
 

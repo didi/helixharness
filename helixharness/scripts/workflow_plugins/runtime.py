@@ -197,7 +197,7 @@ def context_value(repo, feature, name, plugin):
         filename = 'verify-report.md' if name == 'verify_report' else name + '.md'
         path = safe_path(active if active.exists() else completed, filename)
         require(path.is_file(), 'context artifact missing: ' + name)
-        return normalized_context(name, path.read_text())
+        return normalized_context(name, path.read_text(encoding='utf-8'))
     if name == 'code':
         return code_material(repo, feature)['material']
     if name == 'manual_results':
@@ -530,7 +530,7 @@ def protected_material(repo, feature):
               ('apply-state.json', 'review-state.json', 'archive-review-acceptance.json')]
     completed = safe_path(repo, 'docs/specs/completed/' + feature)
     if completed.exists():
-        paths += [str(p.relative_to(Path(repo).resolve())) for p in sorted(completed.rglob('*')) if p.is_file() or p.is_symlink()]
+        paths += [p.relative_to(Path(repo).resolve()).as_posix() for p in sorted(completed.rglob('*')) if p.is_file() or p.is_symlink()]
     return digest({name: hashlib.sha256(safe_path(repo, name).read_bytes()).hexdigest()
                    if safe_path(repo, name).is_file() else None for name in paths})
 

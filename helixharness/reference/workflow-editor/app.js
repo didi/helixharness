@@ -103,10 +103,9 @@ function renderLibrary(){
 const typeNames={string:'文本',boolean:'是 / 否',integer:'整数',number:'数值',object:'一组命名信息（JSON 对象）',array:'一组条目（JSON 列表）'};
 const typeExamples={string:'一段说明文字',boolean:'true 表示是，false 表示否',integer:'3',number:'0.8',object:'{"name":"示例"}',array:'["条目一","条目二"]'};
 function fieldHelp(text,example,id=''){return `<small class="field-help" ${id?`id="${id}"`:''}>${esc(text)}<span class="field-example">例如：${esc(example)}</span></small>`;}
-const parameterHelp={osim:['测试环境','可暂不填，QA 执行时提示补齐已有测试环境编号；不会创建或部署环境。','osim123'],loan_auto_root:['本机测试工具目录','可暂不填，QA 执行时提示补齐已安装的 loan-auto 工具目录。','/Users/me/tools/loan-auto'],threads:['同时执行的任务数','控制同时跑多少个测试任务；不确定时保留默认值。','3 表示同时最多执行 3 个任务']};
 function field(key,schema,value,attrs=''){
- const type=schema.type,known=parameterHelp[key],label=esc(schema.title||known?.[0]||key)+(schema._required?'（必填）':''),required=schema._required?'required':'',example=schema.enum?schema.enum[0]:schema.default;
- const help=fieldHelp(schema.description||known?.[1]||`传给插件的「${key}」设置，按插件说明填写${schema._required?'，此项必填':'；不需要时可以留空'}。`,example!==undefined?(typeof example==='string'?example:JSON.stringify(example)):known?.[2]||typeExamples[type]||'按插件说明填写');
+ const type=schema.type,label=esc(schema.title||key)+(schema._required?'（必填）':''),required=schema._required?'required':'',example=schema.enum?schema.enum[0]:schema.default;
+ const help=fieldHelp(schema.description||`传给插件的「${key}」设置，按插件说明填写${schema._required?'，此项必填':'；不需要时可以留空'}。`,example!==undefined?(typeof example==='string'?example:JSON.stringify(example)):typeExamples[type]||'按插件说明填写');
  if(schema.enum)return `<label>${label}<select ${attrs} ${required}><option value="">请选择</option>${schema.enum.map(v=>`<option value="${esc(JSON.stringify(v))}" ${JSON.stringify(value)===JSON.stringify(v)?'selected':''}>${esc(v)}</option>`).join('')}</select>${help}</label>`;
  if(type==='boolean')return `<label class="check wp-check-row"><input type="checkbox" ${attrs} ${value?'checked':''}><span>${label}${help}</span></label>`;
  if(['object','array'].includes(type))return `<label>${label}<textarea ${attrs} ${required} placeholder='${esc(typeExamples[type])}'>${esc(value===undefined?'':JSON.stringify(value))}</textarea>${help}</label>`;
@@ -190,7 +189,7 @@ function inputDependencyRow(b,p,key,schema,{readonly=false,workflow=effective?.b
  return `<div class="editor-row" data-input-row="${esc(key)}"><div class="row-head"><strong>${esc(label)}${p.inputs.required?.includes(key)?'（必填）':''}</strong>${readonly?'':`<div><button type="button" class="quiet small" data-change-input="${esc(key)}">${value?'更换':'选择产物'}</button><button type="button" class="quiet small danger" data-delete-input="${esc(key)}">移除</button></div>`}</div>${['file','file_path','directory','literal'].includes(kind)?`<p class="mono">${esc(raw)}</p>`:''}<p class="muted tiny">输入名称：${esc(key)} · ${esc(typeNames[schema.type]||schema.type)}</p></div>`;
 }
 
-function inputChoices(b,schema,key){if(key==='automation'&&builtinRef(editor?.plugin||plugin(b.plugin_id))==='qa-test')return [['','请选择前面的 QA 用例补强结果'],...qaFinalSources(b).map(v=>['artifact:'+v.id+'.automation','QA 用例补强：'+plugin(v.plugin_id).name+'（'+v.id+'）'])];if(key==='manual_results')return [['','未提供'],['context:manual_results','本地人工验收证据']];const choices=[['','不传入'],...availableContexts(b).filter(([,v])=>v[1]===schema.type).map(([k,v])=>['context:'+k,v[0]])];for(const prior of priorBindings(b)){const p=plugin(prior.plugin_id);for(const name of p.outputs.required||[])if(p.outputs.properties[name]?.type===schema.type||(p.outputs.properties[name]?.type==='integer'&&schema.type==='number'))choices.push(['artifact:'+prior.id+'.'+name,'前面插件的结果：'+stepName(editingSteps().find(s=>s.id===prior.slot))+' / '+p.name+' → '+name+'（'+prior.id+'）']);}if(schema.type==='string')choices.push(['file_path','本地文件路径'],['directory','本地目录路径']);choices.push(['literal','直接填写固定内容（JSON）']);return choices;}
+function inputChoices(b,schema,key){if(key==='manual_results')return [['','未提供'],['context:manual_results','本地人工验收证据']];const choices=[['','不传入'],...availableContexts(b).filter(([,v])=>v[1]===schema.type).map(([k,v])=>['context:'+k,v[0]])];for(const prior of priorBindings(b)){const p=plugin(prior.plugin_id);for(const name of p.outputs.required||[])if(p.outputs.properties[name]?.type===schema.type||(p.outputs.properties[name]?.type==='integer'&&schema.type==='number'))choices.push(['artifact:'+prior.id+'.'+name,'前面插件的结果：'+stepName(editingSteps().find(s=>s.id===prior.slot))+' / '+p.name+' → '+name+'（'+prior.id+'）']);}if(schema.type==='string')choices.push(['file_path','本地文件路径'],['directory','本地目录路径']);choices.push(['literal','直接填写固定内容（JSON）']);return choices;}
 
 const coreStages={propose:['需求确认（Propose）','propose'],apply:['实现与验证（Apply）','apply.implementation'],archive:['归档（Archive）','archive']};
 function contextTargets(b,ordered=editingSteps()){const position=ordered.findIndex(s=>s.id===b.slot);return Object.entries(coreStages).filter(([,v])=>position>=0&&position<ordered.findIndex(s=>s.id===v[1]));}
@@ -243,7 +242,7 @@ function drawEditor(){const b=editor.binding,p=editor.plugin,personal=b.scope===
  $('additionEditor').innerHTML=`
  <div class="wp-inspector-title"><h2>插件配置</h2><p class="wp-muted">查看 Skill 信息，选择触发方式并配置输入材料。</p></div>
  <form id="editorForm">
- <div class="inspecthead"><span class="pill ${personal?'personal':'team'}">${personal?'个人插件':b.required?'团队必需插件':'团队可选插件'}</span>${dependencyNote(p)}</div>
+ <div class="inspecthead"><span class="pill ${personal?'personal':'team'}">${personal?'个人插件':b.required?'团队必需插件':'团队可选插件'}</span></div>
  <div class="inspectbody">
  <div class="editor-basics">
  <dl class="skill-summary" aria-label="Skill 信息"><div><dt>Skill 名称</dt><dd id="skillName">${esc(p.name)}</dd></div><div><dt>用途</dt><dd id="skillPurpose">${esc(p.description||'此 Skill 暂未提供用途说明。')}</dd></div><div><dt>所在节点</dt><dd id="skillNode">${esc(position)}</dd></div></dl>
@@ -314,10 +313,10 @@ function renderPicker(){
  $('pickerSearchBox').hidden=pickMode==='stage';$('pickList').hidden=pickMode==='stage';$('addConfirm').hidden=pickMode!=='stage';
  $('stagePlugin').innerHTML='<option value="">先创建空节点，之后再添加插件</option>'+(official.length?'<optgroup label="官方插件">'+official.map(item=>`<option value="builtin:${esc(item.plugin.id)}">${esc(item.label)}</option>`).join('')+'</optgroup>':'')+(entries.length?'<optgroup label="我的本机 Skill">'+entries.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')+'</optgroup>':'');$('stagePlugin').value=pickId;
  $('pickList').innerHTML=entries.filter(s=>(s.name+s.id).toLowerCase().includes(q)).map(s=>`<article class="wp-pick-card"><span class="wp-plugin-icon">SK</span><div><h3>${esc(s.name)}</h3><p>${esc(s.description)}</p><span class="wp-badge">本地 Skill · 按 Skill 内容执行</span></div><button type="button" data-pick="${esc(s.id)}">选择并配置</button></article>`).join('')||'<div class="wp-empty"><h3>此位置暂无可用的本机 Skill</h3><p>只显示适用位置和修改权限匹配的 Skill。可接入自己的 Skill，并勾选当前位置。</p></div>';
- if(pickMode!=='stage'){const cards=official.filter(item=>(item.label+item.plugin.id).toLowerCase().includes(q)).map(({plugin:p,detail})=>`<article class="wp-pick-card"><span class="wp-plugin-icon">OH</span><div><h3>${esc(p.name)}</h3><p>${esc(detail)}</p><p>${esc(p.description)}</p>${dependencyNote(p)}<span class="wp-badge">官方插件 · ${esc(positionLabels(p))}</span></div><button type="button" data-builtin="${esc(p.id)}">选择并配置</button></article>`).join('');$('pickList').innerHTML='<h3 class="picker-section-title">官方插件</h3>'+(cards||'<p class="muted">此位置暂无适用的官方插件。</p>')+'<h3 class="picker-section-title">我的本机 Skill</h3>'+$('pickList').innerHTML;}
+ if(pickMode!=='stage'){const cards=official.filter(item=>(item.label+item.plugin.id).toLowerCase().includes(q)).map(({plugin:p,detail})=>`<article class="wp-pick-card"><span class="wp-plugin-icon">OH</span><div><h3>${esc(p.name)}</h3><p>${esc(detail)}</p><p>${esc(p.description)}</p><span class="wp-badge">官方插件 · ${esc(positionLabels(p))}</span></div><button type="button" data-builtin="${esc(p.id)}">选择并配置</button></article>`).join('');$('pickList').innerHTML='<h3 class="picker-section-title">官方插件</h3>'+(cards||'<p class="muted">此位置暂无适用的官方插件。</p>')+'<h3 class="picker-section-title">我的本机 Skill</h3>'+$('pickList').innerHTML;}
  renderStagePreview();
 }
-function renderStagePreview(){const choice=pickerCatalog().find(item=>'builtin:'+item.plugin.id===pickId),official=choice?.plugin,item=official||registrationList().find(s=>s.id===pickId),box=$('stagePluginPreview');if(pickMode==='stage')$('addConfirm').textContent=item?'继续配置插件':'添加独立节点';$('pickerWriteHint').textContent=writeHint(pickerStep(),!official||!!official.permissions.write_project);box.hidden=!item;if(!item)return;box.innerHTML=`${choice?`<p>${esc(choice.detail)}</p>`:''}<p class="muted">${esc(item.description)}</p>${official?dependencyNote(official):''}${official?`<p class="wp-permissions">官方插件 · 适用位置：${esc(positionLabels(official))}</p>`:`<p class="wp-permissions">本机 Skill</p><p class="mono">入口：${esc(item.source.root)} / ${esc(item.source.entry)}</p>`}<p class="muted tiny">下一步配置插件输入和产物要求，校验通过后加入节点。</p>`;}
+function renderStagePreview(){const choice=pickerCatalog().find(item=>'builtin:'+item.plugin.id===pickId),official=choice?.plugin,item=official||registrationList().find(s=>s.id===pickId),box=$('stagePluginPreview');if(pickMode==='stage')$('addConfirm').textContent=item?'继续配置插件':'添加独立节点';$('pickerWriteHint').textContent=writeHint(pickerStep(),!official||!!official.permissions.write_project);box.hidden=!item;if(!item)return;box.innerHTML=`${choice?`<p>${esc(choice.detail)}</p>`:''}<p class="muted">${esc(item.description)}</p>${official?`<p class="wp-permissions">官方插件 · 适用位置：${esc(positionLabels(official))}</p>`:`<p class="wp-permissions">本机 Skill</p><p class="mono">入口：${esc(item.source.root)} / ${esc(item.source.entry)}</p>`}<p class="muted tiny">下一步配置插件输入和产物要求，校验通过后加入节点。</p>`;}
 $('stagePlugin').onchange=()=>{pickId=$('stagePlugin').value;renderStagePreview();};
 $('addPosition').onchange=renderPicker;
 async function openPicker(mode,slot,id=''){await guardEditor();if(mode!=='stage'&&!steps().some(s=>s.independent))throw Error('请先在三个阶段的前后添加独立节点，再加入插件。');if(mode==='stage'&&!Object.hasOwn(stagePositions,slot))throw Error('请从流程中的添加阶段按钮选择位置。');pickMode=mode;pickStagePosition=mode==='stage'?slot:null;pickId=id;$('pickerForm').reset();$('stageFields').hidden=mode!=='stage';$('stageName').required=mode==='stage';$('positionField').hidden=mode==='stage';$('pickerTitle').textContent=mode==='stage'?'添加独立阶段':'添加插件';$('pickerHint').textContent=mode==='stage'?'执行位置已固定为刚才点击的位置；命名后可选择插件，也可以先创建空节点。':'选择 Skill 后在弹窗内完成配置，校验通过才加入所选位置。';$('addConfirm').textContent=mode==='stage'?'添加独立节点':'添加到流程';$('addPosition').innerHTML=steps().filter(s=>s.independent).map(s=>`<option value="${esc(s.id)}">${esc(stepName(s))}</option>`).join('');if(mode==='stage')$('stageAfter').textContent=stagePositions[pickStagePosition];else if(slot)$('addPosition').value=slot;localError('pickError','');renderPicker();$('picker').showModal();}
@@ -383,9 +382,6 @@ $('flowNav').onclick=()=>run(async()=>{await guardEditor();editingWorkflow=false
 let chosenTemplate=null;
 
 function builtinRef(p){return p?.source.kind==='builtin'?p.source.ref:null;}
-function dependencyHint(p){return {'qa-draft':'可独立使用：生成和审查用例，不代表测试执行通过。','qa-final':'QA 草案可选；接口自动化测试必须在本节点之后，使用补强后的自动化用例。','qa-test':'必需前置：QA 用例补强 → 接口自动化测试。不能直接使用草案；还需已有测试环境和本机 loan-auto。'}[builtinRef(p)]||'';}
-function dependencyNote(p){const text=dependencyHint(p);return text?`<p class="note wp-dependency"><strong>关联关系：</strong>${esc(text)}</p>`:'';}
-function qaFinalSources(b,orderedSteps=editingSteps()){return priorBindings(b,orderedSteps).filter(v=>builtinRef(plugin(v.plugin_id))==='qa-final'&&plugin(v.plugin_id).outputs.required?.includes('automation'));}
 function preventDependencyRemoval(id){const dependents=effective.bundle.bindings.filter(b=>b.id!==id&&Object.values(b.inputs||{}).some(ref=>typeof ref.artifact==='string'&&ref.artifact.slice(0,ref.artifact.lastIndexOf('.'))===id));if(dependents.length)throw Error('无法移除：'+dependents.map(b=>'「'+plugin(b.plugin_id).name+'」').join('、')+'仍使用这个节点的结果。请先移除依赖插件或修改其材料来源。');}
 function builtinFits(p,slot){return pluginFits(p,steps().find(s=>s.id===slot));}
 function builtinCatalog(){return [...new Map((model.official_templates||[]).flatMap(t=>t.plugins).map(p=>[p.id,p])).values(),...platformEntries('plugins').filter(e=>e.downloaded).map(e=>({...e.local_plugin||e.content,id:'catalog.'+e.digest,name:e.name,description:e.description}))];}
@@ -410,23 +406,12 @@ async function openBuiltin(id,slot,next=null,stage=null){
  await guardEditor();if(!effective)throw Error('请先选择或同步一套工作流。');
  next=next||clone(draft);
  const source=builtinCatalog().find(p=>p.id===id);if(!source)throw Error('插件不可用，请重新下载或选择。');
- if(builtinRef(source)==='qa-test'&&!effective.bundle.bindings.some(b=>builtinRef(plugin(b.plugin_id))==='qa-final'))throw Error('无法添加接口自动化测试：请先添加「QA 用例补强」，再把接口自动化测试放在它后面。QA 用例草案不能替代补强。');
  slot=slot||steps().find(s=>builtinFits(source,s.id))?.id;
  if(!slot||!(stage?pluginFits(source,{...stage,id:null,independent:true}):builtinFits(source,slot)))throw Error('请先添加一个允许此插件执行的独立节点。适用位置：'+positionLabels(source));
  const p=clone(source),inputs={},parameters={};
  for(const [key,schema]of Object.entries(p.inputs.properties||{})){if(contexts[key]&&contexts[key][1]===schema.type)inputs[key]={context:key};else if(schema.default!==undefined)inputs[key]={literal:clone(schema.default)};}
  for(const [key,schema]of Object.entries(p.parameters.properties||{}))if(schema.default!==undefined)parameters[key]=clone(schema.default);
  const b={id:uid('personal.step-'),plugin_id:uid('personal.skill-'),slot,scope:'personal',required:true,inputs,parameters};
- const prior=priorBindings(b,additionSteps(stage));
- if(p.source.kind==='builtin'&&p.source.ref==='qa-final'){
-  const draftSource=prior.filter(v=>plugin(v.plugin_id).source.kind==='builtin'&&plugin(v.plugin_id).source.ref==='qa-draft').at(-1);
-  if(draftSource)for(const [key,out]of [['draft_cases','cases'],['draft_automation','automation']])if(plugin(draftSource.plugin_id).outputs.required?.includes(out))inputs[key]={artifact:draftSource.id+'.'+out};
- }
- if(p.source.kind==='builtin'&&(p.inputs.required||[]).includes('automation')){
-  const source=qaFinalSources(b,additionSteps(stage)).at(-1);
-  if(!source)throw Error('无法添加接口自动化测试：当前位置之前没有「QA 用例补强」。请先在实现与验证后添加 QA 用例补强，再把接口自动化测试放在它后面。QA 用例草案不能替代补强。');
-  inputs.automation={artifact:source.id+'.automation'};
- }
  p.id=b.plugin_id;p.slots=[slot];openAddition(p,b,next,stage);
 }
 
@@ -466,7 +451,7 @@ function officialPluginCard(p,{badge='官方插件',buttons='',installations=[]}
  const labels={spec:'需求规格',tasks:'任务清单',reports:'前置检查报告',feature:'当前需求',code:'代码变更',verify_report:'验证报告',environment:'测试环境',automation:'自动化用例',manual_results:'人工验收结果'};
  const inputs=(p.inputs?.required||[]).map(k=>p.inputs.properties?.[k]?.title||labels[k]||'项目材料');
  const needs=[...new Set(inputs)].join('、')||'无需额外输入；执行前核实 Skill 所需环境';
- const output=p.adapter?.kind==='agent-receipt'?(p.adapter.require_artifacts?'执行结论，以及实际文件或目录':'执行结论；按需附带产物'):(p.source?.ref==='qa-test'?'测试结果与执行报告':'测试用例与后续步骤所需材料');
+ const output=p.adapter?.kind==='agent-receipt'?(p.adapter.require_artifacts?'执行结论，以及实际文件或目录':'执行结论；按需附带产物'):'执行结论与产物';
  return `<article class="skillcard skillcard-official"><div class="skillcard-top"><span class="pill">${esc(badge)}</span><span class="muted tiny">v${esc(p.version)}</span></div><h3>${esc(p.name)}</h3><p class="skill-description">${esc(p.description||'尚未提供用途说明。请先查看插件说明，确认用途后再添加。')}</p><dl class="plugin-purpose"><div><dt>执行位置</dt><dd>${esc(pluginUsePositions(p))}</dd></div><div><dt>需要材料</dt><dd>${esc(needs)}</dd></div><div><dt>执行结果</dt><dd>${esc(output)}</dd></div></dl>${installationMarkup({installations})}<div class="cardfoot">${buttons}</div></article>`;
 }
 
@@ -593,7 +578,7 @@ $('deleteWorkflowDialog').addEventListener('cancel',e=>{if(busy)e.preventDefault
 function workflowName(base){const names=new Set((model.workflow_library?.profiles||[]).map(p=>p.name));let value=base,index=2;while(names.has(value))value=base+' '+index++;return value;}
 function officialChoices(){
  const remote=platformEntries('workflows'),remoteIds=new Set(remote.map(e=>e.id)),workflow=(model.official_templates||[]).find(t=>t.id==='basic')?.workflow;
- const choices=[...(model.official_templates||[]).filter(t=>t.id!=='qa-design'&&!remoteIds.has(t.id)),...remote.map(e=>({...e.content,id:'catalog.'+e.digest,name:e.name,description:e.description,version:e.version,platform_entry:e,workflow}))];
+ const choices=[...(model.official_templates||[]).filter(t=>!remoteIds.has(t.id)),...remote.map(e=>({...e.content,id:'catalog.'+e.digest,name:e.name,description:e.description,version:e.version,platform_entry:e,workflow}))];
  const priority=t=>(t.platform_entry?.id||t.id)==='basic'?0:1;
  return choices.sort((a,b)=>priority(a)-priority(b));
 }
@@ -642,7 +627,7 @@ function renderWorkflowHome(){
  if(hasDraft)$('continueWorkflow').onclick=()=>run(async()=>{editingWorkflow=true;await showView('flow');});
  $('officialWorkflows').innerHTML=officialChoices().map(t=>`<article class="workflow-card official-card"><div class="workflow-card-top"><span class="pill">HelixHarness 官方</span><span class="muted tiny">${t.platform_entry?'版本 '+esc(t.version)+' · '+catalogStatus(t.platform_entry):t.stages.length?'＋ '+t.stages.length+' 个独立阶段':'核心三阶段'}</span></div><h3>${esc(t.name)}</h3><p>${esc(t.description)}</p>${t.platform_entry?installationMarkup(t.platform_entry):''}<div class="workflow-card-actions">${t.platform_entry?catalogDownloadButton('workflows',t.platform_entry):''}<button class="wp-primary primary" data-official-apply="${esc(t.id)}">应用此工作流</button><button data-official-detail="${esc(t.id)}">查看工作流 →</button></div><small class="muted">复制到「我的工作流」并设为当前使用</small></article>`).join('');
 }
-function templateFields(t){return (t?.bindings||[]).map(b=>{const p=t.plugins.find(p=>p.id===b.plugin_id);if(p.source?.kind==='builtin'&&p.source.ref==='qa-test')return '<p class="note">默认包含 QA 执行。执行时若缺少测试环境或工具目录，会暂停并提示补齐；补齐后继续，不会自动跳过。</p>';const fields=Object.entries(p.parameters.properties).map(([key,schema])=>field(key,{...schema,title:{osim:'测试环境（如 osim123）',loan_auto_root:'本机 loan-auto 工具目录',threads:'测试并发数'}[key]||schema.title,_required:false},b.parameters[key]??schema.default,`data-workflow-binding="${esc(b.id)}" data-workflow-param="${esc(key)}"`)).join('');return fields?`<h3>${esc(p.name)} · 配置（也可在执行时补齐）</h3>${fields}`:'';}).join('');}
+function templateFields(t){return (t?.bindings||[]).map(b=>{const p=t.plugins.find(p=>p.id===b.plugin_id);const fields=Object.entries(p.parameters.properties).map(([key,schema])=>field(key,{...schema,_required:false},b.parameters[key]??schema.default,`data-workflow-binding="${esc(b.id)}" data-workflow-param="${esc(key)}"`)).join('');return fields?`<h3>${esc(p.name)} · 配置（也可在执行时补齐）</h3>${fields}`:'';}).join('');}
 function templateParameters(container,t=chosenTemplate){const result={};for(const el of container.querySelectorAll('[data-workflow-param]')){const bid=el.dataset.workflowBinding,key=el.dataset.workflowParam,b=t.bindings.find(b=>b.id===bid),p=t.plugins.find(p=>p.id===b.plugin_id);const value=valueOf(el,p.parameters.properties[key]);if(value!==undefined)(result[bid]||={})[key]=value;}return result;}
 function templateWorkflowMarkup(t){
  if(!t.workflow?.steps)throw Error('请重新打开工作流配置页，以加载官方流程节点。');
@@ -653,7 +638,7 @@ function templateWorkflowMarkup(t){
  }
  const pluginCard=b=>{const p=skillPresentation(t.plugins.find(p=>p.id===b.plugin_id),t.registrations||model.registrations);if(!p)return '';
   const rows=(items)=>items.map(([key,value])=>`<div><dt>${esc(key)}</dt><dd>${esc(value!==null&&typeof value==='object'?JSON.stringify(value):value)}</dd></div>`).join('');
-  const parameterRows=Object.entries(p.parameters.properties||{}).map(([key,schema])=>[schema.title||parameterHelp[key]?.[0]||key,b.parameters?.[key]??schema.default??(p.parameters.required?.includes(key)||(p.source?.kind==='builtin'&&p.source.ref==='qa-test'&&['osim','loan_auto_root'].includes(key))?'使用时填写':'未设置')]);
+  const parameterRows=Object.entries(p.parameters.properties||{}).map(([key,schema])=>[schema.title||key,b.parameters?.[key]??schema.default??(p.parameters.required?.includes(key)?'使用时填写':'未设置')]);
   return `<details class="template-plugin"><summary><strong>${esc(p.name)}</strong><span>${triggerLabel(b)} <i>⌄</i></span></summary><div class="template-plugin-config">${p.description?'<p class="skill-description">'+esc(p.description)+'</p>':''}${toolDependencyHint(p)}${pluginConfigurationFields(b,p,{readonly:true,workflow:t,ordered})}${parameterRows.length?'<div class="section"><h3>参数</h3><dl>'+rows(parameterRows)+'</dl></div>':''}</div></details>`;
  };
  const groups=[];
@@ -676,7 +661,6 @@ async function openNewWorkflow(source){
  await cleanForRemote();$('newWorkflowForm').reset();$('newWorkflowScope').value='global';$('newWorkflowRepo').value=model.scope==='project'?model.repo_root:'';renderNewWorkflowScope();
  const library=model.workflow_library||{profiles:[]},templates=officialChoices();
  $('newWorkflowSource').innerHTML=(library.profiles.length?'<optgroup label="我的工作流">'+library.profiles.map(p=>`<option value="profile:${esc(p.id)}">${esc(p.name)}</option>`).join('')+'</optgroup>':'')+'<optgroup label="官方工作流">'+templates.map(t=>`<option value="template:${esc(t.id)}">${esc(t.name)}</option>`).join('')+'</optgroup>';
- if(source==='template:qa-design')source='template:qa-full';
  $('newWorkflowSource').value=source||(library.active_id?'profile:'+library.active_id:templates.length?'template:'+templates[0].id:'');
  $('newWorkflowName').value=workflowName('我的新工作流');renderNewWorkflowSource();localError('newWorkflowError','');$('newWorkflowDialog').showModal();
 }

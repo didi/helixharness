@@ -26,9 +26,9 @@ def source_identity():
     root = Path(__file__).resolve().parents[2]
     paths = sorted((root / 'scripts/workflow_plugins').glob('*.py'))
     paths += sorted((root / 'reference/workflow-editor').glob('*'))
-    paths += sorted((root / 'scripts/update_hosts').glob('*.py'))
     paths += [root / '.codex-plugin/plugin.json', root / '.claude-plugin/marketplace.json',
-              root / 'scripts/version_update.py', root / 'scripts/workflow_plugins_cli.py']
+              root / 'reference/workflow-templates.json', root / 'reference/workflow-plugin-catalog.json',
+              root / 'scripts/workflow_plugins_cli.py']
     checksum = hashlib.sha256()
     for path in paths:
         if path.is_file():
@@ -49,7 +49,7 @@ def request(record, route, body=None):
 
 def read_live(path):
     try:
-        record = json.loads(path.read_text())
+        record = json.loads(path.read_text(encoding='utf-8'))
         info = request(record, 'service')
         if info.get('protocol') == PROTOCOL and info.get('pid') == record.get('pid'):
             return record, info
@@ -75,7 +75,7 @@ def open_editor(repo=None, port=0, no_browser=False):
         acquire(lock)
         if not port:
             try:
-                previous_port = json.loads(path.read_text()).get('port')
+                previous_port = json.loads(path.read_text(encoding='utf-8')).get('port')
                 if type(previous_port) is int and 0 < previous_port < 65536:
                     port = previous_port
             except (OSError, ValueError, AttributeError):
@@ -105,7 +105,8 @@ def open_editor(repo=None, port=0, no_browser=False):
             with (directory / 'service.log').open('ab') as log:
                 process = subprocess.Popen([sys.executable, str(Path(__file__).resolve()), '--serve', str(chosen_port)],
                                            stdin=subprocess.DEVNULL, stdout=log, stderr=log,
-                                           start_new_session=True, env=environment)
+                                           start_new_session=os.name != 'nt', env=environment,
+                                           creationflags=subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0)
             for _ in range(100):
                 record, _ = read_live(path)
                 if record:
@@ -148,7 +149,7 @@ def serve(port):
         server.editor_controls.closed.set()
         server.server_close()
         try:
-            if json.loads(path.read_text()).get('pid') == os.getpid():
+            if json.loads(path.read_text(encoding='utf-8')).get('pid') == os.getpid():
                 path.unlink()
         except (OSError, ValueError):
             pass

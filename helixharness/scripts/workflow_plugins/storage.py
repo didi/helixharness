@@ -40,7 +40,7 @@ def safe_path(root, relative_path):
 def read_json(path):
     require(not Path(path).is_symlink(), 'symlink state rejected')
     try:
-        return json.loads(Path(path).read_text())
+        return json.loads(Path(path).read_text(encoding='utf-8'))
     except (OSError, ValueError) as exc:
         raise PluginError(f'missing or invalid local state: {Path(path).name}') from exc
 
@@ -51,7 +51,7 @@ def write_json(path, value):
     path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     fd, temporary = tempfile.mkstemp(dir=path.parent, prefix='.tmp-')
     try:
-        with os.fdopen(fd, 'w') as stream:
+        with os.fdopen(fd, 'w', encoding='utf-8') as stream:
             stream.write(canonical(value) + '\n')
             stream.flush()
             os.fsync(stream.fileno())
@@ -79,7 +79,7 @@ def private_root(repo, create=False):
                 excluded = Path(repo) / excluded
             require(not excluded.is_symlink(), 'unsafe git exclude')
             excluded.parent.mkdir(parents=True, exist_ok=True)
-            existing = excluded.read_text() if excluded.exists() else ''
+            existing = excluded.read_text(encoding='utf-8') if excluded.exists() else ''
             rule = '/.helixharness/workflow-plugins/'
             if rule not in existing.splitlines():
                 with excluded.open('a') as stream:
@@ -255,7 +255,7 @@ def registration(repo, skill_id, root, entry='SKILL.md', files=None, *, allowed_
     return {'id': skill_id, 'registered': True, 'source_sha256': digest(resource), 'files': list(resource['files'])}
 
 
-def source_snapshot(repo, source, plugin_root=None):
+def source_snapshot(repo, source):
     if source['kind'] == 'installed':
         from .installations import source_snapshot as installed_snapshot
         return installed_snapshot(source)
@@ -505,11 +505,10 @@ def frozen_workflow(repo, feature, stage):
     require(plan is not None, 'frozen workflow requires bound feature')
     content = plan['bundle']['workflow']['resources']['workflows/single/' + stage + '.md']
     target = safe_path(private_root(repo), 'features/' + feature + '/workflow/' + stage + '.md')
+    from atomic_files import atomic_write_text
+    target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     if target.exists():
-        require(target.read_text() == content, 'frozen workflow body drift')
+        require(target.read_text(encoding='utf-8') == content, 'frozen workflow body drift')
     else:
-        target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-        fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-        with os.fdopen(fd, 'w') as stream:
-            stream.write(content)
+        atomic_write_text(target, content, mode=0o600)
     return str(target)

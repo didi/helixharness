@@ -22,7 +22,7 @@ class EditorControls:
         path = self.directory / 'preferences.json'
         if path.exists():
             try:
-                value = json.loads(path.read_text())
+                value = json.loads(path.read_text(encoding='utf-8'))
                 self.validate_settings(value)
                 self.settings.update(value)
             except (ValueError, OSError):
