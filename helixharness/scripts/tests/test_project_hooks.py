@@ -1,6 +1,7 @@
 import base64
 import json
 import os
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -9,7 +10,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 from host_runtime.project_hooks import ProjectHooks
-from project_hooks_cli import _parse_posix_command, _parse_windows_command, project_hooks
+from project_hooks_cli import CLAUDE_LINTER_RUNTIME, _parse_posix_command, _parse_windows_command, project_hooks
+from project_linter import git_bash
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -158,6 +160,84 @@ class ProjectHooksTest(unittest.TestCase):
                 )
                 self.assertNotEqual(0, result.returncode)
                 self.assertEqual(raw, target.read_text())
+
+    def test_claude_hook_runs_after_checkout_moves_to_paths_with_spaces(self):
+        bash = git_bash()
+        if bash is None:
+            self.skipTest("Claude Code shell hooks require Bash")
+
+        with tempfile.TemporaryDirectory(prefix="helix hook spaces ") as directory:
+            root = Path(directory).resolve()
+            original_repo = root / "original checkout"
+            original_repo.mkdir()
+            settings_dir = original_repo / ".claude"
+            settings_dir.mkdir()
+            target = settings_dir / "settings.json"
+            stale_command = shlex.join([
+                r"C:\Old Python\python.exe",
+                "-X", "utf8",
+                r"C:\Old Plugin\plugins\cache\helixharness-marketplace\helix\1.0.0\scripts\project_linter.py",
+                "--repo-root", r"C:\Old Checkout",
+                "--linter", "invariant-check",
+            ])
+            target.write_text(json.dumps({"hooks": {"PostToolUse": [{
+                "matcher": "Write|Edit|MultiEdit",
+                "hooks": [{"type": "command", "command": stale_command, "timeout": 23, "shell": "powershell"}],
+            }]}}), encoding="utf-8")
+            project_hooks(original_repo, "claude-code", "merge")
+            settings = target.read_text(encoding="utf-8")
+            self.assertNotIn(str(original_repo), settings)
+            self.assertNotIn("Old Python", settings)
+            self.assertNotIn("Old Plugin", settings)
+            self.assertNotIn("Old Checkout", settings)
+            handlers = json.loads(settings)["hooks"]["PostToolUse"][0]["hooks"]
+            self.assertEqual(2, len(handlers))
+            self.assertEqual(23, handlers[0]["timeout"])
+            self.assertEqual("bash", handlers[0]["shell"])
+
+            repo = original_repo.rename(root / "relocated checkout")
+            self.assertEqual("pass", project_hooks(repo, "claude-code", "check")["status"])
+            linter = repo / "docs/harness/linters/invariant-check.py"
+            linter.write_text("from pathlib import Path\nprint(Path.cwd().as_posix())\n", encoding="utf-8")
+            result = subprocess.run(
+                [bash, "-c", handlers[0]["command"]],
+                cwd=root,
+                env={
+                    **os.environ,
+                    "PATH": str(Path(sys.executable).parent) + os.pathsep + os.environ["PATH"],
+                    "CLAUDE_PROJECT_DIR": repo.as_posix(),
+                },
+                input="{}",
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            self.assertEqual(repo.as_posix(), result.stdout.strip())
+
+    def test_claude_merge_preserves_team_hook_and_shared_runtime(self):
+        with tempfile.TemporaryDirectory(prefix="helix team ") as directory:
+            repo = Path(directory).resolve()
+            project_hooks(repo, "claude-code", "merge")
+            target = repo / ".claude/settings.json"
+            settings = json.loads(target.read_text(encoding="utf-8"))
+            managed = settings["hooks"]["PostToolUse"][0]["hooks"]
+            custom = {
+                "type": "command",
+                "command": shlex.join([
+                    sys.executable, "-X", "utf8", str(repo / "team/scripts/project_linter.py"),
+                    "--repo-root", str(repo), "--linter", "invariant-check",
+                ]),
+                "shell": "powershell",
+            }
+            managed.insert(0, custom)
+            target.write_text(json.dumps(settings), encoding="utf-8")
+            runtime = repo / next(iter(CLAUDE_LINTER_RUNTIME))
+            shared_source = runtime.read_bytes() + b"\n# Shared project runtime\n"
+            runtime.write_bytes(shared_source)
+            self.assertEqual("pass", project_hooks(repo, "claude-code", "check")["status"])
+            self.assertFalse(project_hooks(repo, "claude-code", "merge")["changed"])
+            self.assertEqual(shared_source, runtime.read_bytes())
+            self.assertEqual(settings, json.loads(target.read_text(encoding="utf-8")))
 
     def test_reinit_replaces_old_python_hooks_and_keeps_custom_hooks(self):
         from project_hooks_cli import project_hooks

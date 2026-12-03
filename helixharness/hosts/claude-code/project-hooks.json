@@ -12,11 +12,13 @@
           "hooks": [
             {
               "type": "command",
-              "command": "\"{python}\" -X utf8 \"{plugin_root}/scripts/project_linter.py\" --repo-root \"{repo_root}\" --linter invariant-check"
+              "command": "[ -n \"$CLAUDE_PROJECT_DIR\" ] || exit 1; linters=\"$CLAUDE_PROJECT_DIR/docs/harness/linters\"; . \"$linters/_helix_python_runtime.sh\" && find_helix_python && exec_helix_python \"$linters/_helix_project_linter.py\" --repo-root \"$CLAUDE_PROJECT_DIR\" --linter invariant-check",
+              "shell": "bash"
             },
             {
               "type": "command",
-              "command": "\"{python}\" -X utf8 \"{plugin_root}/scripts/project_linter.py\" --repo-root \"{repo_root}\" --linter spec-sync-check"
+              "command": "[ -n \"$CLAUDE_PROJECT_DIR\" ] || exit 1; linters=\"$CLAUDE_PROJECT_DIR/docs/harness/linters\"; . \"$linters/_helix_python_runtime.sh\" && find_helix_python && exec_helix_python \"$linters/_helix_project_linter.py\" --repo-root \"$CLAUDE_PROJECT_DIR\" --linter spec-sync-check",
+              "shell": "bash"
             }
           ]
         }
