@@ -44,6 +44,20 @@ Workspace RepoJob 沿用父 Coordinator 显式传入的 `metrics_trigger`（根�
 
 `router_reason` 取公共 Router 本轮返回的受控 `reason`；Propose --loop 固定为 `loop_orchestrated`，Bug Fix 固定为 `bug_fix_active`。同步 recorder 按上一步解析后的有效 consent 写 HelixHarness Ledger 和私有 Workflow Trace，不读取 session，也不得阻塞 Apply；阶段结束后由独立 Runtime 异步补充宿主数据。需要用户回答时只暂停业务交互，保持同一个 Stage Entry 与 `attempt`，不得 `finish` 或重新 `start`；这明确包括最终测试出现失败、正在核对是否属于已知基线并等待用户确认是否接受豁免的场景。用户回答和 Agent 回复由异步 Supplement 按顺序聚合。只有用户明确重新执行入口命令才创建新 Entry 并递增 `attempt`。前置缺失、验证失败、Review 未通过或 Agent 失败分别使用受控 `failure_code`；一旦以 `failed|blocked` 真正收口，本次 Apply 必须停止，后续显式重跑先 `start` 新 attempt，不得继续旧 attempt。
 
+<!-- helixharness:lifecycle-boundaries -->
+<!-- helixharness:plugin-execution:resource-agent -->
+<!-- helixharness:workflow-extensions:team-personal -->
+<!-- helixharness:stage-boundaries -->
+<!-- helixharness:supplemental-context -->
+<!-- helixharness:artifact-reading -->
+
+<!-- helixharness:core:apply.implementation:before -->
+仅在 Router 对本阶段返回 `plugin_execution=enabled` 时，按 `reference/workflow-plugins.md` 运行以下边界并处理交接，直到 `ready=true`。每次阶段转场重新读取 Router 结果。
+
+```bash
+{helix_python} "{plugin_root}/scripts/workflow_plugins_cli.py" --repo-root "{repo_root}" before-core --feature "{feature}" --core apply.implementation --host "{current_platform}"
+```
+
 ## 硬前置
 
 - `docs/specs/active/{feature}/spec.md` 存在；
@@ -173,12 +187,19 @@ Spec 已声明 `视觉还原验收: 是` 时，`## TDD Evidence` 与 `## AC → 
 所有 task 均为 `completed` 后，把 Tasks `status` 更新为 `completed`，再次执行 `validate-tasks --stage apply`；它必须返回 `next_task: null`。再把 Spec `status` 更新为 `implemented`，执行 `validate-tasks --stage archive` 并把返回的 `spec_receipt_sha256`、`tasks_receipt_sha256` 写入 evidence。Evidence 正文必须记录实际验证与 Review 结果且非空。随后执行：
 
 ```bash
-{helix_python} "{plugin_root}/scripts/workflow.py" --repo-root "{repo_root}" archive-preflight --feature "{feature}"
+{helix_python} "{plugin_root}/scripts/workflow.py" --repo-root "{repo_root}" archive-preflight --feature "{feature}" --plugin-core apply.finalize
 ```
 
 只有 preflight 确认 Spec/Tasks 已完成、Evidence 非空、收据摘要匹配、`must_fix_rounds` 为任意非负整数、当前内容与 Review Scope 一致（允许原样暂存、commit、push，不要求 HEAD 相等）、双轴 verdict 通过且阶段轨迹可归档，Apply 才成功。Apply 调用不带 `--review-choice`，不接受 Archive 的直接归档确认替代本轮验证和 Review。Evidence 正文的表达和表格布局由 Agent 根据实际结果负责，脚本不判断标题或语义。失败时保留可续跑状态，不伪造 evidence 有效或提示归档。
 
 preflight 成功后执行 `metrics.py ... trace-event --feature "{feature}" --stage apply --event-id archive_preflight --kind gate --status passed`。该结构化记录失败只输出 warning，不改变已经通过的业务门禁结论。
+
+<!-- helixharness:core:apply.finalize:after -->
+仅在 Router 对本阶段返回 `plugin_execution=enabled` 时，按 `reference/workflow-plugins.md` 运行以下边界并处理交接，直到 `ready=true`。每次阶段转场重新读取 Router 结果。
+
+```bash
+{helix_python} "{plugin_root}/scripts/workflow_plugins_cli.py" --repo-root "{repo_root}" after-core --feature "{feature}" --core apply.finalize --host "{current_platform}"
+```
 
 业务完成后调用：
 

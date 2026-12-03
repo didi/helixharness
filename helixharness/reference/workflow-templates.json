@@ -1,0 +1,72 @@
+{
+  "templates": [
+    {
+      "id": "basic",
+      "name": "基础研发流程",
+      "description": "Propose → Apply → Archive，可自由添加阶段。",
+      "bindings": [],
+      "stages": [],
+      "audience": "日常需求、缺陷修复和通用代码改动",
+      "highlights": [
+        "无额外工具配置",
+        "保留完整测试与独立评审"
+      ],
+      "details": "从需求确认到代码实现、最终测试、双轴评审和归档的一套基础流程。适合先使用 HelixHarness 核心能力，再按需要添加自己的 Skill。",
+      "sequence": [
+        "确认需求与验收标准",
+        "按任务实现并执行测试",
+        "独立评审与验证报告",
+        "检查证据并归档"
+      ],
+      "deliverables": [
+        "需求规格 Spec、任务清单 Tasks",
+        "实现代码、测试与评审证据、验证报告",
+        "归档材料"
+      ],
+      "prerequisites": [
+        "目标项目已完成 HelixHarness 初始化",
+        "项目自身的开发和测试环境可用"
+      ]
+    },
+    {
+      "id": "acceptance-review",
+      "name": "研发与验收标准检查",
+      "description": "在 Propose 后检查需求的验收条件，再开始实现。",
+      "audience": "需要在实现前核对验收条件的单仓项目",
+      "bindings": [
+        {
+          "id": "check-criteria",
+          "plugin_id": "acceptance-check",
+          "slot": "custom.acceptance",
+          "scope": "personal",
+          "required": true,
+          "parameters": {},
+          "inputs": {
+            "spec": {
+              "context": "spec"
+            }
+          }
+        }
+      ],
+      "stages": [
+        {
+          "id": "custom.acceptance",
+          "name": "检查验收标准",
+          "after": "propose",
+          "allow_code_writes": false
+        }
+      ],
+      "sequence": [
+        "形成需求与任务",
+        "检查验收标准",
+        "实现、验证与归档"
+      ],
+      "deliverables": [
+        "验收检查回执"
+      ],
+      "prerequisites": [
+        "已初始化的项目"
+      ]
+    }
+  ]
+}

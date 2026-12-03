@@ -238,3 +238,7 @@ python -m web_ui.demo --port 7860
 ## 开源协议
 
 采用 [Apache License 2.0](LICENSE)。版权和第三方组件声明见 [NOTICE](NOTICE) 与[第三方声明](THIRD_PARTY_NOTICES.md)。
+
+### 工作流插件
+
+在项目中运行 `/helix:config --workflow` 打开本地编辑器。在 Propose、Apply 或 Archive 前后添加 Skill，保存并启用。每个新建的单仓需求会冻结自己的流程和 Skill 资源。[工作流插件协议](helixharness/reference/workflow-plugins.md)

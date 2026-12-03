@@ -11,3 +11,7 @@ This does not replace the licenses of third-party materials distributed with the
 | Tailwind CSS | Third-party CSS framework used to generate the stylesheet distributed with the platform | [Platform notices](helixharness-platform/THIRD_PARTY_NOTICES.md) |
 
 Python dependencies are declared in `helixharness-platform/pyproject.toml` and obtained separately by the package installer. Their upstream licenses apply independently. No model weights or model service credentials are distributed.
+
+## OpenHarness workflow plugins
+
+The workflow plugin controller and editor are adapted from OpenHarness (Copyright 2026 DiDi Financial). The [MIT license](helixharness/reference/OpenHarness-LICENSE.txt) applies to that material.

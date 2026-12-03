@@ -240,3 +240,7 @@ Source version: **HelixHarness 1.1.0 · helixharness-platform 1.0.0**. Public re
 ## License
 
 [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) and [third-party notices](THIRD_PARTY_NOTICES.md) for attribution and separately licensed components.
+
+### Workflow plugins
+
+Run `/helix:config --workflow` in a project to open the local editor. Add a Skill before or after Propose, Apply, or Archive, then save and enable the workflow. Each new single-repository feature pins its workflow and Skill resources. [Workflow plugin protocol](helixharness/reference/workflow-plugins.md)

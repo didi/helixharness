@@ -46,6 +46,20 @@ Workspace RepoJob 沿用父 Coordinator 显式传入的 `metrics_trigger`（根�
 
 `router_reason` 取公共 Router 本轮返回的受控 `reason`；Propose --loop 固定为 `loop_orchestrated`，Bug Fix 固定为 `bug_fix_active`。同步 recorder 按上一步解析后的有效 consent 写 HelixHarness Ledger 和私有 Workflow Trace；阶段结束后由独立 Runtime 异步补充宿主数据，不得阻塞 Archive。知识更新等用户确认只暂停业务交互，保持同一个 Stage Entry 与 `attempt`，不得 `finish` 或重新 `start`；用户回答和 Agent 回复由异步 Supplement 按顺序聚合。只有用户明确重新执行入口命令才创建新 Entry 并递增 `attempt`。门禁失败使用 `blocked + prerequisite_missing`，其他失败使用对应受控 failure code。
 
+<!-- helixharness:lifecycle-boundaries -->
+<!-- helixharness:plugin-execution:resource-agent -->
+<!-- helixharness:workflow-extensions:team-personal -->
+<!-- helixharness:stage-boundaries -->
+<!-- helixharness:supplemental-context -->
+<!-- helixharness:artifact-reading -->
+
+<!-- helixharness:core:archive:before -->
+仅在 Router 对本阶段返回 `plugin_execution=enabled` 时，按 `reference/workflow-plugins.md` 运行以下边界并处理交接，直到 `ready=true`。每次阶段转场重新读取 Router 结果。
+
+```bash
+{helix_python} "{plugin_root}/scripts/workflow_plugins_cli.py" --repo-root "{repo_root}" before-core --feature "{feature}" --core archive --host "{current_platform}"
+```
+
 ## 1. 归档前门禁
 
 先执行统一确定性 preflight：
@@ -175,6 +189,13 @@ Workspace RepoJob 沿用父 Coordinator 显式传入的 `metrics_trigger`（根�
 仅当 `review_accepted_changes=false` 且 `empty_tree_review=false` 时，业务 move 校验成功后，执行 `metrics.py ... finish --feature "{feature}" --stage archive --status completed`，并把第 2 节保存的封存范围作为重复参数传入：`--review-fixed-point "{review_fixed_point}" --review-head "{review_head}" --review-scope-sha256 "{review_scope_sha256}" --archive-scope-sha256 "{archive_scope_sha256}"`，每个 `changed_paths` 再各传一个 shell 安全引用的 `--reviewed-path "{path}"`；范围为空时不传 `--reviewed-path`。本轮已得到能准确覆盖完整需求的单一实现 commit 时再追加 `--implementation-commit "{implementation_commit_id}"`。recorder 会验证 commit 与封存 scope 收据，写入固定证据，并冻结该需求已登记的全部 Stage Entry 及各 Session 日志的当前字节读取上限后唤醒异步 Runtime；没有准确 commit 时自动写分支回退，但 `reviewed_paths` 仍是唯一需求范围。同步路径不读取 transcript/rollout、不复制原始日志、不调用语义分类或其他流程 Archive finalizer。统计失败只输出 warning，不得回滚、重复 move 或改变归档结论。
 
 统计已开启且上述 finish 返回 recorded 时，在最终交付选择前原样展示其 `notice`，标记固定为 `NOTICE:lite_telemetry_delivery_required`。该提示说明：HelixHarness 数据统计已开启；请务必将最终 `eval-log.json` 提交并随功能分支 push，否则平台无法完成关联统计。同一需求的本次交付只展示一次；前文已经展示时，恢复、继续执行或复用已有交付授权时不重复展示。它是交付提醒而非业务门禁；用户选择后按实际执行结果报告状态，不再重复通用 NOTICE。
+
+<!-- helixharness:core:archive:after -->
+仅在 Router 对本阶段返回 `plugin_execution=enabled` 时，按 `reference/workflow-plugins.md` 运行以下边界并处理交接，直到 `ready=true`。每次阶段转场重新读取 Router 结果。
+
+```bash
+{helix_python} "{plugin_root}/scripts/workflow_plugins_cli.py" --repo-root "{repo_root}" after-core --feature "{feature}" --core archive --host "{current_platform}"
+```
 
 ### 最终交付选择
 

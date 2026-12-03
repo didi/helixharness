@@ -36,6 +36,7 @@ $ARGUMENTS
 
 退出码 0 或 2 且 stdout 是有效 JSON 时都按 `action` 处理；只有进程异常、无有效 JSON 或未知 action 才输出 `BLOCKED:workflow_router_failed`，不得退回模型推断。
 
+- `plugin_execution=enabled` 时，先读取 `plugin_runtime`，再读取 Router 返回的冻结正文绝对路径，并传递该阶段的执行模式。若 `plugin_sync.warning` 存在，向用户展示缓存状态。其余模式使用常规阶段正文。
 - `load_workflow` 或 `repair_feature`：完整读取 `workflow` 指向的唯一 `workflows/single/*.md` 或 `workflows/workspace/*.md` 正文并执行，传递 `feature`、`execution_scope`、`workflow_arguments`、可选的 `revision_requested` / `workspace_revision` 与调用 trigger。不得改写路径、同时加载另一 scope、重新判断流程或递归调用公共入口。
 - `recommend_command`：原样展示 recommendation 并停止，不读取工作流正文。
 - `select_feature`：只展示 candidates 让用户选择；回答后保留原始参数，追加 `--feature "{用户确认的 feature}"` 重跑。不得按顺序、修改时间或语义相似度代选。

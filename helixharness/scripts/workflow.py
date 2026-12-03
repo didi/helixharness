@@ -1576,10 +1576,23 @@ def _verify_review_scope(
     }, finalizing=allow_knowledge_drift)
 
 
+def plugin_gate(repo: Path, feature: str, core: str) -> None:
+    from workflow_plugins.runtime import enforce
+    from workflow_plugins.storage import repository_path_cache
+
+    try:
+        with repository_path_cache():
+            enforce(repo, feature, core)
+    except (ValueError, KeyError, TypeError, OSError) as exc:
+        raise WorkflowError(f"workflow plugin gate: {exc}") from exc
+
+
 def archive_preflight(
     repo: Path, feature: str, *, required_archive_state: str | None = None,
-    allow_review_acceptance: bool = True,
+    allow_review_acceptance: bool = True, plugin_core: str = "archive",
 ) -> dict[str, Any]:
+    if plugin_core == "archive":
+        plugin_gate(repo, feature, plugin_core)
     completed = repo / "docs" / "specs" / "completed" / feature_name(feature)
     if os.path.lexists(completed):
         raise WorkflowError("completed feature already exists")
@@ -1653,7 +1666,8 @@ def command_validate_tasks(repo: Path, args: argparse.Namespace) -> dict[str, An
 
 def command_archive_preflight(repo: Path, args: argparse.Namespace) -> dict[str, Any]:
     try:
-        return archive_preflight(repo, args.feature, allow_review_acceptance=args.review_choice)
+        return archive_preflight(repo, args.feature, allow_review_acceptance=args.review_choice,
+                                 plugin_core=getattr(args, "plugin_core", "archive"))
     except ReviewScopeDrift as exc:
         if not args.review_choice or exc.finalizing:
             raise
@@ -1870,6 +1884,7 @@ def command_authorize_knowledge(repo: Path, args: argparse.Namespace) -> dict[st
 
 
 def command_bind_apply(repo: Path, args: argparse.Namespace) -> dict[str, Any]:
+    plugin_gate(repo, args.feature, "apply.implementation")
     return _bind_apply_receipt(repo, args.feature)
 
 
@@ -1955,6 +1970,7 @@ def parser() -> argparse.ArgumentParser:
 
     archive = commands.add_parser("archive-preflight")
     archive.add_argument("--feature", required=True)
+    archive.add_argument("--plugin-core", choices=("apply.finalize", "archive"), default="archive")
     archive.add_argument("--review-choice", action="store_true")
     archive.set_defaults(handler=command_archive_preflight)
 

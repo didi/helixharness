@@ -81,12 +81,26 @@ def _archive_ready(
         if contract['execution_scope'] == 'workspace':
             workspace_archive_preflight(repo, contract['feature'], allow_review_choice=allow_review_choice)
         else:
-            archive_preflight(repo, contract['feature'], allow_review_acceptance=allow_review_choice)
+            archive_preflight(repo, contract['feature'], allow_review_acceptance=allow_review_choice, plugin_core='apply.finalize')
         return True
     except ReviewScopeDrift as exc:
         return allow_review_choice and not exc.finalizing
     except (WorkflowError, WorkspaceError):
         return False
+
+
+def _plugin_stage(repo: Path, feature: str, stage: str) -> dict[str, Any]:
+    from workflow_plugins.runtime import stage_execution
+    from workflow_plugins.storage import frozen_workflow, prepare_feature, repository_path_cache
+
+    with repository_path_cache():
+        plan = prepare_feature(repo, feature)
+        mode = stage_execution(plan)[stage]
+        if mode == 'native':
+            return {'plugin_execution': mode}
+        return {'plugin_execution': mode, 'workflow': frozen_workflow(repo, feature, stage),
+                'plugin_runtime': 'reference/workflow-plugins.md',
+                'plugin_sync': plan.get('startup_sync', {})}
 
 
 def route(repo: Path, *, command: str, feature: str | None = None,
@@ -199,6 +213,15 @@ def route(repo: Path, *, command: str, feature: str | None = None,
             raise RouterError('archive_arguments_not_supported')
         base.update(feature=feature, loop_requested=loop)
         if os.path.lexists(_spec_root(repo, 'completed') / feature):
+            if command == 'archive':
+                from workflow_plugins.runtime import post_archive_slot
+                from workflow_plugins.storage import feature_state, private_root, safe_path
+                snapshot = safe_path(private_root(repo), 'features/' + feature + '/plan.json')
+                if snapshot.is_file():
+                    plan = feature_state(repo, feature, freeze=False)
+                    if any(post_archive_slot(plan, b['slot']) for b in plan['bundle']['bindings']):
+                        return 0, {**base, 'action': 'resume_archive_plugins', 'execution_scope': 'single',
+                                   'stage': 'archive', 'plugin_runtime': 'reference/workflow-plugins.md'}
             raise RouterError('feature_already_archived')
         contract = _feature_contract(repo, feature)
         status = contract['status']
@@ -237,7 +260,8 @@ def route(repo: Path, *, command: str, feature: str | None = None,
                 raise RouterError('bug_fix_stage_invalid')
             # The workflow's repair-preflight decides whether to resume persisted
             # repair state or request a source. Missing source is not a route error.
-            return 0, {**base, 'action': 'repair_feature', 'reason': 'bug_fix_active',
+            stages = {stage: _plugin_stage(repo, feature, stage) for stage in ('propose', 'apply', 'archive')}
+            return 0, {**base, 'action': 'repair_feature', 'reason': 'bug_fix_active', 'plugin_stages': stages,
                        'execution_scope': 'single', 'workflow': 'workflows/single/bug-fix.md',
                        'workflow_arguments': shlex.join([feature, *positionals])}
         else:
@@ -258,13 +282,15 @@ def route(repo: Path, *, command: str, feature: str | None = None,
             if stage in {'apply', 'archive'} and contract['execution_scope'] == 'single':
                 read_regular(_spec_root(repo, 'active') / feature / 'tasks.md', 'tasks.md')
         target = resolve_workflow_target(repo, stage, contract['execution_scope'])
+        if target['execution_scope'] == 'single':
+            target.update(_plugin_stage(repo, feature, stage))
         workflow_arguments = [feature, *positionals]
         if commit_option is not None:
             workflow_arguments.append(commit_option)
         return 0, {**base, **target, 'action': 'load_workflow', 'stage': stage,
                    'reason': 'loop_orchestrated' if loop else 'workflow_resolved',
                    'workflow_arguments': shlex.join(workflow_arguments)}
-    except (ValueError, WorkflowError, WorkspaceError, WorkflowTargetError, OSError) as exc:
+    except (ValueError, KeyError, TypeError, WorkflowError, WorkspaceError, WorkflowTargetError, OSError) as exc:
         return 2, {**base, 'action': 'blocked', 'reason': str(exc)}
 
 
