@@ -12,8 +12,9 @@ import re
 import shlex
 import sys
 import tempfile
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 
+from atomic_files import atomic_write_text
 from host_runtime import HostContractError, HostRegistry
 from host_runtime.project_hooks import StaleBindingPolicy, load_project_hooks, validate_flat_payload
 
@@ -21,6 +22,10 @@ PLUGIN_ROOT = Path(__file__).resolve().parent.parent
 WINDOWS_COMMAND_PREFIX = "powershell.exe -NoProfile -NonInteractive -EncodedCommand "
 KNOWN_LINTERS = ("invariant-check", "spec-sync-check")
 LINTER_SCRIPT_SUFFIX = ("scripts", "project_linter.py")
+CLAUDE_LINTER_RUNTIME = {
+    "docs/harness/linters/_helix_python_runtime.sh": "python_runtime.sh",
+    "docs/harness/linters/_helix_project_linter.py": "project_linter.py",
+}
 
 
 def windows_command(argv: list[str]) -> str:
@@ -128,6 +133,27 @@ def _warn_preserved(warnings: list[str], command: str) -> None:
         warnings.append(warning)
 
 
+def _is_legacy_claude_linter(command: str, name: str) -> bool:
+    """Match the generated absolute-path form, including checkouts from another OS."""
+    argv = _parse_posix_command(command)
+    if (
+        argv is None
+        or len(argv) != 8
+        or argv[1:3] != ["-X", "utf8"]
+        or argv[4] != "--repo-root"
+        or argv[6:] != ["--linter", name]
+        or command != shlex.join(argv)
+    ):
+        return False
+    for path_type in (PurePosixPath, PureWindowsPath):
+        if (
+            all(path_type(argv[index]).is_absolute() for index in (0, 3, 5))
+            and path_type(argv[3]).parts[-2:] == LINTER_SCRIPT_SUFFIX
+        ):
+            return True
+    return False
+
+
 def is_bound_linter_command(command: str, linter_args: list[str]) -> bool:
     """Recognize our generated command with any absolute interpreter path (legacy exact_args)."""
     if command.startswith(WINDOWS_COMMAND_PREFIX):
@@ -170,6 +196,7 @@ def merge_payload(
     required: dict,
     bound_linters: dict[str, tuple[str, list[str]]],
     policy: StaleBindingPolicy,
+    claude_linters: dict[str, str],
 ) -> tuple[dict, list[str]]:
     """Merge required hooks into current settings, returning (merged, warnings).
 
@@ -223,6 +250,12 @@ def merge_payload(
                                 old_windows = existing.get("commandWindows")
                                 if isinstance(old_windows, str) and recognize_linter_command(old_windows, policy) == handler_linter_name:
                                     is_match = True
+                        elif command in claude_linters:
+                            is_match = (
+                                old_command == command
+                                or old_command == legacy
+                                or _is_legacy_claude_linter(old_command, claude_linters[command])
+                            )
                         else:
                             # Legacy exact_args recognition
                             if linter_args:
@@ -324,34 +357,55 @@ def project_hooks(repo: Path, platform: str, action: str, strict: bool = False) 
         validate_events(current.get("hooks", {}))
     required = copy.deepcopy(contract.payload)
     bound_linters: dict[str, tuple[str, list[str]]] = {}
-    # Bind the interpreter that actually passed preflight, including paths with
-    # spaces. No dependency on python3 aliases, WSL or head in project hooks.
+    claude_linters: dict[str, str] = {}
+    # Claude project settings travel with the checkout. Other hosts retain
+    # their existing binding to the interpreter that passed preflight.
     for groups in required["hooks"].values():
         for group in groups:
             for handler in ([group] if flat else group["hooks"]):
                 template = handler.get("command", "")
-                for name in ("invariant-check", "spec-sync-check"):
+                if platform == "claude-code":
+                    _, _, name = template.rpartition(" --linter ")
+                    if name in KNOWN_LINTERS:
+                        claude_linters[template] = name
+                        bound_linters[template] = (f"bash docs/harness/linters/{name}.sh 2>&1 | head -50", [])
+                    continue
+                for name in KNOWN_LINTERS:
                     expected = '"{python}" -X utf8 "{plugin_root}/scripts/project_linter.py" --repo-root "{repo_root}" --linter ' + name
+                    if template != expected:
+                        continue
                     legacy = f"bash docs/harness/linters/{name}.sh 2>&1 | head -50"
-                    if template == expected:
-                        argv = [sys.executable, "-X", "utf8", str(PLUGIN_ROOT / "scripts/project_linter.py"),
-                                "--repo-root", str(repo), "--linter", name]
-                        command = windows_command(argv) if os.name == "nt" else shlex.join(argv)
-                        handler["command"] = command
-                        if platform == "codex":
-                            handler["commandWindows"] = windows_command(argv)
-                        elif platform == "claude-code" and os.name == "nt":
-                            # Claude shell form is explicitly Git Bash; POSIX quote
-                            # native paths rather than sending them through cmd.exe.
-                            handler["command"] = shlex.join(argv)
-                            handler["shell"] = "bash"
-                        bound_linters[handler["command"]] = (legacy, argv[1:])
+                    argv = [sys.executable, "-X", "utf8", str(PLUGIN_ROOT / "scripts/project_linter.py"),
+                            "--repo-root", str(repo), "--linter", name]
+                    command = windows_command(argv) if os.name == "nt" else shlex.join(argv)
+                    handler["command"] = command
+                    if platform == "codex":
+                        handler["commandWindows"] = windows_command(argv)
+                    bound_linters[command] = (legacy, argv[1:])
     if flat:
         merged, merge_warnings = merge_flat_payload(current, required, bound_linters), []
     else:
-        merged, merge_warnings = merge_payload(current, required, bound_linters, contract.stale_binding_policy)
+        merged, merge_warnings = merge_payload(
+            current, required, bound_linters, contract.stale_binding_policy, claude_linters
+        )
+    runtime_updates = {}
+    if platform == "claude-code":
+        # Project hooks run outside the plugin's environment. Ship the runtime
+        # alongside the project's linters so a shared checkout can run on its own.
+        for relative_path, source in CLAUDE_LINTER_RUNTIME.items():
+            destination = repo / relative_path
+            if (
+                destination.is_symlink()
+                or destination.parent.is_symlink()
+                or not destination.resolve().is_relative_to(repo)
+            ):
+                raise ValueError("project linter runtime target escapes repository")
+            content = (PLUGIN_ROOT / "scripts" / source).read_text(encoding="utf-8")
+            if not destination.exists() or destination.read_text(encoding="utf-8") != content:
+                runtime_updates[destination] = content
+    settings_changed = not exists or original != merged
     if action == "check":
-        if not exists or original != merged:
+        if settings_changed or runtime_updates:
             if contract.stale_binding_policy.check == "warn" and not strict:
                 return {
                     "status": "pass",
@@ -360,8 +414,10 @@ def project_hooks(repo: Path, platform: str, action: str, strict: bool = False) 
                 }
             raise ValueError("project_hooks_missing_or_duplicated")
         return {"status": "pass", "settings_file": contract.settings_file}
-    changed = not exists or original != merged
-    if changed:
+    for destination, content in runtime_updates.items():
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        atomic_write_text(destination, content)
+    if settings_changed:
         target.parent.mkdir(parents=True, exist_ok=True)
         fd, temporary = tempfile.mkstemp(
             prefix=".helixharness-hooks-", dir=target.parent
@@ -376,7 +432,7 @@ def project_hooks(repo: Path, platform: str, action: str, strict: bool = False) 
             Path(temporary).unlink(missing_ok=True)
     result = {
         "status": "merged",
-        "changed": changed,
+        "changed": settings_changed or bool(runtime_updates),
         "settings_file": contract.settings_file,
     }
     if merge_warnings:

@@ -529,8 +529,11 @@ service 的 `--knowledge` 导入分支在此验证导入产物后，才补做 St
 项目 hooks 是完成门禁的一部分，不能以 bootstrap 的 `parent-owned` 或合并请求代替实际文件：
 
 - `resources.project_hooks.owner=parent` 时，父流程在 bootstrap 返回后执行
-  `{helix_python} "{plugin_root}/scripts/project_hooks_cli.py" --repo-root {repo_root} --platform {canonical_host_id} merge`。
+  `{helix_python} "{plugin_root}/scripts/project_hooks_cli.py" --repo-root "{repo_root}" --platform "{canonical_host_id}" merge`。
 - `owner=bootstrap` 时由 bootstrap 按原有宿主写入权限执行同一 `merge` 命令；父流程不得绕过宿主配置权限。
+- Claude Code 的 `merge` 同时生成 `docs/harness/linters/_helix_python_runtime.sh` 与
+  `docs/harness/linters/_helix_project_linter.py`。共享项目 hook 时，将这两个文件与
+  `.claude/settings.json` 一起纳入版本控制。
 - 两种 owner 均由父流程执行同一路径的 `check`，核对实际 settings 的必需 hook、去重与 JSON 结构；
   `settings_file=null` 时工具返回明确 skipped。`check` 的严格程度按当前 Host Kit 的
   `resources.project_hooks.stale_binding_policy.check` 分档：默认 `fail` 时缺失或重复即抛

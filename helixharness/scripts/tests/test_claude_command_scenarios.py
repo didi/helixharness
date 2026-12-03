@@ -310,7 +310,11 @@ class ClaudeCommandScenariosTest(unittest.TestCase):
                 for group in current["hooks"]["PostToolUse"]:
                     if group["matcher"] == "Write|Edit|MultiEdit":
                         for hook in group["hooks"]:
-                            self.process(["sh", "-c", hook["command"]], repo=repo)
+                            self.process(
+                                [hook["shell"], "-c", hook["command"]],
+                                repo=repo,
+                                env={**self.env, "CLAUDE_PROJECT_DIR": repo.as_posix()},
+                            )
                 self.assertEqual((repo / "hook-observed.txt").read_text().splitlines(), ["invariant", "spec-sync"])
                 self.assertEqual(entry.read_bytes(), entry_before)
 
