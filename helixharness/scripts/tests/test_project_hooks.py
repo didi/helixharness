@@ -2,7 +2,6 @@ import base64
 import json
 import os
 import shlex
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -12,6 +11,7 @@ from unittest.mock import patch
 
 from host_runtime.project_hooks import ProjectHooks
 from project_hooks_cli import _parse_posix_command, _parse_windows_command, project_hooks
+from project_linter import git_bash
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -162,7 +162,7 @@ class ProjectHooksTest(unittest.TestCase):
                 self.assertEqual(raw, target.read_text())
 
     def test_claude_hook_runs_after_checkout_moves_to_paths_with_spaces(self):
-        bash = shutil.which("bash")
+        bash = git_bash()
         if bash is None:
             self.skipTest("Claude Code shell hooks require Bash")
 
