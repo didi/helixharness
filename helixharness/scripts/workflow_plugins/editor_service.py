@@ -18,8 +18,8 @@ PROTOCOL = 1
 
 
 def runtime_root():
-    return Path(os.environ.get('HELIXHARNESS_EDITOR_RUNTIME_DIR',
-                               str(Path.home() / '.cache/helixharness/workflow-editor'))).resolve()
+    from workflow_plugins.scopes import user_directory
+    return user_directory('HELIXHARNESS_EDITOR_RUNTIME_DIR', '.cache/helixharness/workflow-editor')
 
 
 def source_identity():

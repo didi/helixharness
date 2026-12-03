@@ -6,18 +6,37 @@ from contextvars import ContextVar
 import os
 from pathlib import Path
 
-from .contract import require
+from .contract import PluginError, require
 
 
 editor_home = ContextVar("helixharness_editor_home", default=None)
+
+
+def user_directory(override, relative):
+    configured = os.environ.get(override)
+    if configured:
+        return Path(configured).expanduser().resolve()
+    try:
+        home = Path.home()
+    except RuntimeError as exc:
+        # Windows hosts can start a child with neither USERPROFILE nor HOMEDRIVE.
+        # Read the same account profile through the shell in that environment.
+        if os.name != 'nt':
+            raise PluginError(f'Cannot locate the user directory. Set {override}.') from exc
+        import ctypes
+        profile = ctypes.create_unicode_buffer(260)
+        csidl_profile = 0x0028
+        if ctypes.windll.shell32.SHGetFolderPathW(None, csidl_profile, None, 0, profile) != 0 or not profile.value:
+            raise PluginError(f'Cannot locate the Windows profile. Set {override}.') from exc
+        home = Path(profile.value)
+    return (home / relative).resolve()
 
 
 def global_root():
     """Keep personal settings outside business repositories and plugin installations."""
     if editor_home.get() is not None:
         return editor_home.get()
-    return Path(os.environ.get('HELIXHARNESS_WORKFLOW_HOME',
-                               str(Path.home() / '.config/helixharness/workflows'))).expanduser().resolve()
+    return user_directory('HELIXHARNESS_WORKFLOW_HOME', '.config/helixharness/workflows')
 
 
 def is_global(repo):

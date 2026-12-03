@@ -17,6 +17,24 @@ from workflow_plugin_fixtures import fixture_bundle
 
 
 class WorkflowPluginLifecycleTests(unittest.TestCase):
+    def test_configured_directories_work_without_a_user_profile(self):
+        from workflow_plugins.editor_service import runtime_root
+        from workflow_plugins.scopes import global_root
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory).resolve()
+            overrides = {'HELIXHARNESS_WORKFLOW_HOME': str(base / 'settings'),
+                         'HELIXHARNESS_EDITOR_RUNTIME_DIR': str(base / 'editor')}
+            with patch.dict(os.environ, overrides), patch.object(Path, 'home', side_effect=RuntimeError):
+                self.assertEqual(global_root(), base / 'settings')
+                self.assertEqual(runtime_root(), base / 'editor')
+
+    @unittest.skipUnless(os.name == 'nt', 'Windows account profile')
+    def test_scrubbed_windows_host_resolves_the_current_profile(self):
+        from workflow_plugins.scopes import user_directory
+        expected = (Path.home() / '.config/helixharness/workflows').resolve()
+        with patch.dict(os.environ, {'HELIXHARNESS_WORKFLOW_HOME': ''}), patch.object(Path, 'home', side_effect=RuntimeError):
+            self.assertEqual(user_directory('HELIXHARNESS_WORKFLOW_HOME', '.config/helixharness/workflows'), expected)
+
     def test_edit_freeze_submit_and_resume(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
