@@ -1,0 +1,15 @@
+{
+  "projection_version": "1.0",
+  "surface": "native-command",
+  "entrypoints": {
+    "init": ["commands/init.md", "commands/init.md"],
+    "propose": ["commands/propose.md", "commands/propose.md"],
+    "apply": ["commands/apply.md", "commands/apply.md"],
+    "archive": ["commands/archive.md", "commands/archive.md"],
+    "ut": ["commands/ut.md", "commands/ut.md"],
+    "bug-fix": ["commands/bug-fix.md", "commands/bug-fix.md"],
+    "update": ["commands/update.md", "commands/update.md"],
+    "status": ["commands/status.md", "commands/status.md"],
+    "config": ["commands/config.md", "commands/config.md"]
+  }
+}

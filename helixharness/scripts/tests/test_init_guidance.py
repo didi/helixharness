@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 import json
 import os
 import subprocess
@@ -61,6 +62,7 @@ class InitGuidanceTest(unittest.TestCase):
                 block = source.split(START)[1].split(END)[0]
                 self.assertIn("Cursor", block)
                 self.assertIn("Claude Code / Codex", block)
+                self.assertIn("Pi Coding Agent", block)
                 commands = COMMANDS if mode == "service" else ("init", "propose", "apply", "archive")
                 for command in commands:
                     self.assertIn(f"/helix-{command}", block)
@@ -72,7 +74,7 @@ class InitGuidanceTest(unittest.TestCase):
                     self.assertIn("Workspace 根不支持 BugFix", block)
 
     def test_all_hosts_and_modes_generate_check_and_repeat_without_rewriting(self):
-        for platform in ("cursor", "codex", "claude-code"):
+        for platform in ("cursor", "codex", "claude-code", "pi"):
             for mode in ("service", "frontend", "fullstack", "greenfield", "workspace"):
                 with self.subTest(platform=platform, mode=mode):
                     entry = self.repo / ("CLAUDE.md" if platform == "claude-code" else "AGENTS.md")
@@ -107,6 +109,40 @@ class InitGuidanceTest(unittest.TestCase):
         self.assertEqual(agents.read_bytes(), b"# Existing Codex and Cursor rules\n")
         self.assertEqual(self.cli("claude-code", action="check")["status"], "pass")
         self.assertEqual({p.name for p in self.repo.iterdir()}, {"AGENTS.md", "CLAUDE.md"})
+
+    def test_pi_codex_cursor_all_orders_preserve_one_guidance_block_and_user_files(self):
+        original = ('# 用户规则\r\n保留 `/helix:propose "需求 空格.md" --loop` 原文。\r\n'
+                    '```text\r\n/helix-propose 是用户记录，不做全局替换。\r\n```\r\n').encode()
+        preserved = {
+            "CLAUDE.md": b"# Existing Claude rules\n",
+            ".claude/settings.json": b'{"user":"claude"}\n',
+            ".codex/hooks.json": b'{"user":"codex"}\n',
+            ".cursor/hooks.json": b'{"user":"cursor"}\n',
+            ".pi/settings.json": b'{"packages":["./synthetic-package"]}\n',
+        }
+        for name, content in preserved.items():
+            target = self.repo / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(content)
+        entry = self.repo / "AGENTS.md"
+        for mode in ("service", "workspace"):
+            expected = None
+            for order in itertools.permutations(("pi", "codex", "cursor")):
+                with self.subTest(mode=mode, order=order):
+                    entry.write_bytes(original)
+                    for index, platform in enumerate(order):
+                        self.assertEqual(self.cli(platform, mode)["changed"], index == 0)
+                        self.assertEqual(self.cli(platform, mode, "check")["status"], "pass")
+                    actual = entry.read_bytes()
+                    self.assertTrue(actual.startswith(original))
+                    self.assertEqual(actual.count(START.encode()), 1)
+                    self.assertEqual(actual.count(END.encode()), 1)
+                    self.assertIn(b"Pi Coding Agent", actual)
+                    if expected is None:
+                        expected = actual
+                    self.assertEqual(actual, expected)
+                    for name, content in preserved.items():
+                        self.assertEqual((self.repo / name).read_bytes(), content, name)
 
     def test_exact_legacy_blocks_migrate_only_the_owned_section(self):
         for mode, legacy, title in (("service", LEGACY_SINGLE, "HelixHarness 导航"),
@@ -237,7 +273,7 @@ class InitGuidanceTest(unittest.TestCase):
     def test_crlf_entry_is_left_untouched_and_stays_idempotent(self):
         # Windows editors save AGENTS.md with CRLF. check_text tolerates that, so a
         # merge must not answer "changed" by rewriting the block back to LF.
-        for platform in ("cursor", "codex", "claude-code"):
+        for platform in ("cursor", "codex", "claude-code", "pi"):
             with self.subTest(platform=platform):
                 entry = self.repo / ("CLAUDE.md" if platform == "claude-code" else "AGENTS.md")
                 entry.write_bytes(self.template("service").replace("\n", "\r\n").encode())

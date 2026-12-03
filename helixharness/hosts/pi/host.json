@@ -1,0 +1,54 @@
+{
+  "host_id": "pi",
+  "host_api_version": "1.2",
+  "aliases": [],
+  "support": {
+    "level": "stable",
+    "display_name": "Pi Coding Agent",
+    "evidence": null,
+    "limitations": [
+      "Stable scope: Pi Coding Agent 1.7.0 on macOS, including native local installation, completion and execution of /helix:status. The extension registers nine /helix:xxx commands.",
+      "Linux uses the POSIX runtime and awaits native acceptance. Native Windows uses PowerShell preflight and Git for Windows Bash for project commands. Windows terminal interaction and real-model workflows await native acceptance.",
+      "Stage-only telemetry is consent-gated. Native token totals, tool counts, native conversation collection and session-end telemetry cleanup are unsupported. Unknown usage must not be reported as zero.",
+      "When Pi and another host report telemetry under the same OS account, pending reports from the other host can be lost. Use separate OS accounts if both must report.",
+      "Helix upgrades require manual reinstallation of the local package. The full D2C visual and completion chain is unsupported.",
+      "AFK child questions return to the parent as input_required; the original child conversation cannot be resumed through reply/resume. A subsequent dispatch requires the canonical recovery decision and a new logical job, never an automatic retry.",
+      "Pi extensions execute with the permissions of the Pi process. Native path checks and restricted reviewer tools are not an operating-system sandbox. Writer shell commands still require the canonical ownership contract.",
+      "Project settings hooks are unsupported; settings_file is null. This adapter does not modify Claude Code, Codex or Cursor installations, hooks or settings."
+    ]
+  },
+  "capabilities": {
+    "command_surface": "native",
+    "skill_discovery": "emulated",
+    "session_start": "emulated",
+    "session_end": "unsupported",
+    "stop_hook": "unsupported",
+    "failure_hook": "unsupported",
+    "command_lifecycle": "native",
+    "workflow_transition": "emulated",
+    "subagents": "emulated",
+    "unit_test_workflow": "emulated",
+    "task_tracking": "emulated",
+    "project_hooks": "unsupported",
+    "project_checks": "emulated",
+    "session_events": "unsupported",
+    "telemetry": "emulated",
+    "plugin_install": "native",
+    "plugin_update": "unsupported"
+  },
+  "adapters": {
+    "distribution": "resource:hosts/pi/package.json",
+    "installer": "resource:hosts/pi/installer.md",
+    "command_projection": "resource:hosts/pi/command-projection.json",
+    "runtime": "resource:hosts/pi/runtime.md",
+    "subagent_protocol": "resource:hosts/pi/subagent.md",
+    "workflow_transition": "resource:hosts/pi/workflow-transition.md",
+    "project_config": "resource:hosts/pi/project.json",
+    "project_hooks": "resource:hosts/pi/project-hooks.json",
+    "ut": "resource:hosts/pi/ut.md",
+    "lifecycle": "resource:hosts/pi/lifecycle.md",
+    "telemetry_protocol": "resource:hosts/shared/telemetry.md",
+    "telemetry": "python:telemetry_hosts.pi:PiAdapter",
+    "version": "python:update_hosts.pi:plugin_version"
+  }
+}
