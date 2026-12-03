@@ -14,7 +14,7 @@ import sys
 import tempfile
 from pathlib import Path, PurePosixPath, PureWindowsPath
 
-from atomic_files import atomic_write_text
+from atomic_files import atomic_create_text
 from host_runtime import HostContractError, HostRegistry
 from host_runtime.project_hooks import StaleBindingPolicy, load_project_hooks, validate_flat_payload
 
@@ -22,6 +22,8 @@ PLUGIN_ROOT = Path(__file__).resolve().parent.parent
 WINDOWS_COMMAND_PREFIX = "powershell.exe -NoProfile -NonInteractive -EncodedCommand "
 KNOWN_LINTERS = ("invariant-check", "spec-sync-check")
 LINTER_SCRIPT_SUFFIX = ("scripts", "project_linter.py")
+# These project-owned paths define the current runtime interface. Reserve new
+# paths for incompatible interface revisions.
 CLAUDE_LINTER_RUNTIME = {
     "docs/harness/linters/_helix_python_runtime.sh": "python_runtime.sh",
     "docs/harness/linters/_helix_project_linter.py": "project_linter.py",
@@ -146,10 +148,15 @@ def _is_legacy_claude_linter(command: str, name: str) -> bool:
     ):
         return False
     for path_type in (PurePosixPath, PureWindowsPath):
-        if (
-            all(path_type(argv[index]).is_absolute() for index in (0, 3, 5))
-            and path_type(argv[3]).parts[-2:] == LINTER_SCRIPT_SUFFIX
-        ):
+        if not all(path_type(argv[index]).is_absolute() for index in (0, 3, 5)):
+            continue
+        script = path_type(argv[3])
+        if script.parts[-2:] != LINTER_SCRIPT_SUFFIX:
+            continue
+        plugin = script.parent.parent
+        if plugin == path_type(str(PLUGIN_ROOT)):
+            return True
+        if plugin.parts[-5:-1] == ("plugins", "cache", "helixharness-marketplace", "helix"):
             return True
     return False
 
@@ -290,9 +297,12 @@ def merge_payload(
                                         existing["commandWindows"] = handler["commandWindows"]
                                     elif looks_like_linter_command(old_windows):
                                         _warn_preserved(warnings, old_windows)
-                            for key in ("commandWindows", "shell"):
-                                if key in handler:
-                                    existing.setdefault(key, handler[key])
+                            if command in claude_linters:
+                                existing["shell"] = handler["shell"]
+                            else:
+                                for key in ("commandWindows", "shell"):
+                                    if key in handler:
+                                        existing.setdefault(key, handler[key])
                         kept.append(existing)
                     group["hooks"] = kept
                 if not found:
@@ -400,9 +410,11 @@ def project_hooks(repo: Path, platform: str, action: str, strict: bool = False) 
                 or not destination.resolve().is_relative_to(repo)
             ):
                 raise ValueError("project linter runtime target escapes repository")
-            content = (PLUGIN_ROOT / "scripts" / source).read_text(encoding="utf-8")
-            if not destination.exists() or destination.read_text(encoding="utf-8") != content:
-                runtime_updates[destination] = content
+            if destination.is_file():
+                continue
+            if destination.exists():
+                raise ValueError("project linter runtime target must be a file")
+            runtime_updates[destination] = source
     settings_changed = not exists or original != merged
     if action == "check":
         if settings_changed or runtime_updates:
@@ -414,9 +426,10 @@ def project_hooks(repo: Path, platform: str, action: str, strict: bool = False) 
                 }
             raise ValueError("project_hooks_missing_or_duplicated")
         return {"status": "pass", "settings_file": contract.settings_file}
-    for destination, content in runtime_updates.items():
+    for destination, source in runtime_updates.items():
+        content = (PLUGIN_ROOT / "scripts" / source).read_text(encoding="utf-8")
         destination.parent.mkdir(parents=True, exist_ok=True)
-        atomic_write_text(destination, content)
+        atomic_create_text(destination, content)
     if settings_changed:
         target.parent.mkdir(parents=True, exist_ok=True)
         fd, temporary = tempfile.mkstemp(
