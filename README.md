@@ -246,3 +246,5 @@ Source version: **HelixHarness 1.2.0 · helixharness-platform 1.0.0**. Public re
 ### Workflow plugins
 
 Run `/helix:config --workflow` in a project to open the local editor. Add a Skill before or after Propose, Apply, or Archive, then save and enable the workflow. Each new single-repository feature pins its workflow and Skill resources. [Workflow plugin protocol](helixharness/reference/workflow-plugins.md)
+
+The editor and controller are adapted from OpenHarness. The distribution includes one basic workflow template and an optional acceptance checker. You can register local Skills and use the editor offline.

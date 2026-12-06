@@ -244,3 +244,5 @@ python -m web_ui.demo --port 7860
 ### 工作流插件
 
 在项目中运行 `/helix:config --workflow` 打开本地编辑器。在 Propose、Apply 或 Archive 前后添加 Skill，保存并启用。每个新建的单仓需求会冻结自己的流程和 Skill 资源。[工作流插件协议](helixharness/reference/workflow-plugins.md)
+
+编辑器和控制器改编自 OpenHarness。发行包提供一个基础工作流模板和可选的验收检查插件，支持离线配置和接入自己的本机 Skill。

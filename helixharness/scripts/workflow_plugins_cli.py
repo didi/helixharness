@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Local Lite workflow plugins. Configuration is fetched; execution stays local."""
+"""Local Lite workflow plugins. Local configuration and execution."""
 from __future__ import annotations
 
 import argparse
@@ -22,13 +22,11 @@ from workflow_plugins.runtime import (
     submit_result,
 )
 from workflow_plugins.storage import (
-    bind,
     feature_state,
     private_root,
     read_binding,
     registration,
     source_snapshot,
-    sync,
 )
 
 
@@ -36,12 +34,6 @@ def parser():
     result = argparse.ArgumentParser(description=__doc__)
     result.add_argument('--repo-root', help='执行目标仓库；configure 不填时编辑个人全局配置')
     commands = result.add_subparsers(dest='command', required=True)
-    item = commands.add_parser('bind')
-    item.add_argument('--endpoint', required=True)
-    item.add_argument('--project-id')
-    item.add_argument('--team-id')
-    item.add_argument('--workflow-id')
-    commands.add_parser('sync')
     item = commands.add_parser('configure', help='打开本地个人工作流配置页面')
     item.add_argument('--no-browser', action='store_true')
     item.add_argument('--port', type=int, default=0)
@@ -118,9 +110,7 @@ def main(argv=None):
         command_parser.error('--repo-root is required for execution commands')
     repo = Path(args.repo_root).expanduser().resolve() if args.repo_root else None
     try:
-        if args.command == 'bind':
-            value = bind(repo, args.endpoint, args.project_id, team_id=args.team_id, workflow_id=args.workflow_id)
-        elif args.command == 'configure':
+        if args.command == 'configure':
             from workflow_plugins.local_config import configure
             value = configure(repo, args.port, args.no_browser)
         elif args.command == 'doctor':
@@ -147,8 +137,6 @@ def main(argv=None):
             with open(args.parameters_file, encoding='utf-8') as stream:
                 supplied = json.load(stream)
             value = configure(repo, args.feature, args.binding, supplied)
-        elif args.command == 'sync':
-            value = sync(repo)
         elif args.command == 'local-skill':
             if args.skill_command == 'register':
                 value = registration(repo, args.id, args.path, args.entry, args.files,

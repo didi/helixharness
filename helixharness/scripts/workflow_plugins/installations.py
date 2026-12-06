@@ -42,7 +42,7 @@ def source_snapshot(source):
     for name in manifest.get('binary_paths', []):
         if isinstance(resource['files'][name], str):
             resource['files'][name] = {'encoding': 'base64', 'data': base64.b64encode(resource['files'][name].encode()).decode('ascii')}
-    require(digest(resource) == source['ref'], '已安装插件文件已改变，请重新下载安装。')
+    require(digest(resource) == source['ref'], '已安装插件文件已改变，请恢复对应版本的本机资源。')
     return resource
 
 
@@ -68,7 +68,7 @@ def install(plugin, *, repair=False):
                 source_snapshot(reference)
                 valid = True
             except (PluginError, OSError, KeyError, TypeError):
-                require(repair, '已安装插件文件缺失或已改变，请点击重新下载。')
+                require(repair, '本机安装的插件文件缺失或已改变。')
                 repaired = True
         if not valid:
             pending = Path(tempfile.mkdtemp(prefix='.install-', dir=root.parent))
@@ -91,29 +91,3 @@ def install(plugin, *, repair=False):
                     shutil.rmtree(pending)
     return {'plugin': descriptor, 'id': plugin['id'], 'version': plugin['version'], 'digest': source['ref'],
             'directory': str(root / 'resources'), 'status': 'installed', 'repaired': repaired}
-
-
-def install_entry(kind, entry, *, repair=False):
-    plugins = [entry['content']] if kind == 'plugins' else entry['content']['plugins']
-    return [install(plugin, repair=repair) for plugin in plugins]
-
-
-def inspect_entry(kind, entry):
-    """Read existing installations without upgrading old JSON-only caches."""
-    plugins = [entry['content']] if kind == 'plugins' else entry['content']['plugins']
-    results = []
-    for plugin in plugins:
-        if plugin['source']['kind'] == 'builtin':
-            results.append(install(plugin))
-            continue
-        source = {'kind': 'installed', 'plugin_id': plugin['id'], 'version': plugin['version'],
-                  'ref': plugin['source']['ref']}
-        require((revision_root(source) / 'installation.json').is_file(),
-                '插件尚未安装；不支持旧的仅 JSON 缓存，请明确重新下载。')
-        source_snapshot(source)
-        descriptor = copy.deepcopy(plugin)
-        descriptor['source'] = source
-        results.append({'plugin': descriptor, 'id': plugin['id'], 'version': plugin['version'],
-                        'digest': source['ref'], 'directory': str(revision_root(source) / 'resources'),
-                        'status': 'installed', 'repaired': False})
-    return results

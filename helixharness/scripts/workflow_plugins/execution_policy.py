@@ -93,27 +93,10 @@ def freeze_policy(repo, feature, policy):
         return None
     base, overlay, profile = candidate(source, policy['profile_id'])
     from .personal import read_overlay
-    from .storage import PlatformUnavailable, base_cache, request, snapshot_base, sync, workflow_route
     if source != repo and inherits(repo):
         overlay = read_overlay(repo)
-    startup = None
-    if base['binding'].get('kind') not in {'official', 'catalog'}:
-        try:
-            if base['binding'] == read_binding(repo):
-                sync(repo, refresh=True)
-                base = base_cache(repo)
-            else:
-                # A selected saved scheme need not be the one open in the editor.
-                # Refresh its remote revision without changing editable pointers.
-                base = snapshot_base(repo, base['binding'],
-                                     request(base['binding'], workflow_route(base['binding']) + '/bundle'))
-            startup = {'status': 'synced', 'revision': base['bundle']['revision']}
-        except PlatformUnavailable:
-            startup = {'status': 'offline_cache', 'warning': '平台暂时不可达，本需求使用本地缓存；未确认是否存在更新。'}
     cache = effective_cache(repo, base, overlay)
     cache['execution_profile'] = {'id': profile['id'], 'name': profile['name']}
-    if startup is not None:
-        cache['startup_sync'] = startup
     validate_cache(cache)
     write_json(safe_path(repo, '.helixharness/workflow-plugins/features/' + feature + '/plan.json'), cache)
     return cache

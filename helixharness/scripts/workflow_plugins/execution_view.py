@@ -3,7 +3,6 @@ from __future__ import annotations
 
 from workflow_plugins.file_lock import acquire
 import json
-import shlex
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -118,7 +117,7 @@ def output_view(repo, path, receipt):
 
 def attempts(repo, base, binding, bundle_digest):
     result = []
-    repo = filesystem_path(repo)
+    repo = filesystem_path(Path(repo).resolve())
     root = safe_path(repo, base)
     for number, path in enumerate(receipt_paths(root, binding), 1):
         item = {'id': path.parent.name, 'status': 'invalid', 'started_at': '', 'ended_at': '',
@@ -165,6 +164,7 @@ def phase_records(repo, feature):
 
 
 def feature_view(repo, feature):
+    repo = Path(repo).resolve()
     phase_history, warnings = phase_records(repo, feature)
     completed = safe_path(repo, 'docs/specs/completed/' + feature).is_dir()
     spec_base = 'docs/specs/' + ('completed/' if completed else 'active/') + feature
@@ -177,9 +177,9 @@ def feature_view(repo, feature):
         if not phase_history[phase] and report.get('stage_trace.' + phase) in STATUSES:
             phase_states[phase] = report['stage_trace.' + phase]
     if not phase_history['propose'] and phase_states['propose'] == 'missing':
-        phase_states['propose'] = 'completed' if spec.get('status') in {'ready', 'implementing', 'implemented', 'completed'} else 'in_progress' if spec else 'missing'
+        phase_states['propose'] = 'completed' if spec.get('status') in {'ready', 'applying', 'implemented', 'completed'} else 'in_progress' if spec else 'missing'
     if not phase_history['apply'] and phase_states['apply'] == 'missing':
-        phase_states['apply'] = 'completed' if spec.get('status') in {'implemented', 'completed'} else 'in_progress' if spec.get('status') == 'implementing' else 'missing'
+        phase_states['apply'] = 'completed' if spec.get('status') in {'implemented', 'completed'} else 'in_progress' if spec.get('status') == 'applying' else 'missing'
     if completed and spec.get('status') == 'completed':
         phase_states['archive'] = 'completed'
     phases = [{'id': phase, 'status': phase_states[phase], 'attempts': phase_history[phase]} for phase in PHASES]
@@ -241,10 +241,9 @@ def feature_view(repo, feature):
                 callable_here = manual and (not completed or step.get('after') == 'archive')
                 invocation = {}
                 if callable_here:
-                    script = Path(__file__).resolve().parents[1] / 'workflow_plugins_cli.py'
-                    for host in HOSTS:
-                        invocation[host] = shlex.join(['python3', str(script), '--repo-root', str(repo),
-                                                      'run-plugin', '--feature', feature, '--binding', bid, '--host', host])
+                    from .guidance import workflow_command
+                    for host in sorted(HOSTS):
+                        invocation[host] = workflow_command(repo, feature, host, 'run-plugin', '--binding', bid)
                 nodes.append({'id': bid, 'name': plugins.get(text(binding.get('plugin_id'))) or bid,
                               **binding_labels(bundle, binding),
                               'kind': 'plugin', 'slot': text(step.get('name')) or sid,

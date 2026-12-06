@@ -29,18 +29,29 @@ $('messageDismiss').onclick=clearMessage;
 function localError(id,text){if(id==='editorError'&&text&&$('editorAdvanced'))$('editorAdvanced').open=true;const el=$(id);if(el){el.textContent=text;el.hidden=!text;if(text)el.scrollIntoView?.({block:'center'});}else message(text,true);}
 function connectionProblem(expired=false){$('connectionError').hidden=false;$('connectionTitle').textContent=expired?'这个页面的连接凭证已失效':'暂时无法连接本地配置服务';$('connectionHelp').textContent=expired?'请重新执行 /helix:config --workflow，并使用新打开的页面。':'请点击「重新连接」。若后台服务已关闭，请重新执行 /helix:config --workflow。当前页面的草稿仍保留；若刚才正在保存，重连后请先核对保存结果。';$('retryConnection').hidden=expired;}
 async function api(path,body,timeout=15000){let response,value;const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeout);try{response=await fetch('/api/'+path,{signal:controller.signal,method:body===undefined?'GET':'POST',headers:{'X-HelixHarness-Token':token||'','X-HelixHarness-View':editorView,...(editorHome?{'X-HelixHarness-Home':editorHome}:{}),'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify({draft_id:model.draft_id,state_revision:model.state_revision,...body})})});value=await response.json();}catch(e){connectionProblem();throw Error('本地服务连接失败，请按上方提示恢复连接。');}finally{clearTimeout(timer);}if(response.status===403&&/token/.test(value.error||'')){connectionProblem(true);throw Error('请重新打开工作流配置页。');}if(!response.ok||(value.error&&!['state','scope'].includes(path)))throw Error(value.error||'请求失败');return value;}
-async function run(fn,errorId){if(busy)return;busy=true;document.body.setAttribute('aria-busy','true');try{if(errorId)localError(errorId,'');await fn();}catch(e){localError(errorId,e.message);}finally{busy=false;document.body.removeAttribute('aria-busy');availability();}}
+function setEditorBusy(value){
+ busy=value;
+ for(const button of document.querySelectorAll('.topnav button'))button.disabled=value;
+ if(value)document.body.setAttribute('aria-busy','true');else document.body.removeAttribute('aria-busy');
+}
+async function run(fn,errorId){
+ if(busy)return;
+ setEditorBusy(true);
+ try{if(errorId)localError(errorId,'');await fn();}
+ catch(e){localError(errorId,e.message);}
+ finally{setEditorBusy(false);availability();}
+}
 document.addEventListener('click',e=>{if(busy){e.preventDefault();e.stopImmediatePropagation();}},true);
-function availability(){const ready=!!effective?.bundle;$('saveBtn').disabled=!ready;$('restoreBtn').disabled=!model.base_bundle;$('applyJson').disabled=!model.base_bundle;$('updates').disabled=!model.binding;$('bind').disabled=!$('team').value||!$('workflow').value||!!$('workflow').selectedOptions[0]?.disabled;$('discardBtn').disabled=!(dirty||editorDirty||jsonDirty);$('saveState').textContent=dirty||editorDirty||jsonDirty?'草稿 · 尚未生效':model.needs_sync?'尚未同步':ready?'已保存 · 新需求将使用此流程':'';renderGuidance();}
+function availability(){const ready=!!effective?.bundle;$('saveBtn').disabled=!ready;$('restoreBtn').disabled=!model.base_bundle;$('applyJson').disabled=!model.base_bundle;$('discardBtn').disabled=!(dirty||editorDirty||jsonDirty);$('saveState').textContent=dirty||editorDirty||jsonDirty?'草稿 · 尚未生效':ready?'已保存 · 新需求将使用此流程':'';renderGuidance();}
 function renderGuidance(){const ready=!!effective?.bundle,flow=currentView==='flow'&&editingWorkflow,changed=dirty||editorDirty||jsonDirty,saved=ready&&!changed;
  $('welcome').hidden=true;$('workflowHome').hidden=currentView!=='flow'||editingWorkflow;$('backWorkflows').hidden=!flow;$('flowView').hidden=!flow||!ready;$('editorHeading').hidden=!flow||!ready;$('currentBase').hidden=!flow||!model.binding;$('saveBtn').hidden=!flow;$('restoreBtn').hidden=!flow;$('discardBtn').hidden=!flow;
  $('setupProgress').hidden=true;$('librarySetup').hidden=libraryTargets().length>0;
- $('startBasic').disabled=!(model.official_templates||[]).some(t=>t.id==='basic');$('startTeam').disabled=!model.scope;
+ $('startBasic').disabled=!(model.official_templates||[]).some(t=>t.id==='basic');
  for(const [id,active] of [['chooseProgress',!ready],['editProgress',ready&&!saved],['saveProgress',saved]]){if(active)$(id).setAttribute('aria-current','step');else $(id).removeAttribute('aria-current');}
 }
 function mark(){dirty=true;availability();}
 async function guardEditor(){if(jsonDirty)throw Error('请先校验并应用高级配置，或撤销高级配置编辑。');if(editorDirty)await applyEditor();}
-async function cleanForRemote(){await guardEditor();if(dirty)throw Error('请先保存当前草稿，或点击「撤销未保存修改」，再切换流程或检查更新。');}
+async function guardWorkflowSwitch(){await guardEditor();if(dirty)throw Error('请先保存当前草稿，或点击「撤销未保存修改」，再切换工作流。');}
 function positionOf(step){return step?.before?'before:'+step.before:step?.after?'after:'+step.after:null;}
 function acceptsWriter(step,overlay=draft){return !!step?.independent&&positionOf(step)!=='after:archive'&&(!step.id||overlay.stages.some(s=>s.id===step.id)||pendingAddition?.stage?.id===step.id||step.allow_code_writes);}
 function writeHint(step,writes=false){if(positionOf(step)==='after:archive')return '归档后只能读取，不能修改项目代码或归档材料。';if(writes)return ['after:apply.finalize','before:archive'].includes(positionOf(step))?'按 Skill 内容执行；实际修改代码后，系统会要求重新测试和评审。':'按 Skill 内容执行；代码改动由后续测试和评审验证。';return '此位置只读；需要修改代码的 Skill 请安排在允许修改的位置。';}
@@ -58,22 +69,19 @@ function pluginFits(p,step,view=model,overlay=draft){const source=p.source.kind=
 function registrationList(){return Object.entries(model.registrations||{}).map(([id,source])=>{const p=draft.plugins.find(p=>p.source.kind==='local'&&p.source.ref===id)||model.base_bundle?.plugins.find(p=>p.source.kind==='local'&&p.source.ref===id);return {id,source,plugin:p,name:source.name||source.root?.split('/').filter(Boolean).at(-1)||id,description:source.description||'此 Skill 暂未提供用途说明。'};});}
 async function commit(next,selection=selected,validated=null){for(const stage of next.stages)delete stage.allow_code_writes;const preview=validated||await api('preview',{overlay:next});draft=next;jsonDirty=false;effective=preview;selected=selection;editorDirty=false;mark();render();}
 function load(value){model=value;editingWorkflow=!!value.draft_id;draft=clone(value.overlay||empty());effective=value.bundle?value:null;editorDirty=false;dirty=!!value.draft_id;jsonDirty=false;selected=effective?.bundle.bindings.find(b=>b.scope==='personal')?.id||effective?.bundle.bindings[0]?.id||null;renderScope();
- const official=['official','catalog'].includes(value.binding?.kind);renderPlatformStatus();
- $('updates').textContent=value.binding?.kind==='catalog'?'查看平台新版':value.needs_sync?'同步所选流程':'检查更新';
- $('restoreBtn').textContent=official?'清空个人补充':'恢复团队配置';$('confirmTitle').textContent=official?'清空个人补充':'恢复团队配置';
- if(value.binding){if(value.binding.endpoint){$('endpoint').value=value.binding.endpoint;}
- $('baseName').textContent=value.binding.kind==='catalog'?'平台推荐 / '+value.binding.template_id+' · '+value.binding.version:official?'HelixHarness / '+(value.official_templates.find(t=>t.id===value.binding.template_id)?.name||value.binding.template_id):(value.binding.team_id||'当前团队')+' / '+(value.binding.workflow_id||value.binding.project_id);
- $('baseInfo').textContent=value.bundle?(official?'基于官方模板 · 附加插件可自由修改，个人配置仅本机生效。':'团队流程 v'+value.bundle.revision+' · 团队必需步骤保留，个人配置仅本机生效。'):value.needs_sync?'已选择流程，但当前工作目录尚未同步。请同步已启用的流程，或从推荐工作流重新选择。':'已绑定，但配置暂不可用。请检查平台版本或个人覆盖。';
- }else{$('baseName').textContent='尚未选择工作流';$('baseInfo').textContent='从官方模板或团队流程开始，再加入个人 Skill。';}render();}
+ $('baseName').textContent=value.binding?(value.official_templates.find(t=>t.id===value.binding.template_id)?.name||'已保存的工作流'):'尚未选择工作流';
+ $('baseInfo').textContent=value.binding?'可在三个阶段的前后添加本机插件。':'从基础模板开始，再加入自己的 Skill。';
+ render();
+}
 function renderScope(){renderExecutionFilters();const global=model.scope==='global';$('workflowScope').textContent=global?'适用范围：全局默认（单独配置的目录除外）':'适用目录：'+model.repo_root;$('inheritBtn').hidden=global;$('inheritBtn').disabled=!model.global_available;}
 $('inheritBtn').onclick=()=>run(async()=>{await guardEditor();localError('inheritError','');$('inheritDialog').showModal();});
 $('inheritConfirm').onclick=()=>run(async()=>{load(await api('inherit',{}));$('inheritDialog').close();message('已预览全局流程。保存后移除项目差异并恢复继承。');},'inheritError');
 async function showView(name){await guardEditor();if(name!==currentView)clearMessage();currentView=name;const library=name==='library';$('libraryView').hidden=!library;$('executionsView').hidden=name!=='executions';$('preferencesView').hidden=name!=='preferences';for(const [id,view] of [['flowNav','flow'],['libraryNav','library'],['executionsNav','executions'],['preferencesNav','preferences']]){const active=name===view;$(id).classList.toggle('active',active);if(active)$(id).setAttribute('aria-current','page');else $(id).removeAttribute('aria-current');}$('pageTitle').textContent=library?'插件库':model.editing_profile?.name||model.workflow_library?.profiles.find(p=>p.id===model.workflow_library.active_id)?.name||'编辑工作流';$('pageSubtitle').textContent=library?'我的插件与官方插件分区管理。':'调整节点与插件，保存后用于新需求。';renderLibrary();renderWorkflowHome();renderGuidance();if(name==='executions')await refreshExecutions();}
-async function expandRecommendations(){await cleanForRemote();editingWorkflow=false;await showView('flow');$('officialWorkflows').scrollIntoView({block:'start',behavior:'smooth'});}
+async function expandRecommendations(){await guardWorkflowSwitch();editingWorkflow=false;await showView('flow');$('officialWorkflows').scrollIntoView({block:'start',behavior:'smooth'});}
 
 function render(){availability();$('overlay').value=JSON.stringify(draft,null,2);renderFlow();renderLibrary();renderWorkflowHome();}
 function renderFlow(){
- if(!effective?.bundle){$('flow').innerHTML=`<div class="wp-empty"><h3>还没有可用的流程</h3><p>${model.needs_sync?'当前工作目录还没有可用的流程副本。点击「同步所选流程」；若团队流程尚未发布启用，可从推荐工作流选择其他流程。':'先从推荐工作流选择模板或团队流程，再开始个人配置。'}</p></div>`;return;}
+ if(!effective?.bundle){$('flow').innerHTML='<div class="wp-empty"><h3>还没有可用的流程</h3><p>从基础模板创建工作流，再添加自己的 Skill。</p></div>';return;}
  const bindings=effective.bundle.bindings,groups=[];
  for(const step of steps()){const key=step.independent?step.id:step.stage;if(groups.at(-1)?.id!==key)groups.push({id:key,custom:step.independent,step,steps:[]});groups.at(-1).steps.push(step);}
  const card=b=>{const p=plugin(b.plugin_id),personal=b.scope==='personal';return `<div class="wp-plugin-card"><button class="wp-plugin-node ${personal?'personal':''} ${selected===b.id?'selected':''}" data-select="${esc(b.id)}" aria-pressed="${selected===b.id}"><span class="wp-plugin-icon">＋</span><span class="wp-plugin-info"><span class="wp-node-kind">附加插件 · ${personal?'个人补充':'继承自团队'}</span><strong>${esc(p.name)}</strong><small>${triggerLabel(b)} · 点击查看配置</small></span><span class="wp-node-status ">配置 →</span></button>${personal?`<button type="button" class="wp-remove-plugin danger" data-remove-plugin="${esc(b.id)}" aria-label="移除插件：${esc(p.name)}">移除</button>`:''}</div>`;};
@@ -93,11 +101,10 @@ function renderFlow(){
 $('flow').addEventListener('toggle',e=>{const id=e.target.dataset.stagePanel;if(id&&e.target.isConnected){if(e.target.open)closedStages.delete(id);else closedStages.add(id);}},true);
 function renderLibrary(){
  const q=$('librarySearch').value.trim().toLowerCase(),source=$('librarySource').value,entries=registrationList();
- const remoteIds=new Set(platformEntries('plugins').map(e=>e.id));
- const builtins=builtinCatalog().filter(p=>p.source.kind==='builtin'&&!p.id.startsWith('catalog.')&&!remoteIds.has(p.id)&&(p.name+p.id+p.description).toLowerCase().includes(q));
+ const builtins=builtinCatalog().filter(p=>(p.name+p.id+p.description).toLowerCase().includes(q));
  const localCards=entries.filter(s=>(s.name+s.id+s.description).toLowerCase().includes(q)).map(s=>`<article class="skillcard skillcard-personal"><div class="skillcard-top"><span class="library-icon" aria-hidden="true">SK</span><span class="pill">本机 Skill</span></div><h3>${esc(s.name)}</h3><p class="skill-description">${esc(s.description)}</p><p class="skill-positions muted tiny">适用位置：${esc((s.source.allowed_positions||[]).map(value=>stagePositions[value]||value).join('、'))}</p><details><summary>目录与入口</summary><p class="mono">${esc(s.source.root)} / ${esc(s.source.entry)}</p></details><div class="cardfoot"><button class="small" data-use="${esc(s.id)}" ${libraryTargets().length?'':'disabled'}>添加到工作流 →</button></div></article>`).join('')||(q?'<div class="empty">没有匹配的本机 Skill，请调整搜索条件。</div>':'<div class="empty library-empty"><span class="library-empty-icon" aria-hidden="true">＋</span><div><strong>把常用 Skill 收进这里</strong><p>点击右上角「接入自己的 Skill」关联本机目录，之后可在不同工作流中复用。</p></div></div>');
- const cards=builtins.map(p=>officialPluginCard(p,{badge:'官方 · 已内置',buttons:`<button class="small" data-builtin="${esc(p.id)}" ${libraryTargets().length?'':'disabled'}>添加到工作流 →</button>`})).join('')||'<div class="empty">没有匹配的内置插件，请调整搜索条件。</div>';
- $('library').innerHTML=(source!=='official'?'<div class="plugin-library-group"><div class="library-group-heading"><h2>我的插件</h2><span>本机接入 · 自由复用</span></div><div class="library">'+localCards+'</div></div>':'')+(source!=='personal'?'<div class="plugin-library-group"><div class="library-group-heading"><h2>官方插件</h2><span>HelixHarness 提供</span></div><div class="library">'+(builtins.length?cards:'')+platformCards('plugins',q)+'</div></div>':'');
+ const cards=builtins.map(p=>officialPluginCard(p,{badge:'官方 · 已内置',installations:model.bundled_plugin_installations.filter(item=>item.id===p.id),buttons:`<button class="small" data-builtin="${esc(p.id)}" ${libraryTargets().length?'':'disabled'}>添加到工作流 →</button>`})).join('')||'<div class="empty">没有匹配的内置插件，请调整搜索条件。</div>';
+ $('library').innerHTML=(source!=='official'?'<div class="plugin-library-group"><div class="library-group-heading"><h2>我的插件</h2><span>本机接入 · 自由复用</span></div><div class="library">'+localCards+'</div></div>':'')+(source!=='personal'?'<div class="plugin-library-group"><div class="library-group-heading"><h2>官方插件</h2><span>HelixHarness 提供</span></div><div class="library">'+cards+'</div></div>':'');
 }
 
 const typeNames={string:'文本',boolean:'是 / 否',integer:'整数',number:'数值',object:'一组命名信息（JSON 对象）',array:'一组条目（JSON 列表）'};
@@ -138,7 +145,7 @@ function selectDependency(){
  $('dependencyJsonLabel').hidden=!json;$('dependencyJson').required=json;
  $('dependencyPathHelp').textContent=item.value==='file'?'原有文件内容绑定，运行时读取文件内容。':'文件和目录传入实际路径；执行 Agent 读取文件内容，目录按任务需要选择文件读取。';
  $('selectDependencyPath').textContent=item.value==='directory'?'选择目录':'选择文件';$('selectDependencyPath').disabled=false;
- $('dependencyPath').placeholder=item.value==='directory'?'例如 /Users/me/project/src/services':'例如 /Users/me/project/docs/requirements.md';
+ $('dependencyPath').placeholder=item.value==='directory'?'选择或填写本机目录':'选择或填写本机文件';
  $('dependencyJsonHelp').textContent=item.value==='json_text'?'填写有效 JSON，作为文本传给 Agent。例如 {"说明":"重点检查边界情况"}，或 "补充说明"。':'填写有效 JSON，内容需符合这个输入原有的格式。';
 }
 function openInputDependency(key=null){
@@ -313,7 +320,7 @@ function renderPicker(){
  $('pickerSearchBox').hidden=pickMode==='stage';$('pickList').hidden=pickMode==='stage';$('addConfirm').hidden=pickMode!=='stage';
  $('stagePlugin').innerHTML='<option value="">先创建空节点，之后再添加插件</option>'+(official.length?'<optgroup label="官方插件">'+official.map(item=>`<option value="builtin:${esc(item.plugin.id)}">${esc(item.label)}</option>`).join('')+'</optgroup>':'')+(entries.length?'<optgroup label="我的本机 Skill">'+entries.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')+'</optgroup>':'');$('stagePlugin').value=pickId;
  $('pickList').innerHTML=entries.filter(s=>(s.name+s.id).toLowerCase().includes(q)).map(s=>`<article class="wp-pick-card"><span class="wp-plugin-icon">SK</span><div><h3>${esc(s.name)}</h3><p>${esc(s.description)}</p><span class="wp-badge">本地 Skill · 按 Skill 内容执行</span></div><button type="button" data-pick="${esc(s.id)}">选择并配置</button></article>`).join('')||'<div class="wp-empty"><h3>此位置暂无可用的本机 Skill</h3><p>只显示适用位置和修改权限匹配的 Skill。可接入自己的 Skill，并勾选当前位置。</p></div>';
- if(pickMode!=='stage'){const cards=official.filter(item=>(item.label+item.plugin.id).toLowerCase().includes(q)).map(({plugin:p,detail})=>`<article class="wp-pick-card"><span class="wp-plugin-icon">OH</span><div><h3>${esc(p.name)}</h3><p>${esc(detail)}</p><p>${esc(p.description)}</p><span class="wp-badge">官方插件 · ${esc(positionLabels(p))}</span></div><button type="button" data-builtin="${esc(p.id)}">选择并配置</button></article>`).join('');$('pickList').innerHTML='<h3 class="picker-section-title">官方插件</h3>'+(cards||'<p class="muted">此位置暂无适用的官方插件。</p>')+'<h3 class="picker-section-title">我的本机 Skill</h3>'+$('pickList').innerHTML;}
+ if(pickMode!=='stage'){const cards=official.filter(item=>(item.label+item.plugin.id).toLowerCase().includes(q)).map(({plugin:p,detail})=>`<article class="wp-pick-card"><span class="wp-plugin-icon">HH</span><div><h3>${esc(p.name)}</h3><p>${esc(detail)}</p><p>${esc(p.description)}</p><span class="wp-badge">官方插件 · ${esc(positionLabels(p))}</span></div><button type="button" data-builtin="${esc(p.id)}">选择并配置</button></article>`).join('');$('pickList').innerHTML='<h3 class="picker-section-title">官方插件</h3>'+(cards||'<p class="muted">此位置暂无适用的官方插件。</p>')+'<h3 class="picker-section-title">我的本机 Skill</h3>'+$('pickList').innerHTML;}
  renderStagePreview();
 }
 function renderStagePreview(){const choice=pickerCatalog().find(item=>'builtin:'+item.plugin.id===pickId),official=choice?.plugin,item=official||registrationList().find(s=>s.id===pickId),box=$('stagePluginPreview');if(pickMode==='stage')$('addConfirm').textContent=item?'继续配置插件':'添加独立节点';$('pickerWriteHint').textContent=writeHint(pickerStep(),!official||!!official.permissions.write_project);box.hidden=!item;if(!item)return;box.innerHTML=`${choice?`<p>${esc(choice.detail)}</p>`:''}<p class="muted">${esc(item.description)}</p>${official?`<p class="wp-permissions">官方插件 · 适用位置：${esc(positionLabels(official))}</p>`:`<p class="wp-permissions">本机 Skill</p><p class="mono">入口：${esc(item.source.root)} / ${esc(item.source.entry)}</p>`}<p class="muted tiny">下一步配置插件输入和产物要求，校验通过后加入节点。</p>`;}
@@ -330,16 +337,6 @@ async function openRegister(fromPicker){await guardEditor();returnPicker=fromPic
 $('selectDirectory').onclick=()=>run(async()=>{const button=$('selectDirectory');button.disabled=true;button.textContent='正在选择…';try{const result=await api('select-directory',{},135000);if(result.path)$('registerPath').value=result.path;}finally{button.disabled=false;button.textContent='选择本地目录';}},'registerError');
 $('registerForm').onsubmit=e=>{e.preventDefault();run(async()=>{const id=$('registerId').value.trim();if(Object.hasOwn(model.registrations||{},id))throw Error('这个标识已登记，请直接选择已有 Skill 或使用新标识。');const allowed_positions=[...$('registerPositions').querySelectorAll('input:checked')].map(input=>input.value);if(!allowed_positions.length)throw Error('请至少选择一个适用位置。');await api('register',{id,path:$('registerPath').value.trim(),entry:$('registerEntry').value.trim()||'SKILL.md',allowed_positions});const value=await api('state');model.registrations=value.registrations;renderLibrary();$('register').close();if(returnPicker){pickId=id;renderPicker();$('picker').showModal();}message('已校验并保存本机目录。流程步骤仍需添加并保存。');},'registerError');};
 function option(select,value,text){const e=document.createElement('option');e.value=value;e.textContent=text;select.append(e);}
-const list=x=>Array.isArray(x)?x:x.teams||x.workflows||[];
-async function loadWorkflows(){
- const value=await api('catalog',{endpoint:$('endpoint').value.trim(),team_id:$('team').value});$('workflow').replaceChildren();
- option($('workflow'),'','请选择已启用的流程');let first='';
- for(const w of list(value)){const id=w.workflow_id||w.id,enabled=Number.isInteger(w.adopted_revision)&&w.adopted_revision>0;option($('workflow'),id,(w.name||w.id)+(enabled?' · 已启用 v'+w.adopted_revision:' · 未发布并启用'));$('workflow').lastElementChild.disabled=!enabled;if(enabled&&!first)first=id;}
- $('workflow').value=first;localError('baseError',first?'':'这个团队还没有已启用的流程。请先在平台完成“发布并启用”，然后重新连接平台。');availability();
-}
-$('loadTeams').onclick=()=>run(async()=>{const value=await api('catalog',{endpoint:$('endpoint').value.trim()});$('team').replaceChildren();for(const t of list(value))option($('team'),t.id,t.name||t.id);if($('team').value)await loadWorkflows();else $('workflow').replaceChildren();},'baseError');$('team').onchange=()=>run(loadWorkflows,'baseError');$('workflow').onchange=availability;
-$('bind').onclick=()=>run(async()=>{await cleanForRemote();const value=await api('bind',{endpoint:$('endpoint').value.trim(),team_id:$('team').value,workflow_id:$('workflow').value,overlay:draft});load(value);$('baseDialog').close();await showView('flow');message('已预览团队流程，点击「保存并使用」后生效。');},'baseError');
-$('updates').onclick=()=>run(async()=>{await cleanForRemote();if(model.binding?.kind==='catalog'){const source=model.platform_catalog?.installed?.workflows.find(r=>r.entry.digest===model.binding.catalog_digest)?.endpoint;await refreshPlatformCatalog(source||model.platform_catalog?.settings?.endpoint||'');await expandRecommendations();message('官方列表已刷新，选择需要的版本即可使用。');return;}load(await api('sync',{}));message('已获取流程更新并放入草稿，保存后生效。进行中的需求保持原流程。');});
 function saveSummaryMarkup(bundle){
  const library=model.workflow_library,workflowName=model.editing_profile?.name||library?.profiles.find(p=>p.id===library.active_id)?.name||'我的工作流';
  const scope=model.scope==='global'?'我的所有项目':model.repo_root?.split('/').filter(Boolean).pop()||'当前项目';
@@ -376,7 +373,7 @@ $('saveConfirm').onclick=()=>run(async()=>{load(await api('save',{overlay:draft}
 $('discardBtn').onclick=()=>{$('discardDialog').showModal();};$('discardConfirm').onclick=()=>run(async()=>{load(await api('state'));$('discardDialog').close();await showView('flow');message('已恢复上次保存的配置。');},'discardError');
 $('restoreBtn').onclick=()=>run(async()=>{await guardEditor();$('confirmDialog').showModal();});$('restoreConfirm').onclick=()=>run(async()=>{await commit(empty(),null);$('confirmDialog').close();message('已从草稿中清空自定义节点和插件。点击「保存并使用」后生效；也可撤销修改。');});
 $('applyJson').onclick=()=>run(async()=>{if(editorDirty)throw Error('请先保存或撤销右侧修改。');await commit(JSON.parse($('overlay').value));message('完整个人配置已校验并应用到草稿。');});
-$('flowNav').onclick=()=>run(async()=>{await guardEditor();editingWorkflow=false;await showView('flow');});$('libraryNav').onclick=()=>run(()=>showView('library'));$('registerBtn').onclick=()=>run(()=>openRegister(false));$('pickerRegister').onclick=()=>run(()=>openRegister(true));$('changeBase').onclick=()=>run(expandRecommendations);$('overlay').oninput=()=>{jsonDirty=true;availability();};$('cancelJson').onclick=()=>{jsonDirty=false;$('overlay').value=JSON.stringify(draft,null,2);availability();};$('endpoint').oninput=()=>{$('team').replaceChildren();$('workflow').replaceChildren();availability();};$('librarySearch').oninput=renderLibrary;$('librarySource').onchange=renderLibrary;$('pickerSearch').oninput=renderPicker;
+$('flowNav').onclick=()=>run(async()=>{await guardEditor();editingWorkflow=false;await showView('flow');});$('libraryNav').onclick=()=>run(()=>showView('library'));$('registerBtn').onclick=()=>run(()=>openRegister(false));$('pickerRegister').onclick=()=>run(()=>openRegister(true));$('changeBase').onclick=()=>run(expandRecommendations);$('overlay').oninput=()=>{jsonDirty=true;availability();};$('cancelJson').onclick=()=>{jsonDirty=false;$('overlay').value=JSON.stringify(draft,null,2);availability();};$('librarySearch').oninput=renderLibrary;$('librarySource').onchange=renderLibrary;$('pickerSearch').oninput=renderPicker;
  document.addEventListener('click',e=>{const pick=e.target.closest('[data-pick]');if(pick){pickId=pick.dataset.pick;$('pickerForm').requestSubmit();return;}const close=e.target.closest('[data-close]');if(close)close.closest('dialog').close();const el=e.target.closest('[data-select],[data-add],[data-stage],[data-pick],[data-use],[data-remove-stage],[data-remove-plugin]');if(!el)return;run(async()=>{if(el.dataset.pick){pickId=el.dataset.pick;return;}await guardEditor();if(el.dataset.removePlugin){await removePlugin(el.dataset.removePlugin);return;}if(el.dataset.select){selected=el.dataset.select;renderFlow();renderInspector();}if(el.dataset.add)await openPicker('skill',el.dataset.add);if(el.dataset.stage)await openPicker('stage',el.dataset.stage);if(el.dataset.use)await openLibraryTarget('local',el.dataset.use);if(el.dataset.removeStage){const id=el.dataset.removeStage;if(draft.bindings.some(b=>b.slot===id))throw Error('请先移除这个阶段中的个人 Skill。');const next=clone(draft);next.stages=next.stages.filter(s=>s.id!==id);await commit(next);}});});
 
 let chosenTemplate=null;
@@ -384,28 +381,17 @@ let chosenTemplate=null;
 function builtinRef(p){return p?.source.kind==='builtin'?p.source.ref:null;}
 function preventDependencyRemoval(id){const dependents=effective.bundle.bindings.filter(b=>b.id!==id&&Object.values(b.inputs||{}).some(ref=>typeof ref.artifact==='string'&&ref.artifact.slice(0,ref.artifact.lastIndexOf('.'))===id));if(dependents.length)throw Error('无法移除：'+dependents.map(b=>'「'+plugin(b.plugin_id).name+'」').join('、')+'仍使用这个节点的结果。请先移除依赖插件或修改其材料来源。');}
 function builtinFits(p,slot){return pluginFits(p,steps().find(s=>s.id===slot));}
-function builtinCatalog(){return [...new Map((model.official_templates||[]).flatMap(t=>t.plugins).map(p=>[p.id,p])).values(),...platformEntries('plugins').filter(e=>e.downloaded).map(e=>({...e.local_plugin||e.content,id:'catalog.'+e.digest,name:e.name,description:e.description}))];}
+function builtinCatalog(){return (model.bundled_plugin_installations||[]).map(item=>item.plugin);}
 function pickerCatalog(){
- const remote=new Map(platformEntries('plugins').filter(e=>e.downloaded).map(e=>['catalog.'+e.digest,e])),unique=new Map();
- for(const p of builtinCatalog()){
-  const entry=remote.get(p.id),original=entry?(entry.local_plugin||entry.content):p;
-  // Compare executable descriptors, not catalog aliases or directory presentation text.
-  const source=['package','installed'].includes(original.source.kind)?{kind:'resource',ref:original.source.ref}:original.source;
-  const key=JSON.stringify(catalogComparable({...original,source}));
-  if(!unique.has(key))unique.set(key,{plugin:p,identity:original.id,origin:entry?'平台 '+entry.endpoint:'随包内置'});
- }
- const choices=[...unique.values()];
- return choices.map(choice=>{
-  const p=choice.plugin,same=choices.filter(item=>item.identity===choice.identity&&item.plugin.version===p.version);
-  const sameName=choices.some(item=>item.plugin.name===p.name&&item.identity!==choice.identity);
-  const detail=`v${p.version} · ${choice.origin}${sameName?' · '+choice.identity:''}${same.length>1?' · 同版本不同内容 '+(same.indexOf(choice)+1):''}`;
-  return {...choice,detail,label:p.name+' · '+detail};
+ return builtinCatalog().map(plugin=>{
+  const detail='v'+plugin.version+' · 随包内置';
+  return {plugin,detail,label:plugin.name+' · '+detail};
  });
 }
 async function openBuiltin(id,slot,next=null,stage=null){
- await guardEditor();if(!effective)throw Error('请先选择或同步一套工作流。');
+ await guardEditor();if(!effective)throw Error('请先选择一套工作流。');
  next=next||clone(draft);
- const source=builtinCatalog().find(p=>p.id===id);if(!source)throw Error('插件不可用，请重新下载或选择。');
+ const source=builtinCatalog().find(p=>p.id===id);if(!source)throw Error('插件不可用，请重新选择。');
  slot=slot||steps().find(s=>builtinFits(source,s.id))?.id;
  if(!slot||!(stage?pluginFits(source,{...stage,id:null,independent:true}):builtinFits(source,slot)))throw Error('请先添加一个允许此插件执行的独立节点。适用位置：'+positionLabels(source));
  const p=clone(source),inputs={},parameters={};
@@ -417,25 +403,6 @@ async function openBuiltin(id,slot,next=null,stage=null){
 
 document.addEventListener('click',e=>{const item=e.target.closest('[data-builtin]');if(item)run(()=>item.closest('#library')?openLibraryTarget('builtin',item.dataset.builtin):openBuiltin(item.dataset.builtin,$('picker').open?$('addPosition').value:null),$('picker').open?'pickError':undefined);});
 
-let platformCatalog={plugins:[],workflows:[],errors:[],configured:false},platformEndpoint='';
-function catalogComparable(value){if(Array.isArray(value))return value.map(catalogComparable);if(value&&typeof value==='object')return Object.fromEntries(Object.keys(value).sort().map(k=>[k,catalogComparable(value[k])]));return value;}
-function platformEntries(kind){
- const entries=new Map(),key=e=>[e.endpoint,e.id,e.version].join('|');
- for(const record of model.platform_catalog?.installed?.[kind]||[])entries.set(key({...record.entry,endpoint:record.endpoint}),{...record.entry,downloaded:true,endpoint:record.endpoint,installations:record.installations||[],local_plugin:record.installations?.[0]?.plugin});
- if(kind==='plugins')for(const record of model.platform_catalog?.installed?.workflows||[])for(const item of record.installations||[]){
-  const entry={...item.plugin,id:item.id,digest:'installed.'+(item.digest||item.id),content:item.plugin,endpoint:record.endpoint,downloaded:true,embedded:true,local_plugin:item.plugin,installations:[item]};
-  if(!entries.has(key(entry)))entries.set(key(entry),entry);
- }
- for(const remote of platformCatalog[kind]||[]){
-  const entry={...remote,endpoint:platformEndpoint};
-  const bundled=kind==='plugins'&&(model.bundled_plugin_installations||[]).find(item=>JSON.stringify(catalogComparable(item.plugin))===JSON.stringify(catalogComparable(entry.content)));
-  const previous=entries.get(key(entry))||(bundled?{digest:entry.digest,local_plugin:bundled.plugin,installations:[bundled]}:null);
-  const samePlugin=previous?.embedded&&JSON.stringify(catalogComparable({...entry.content,source:null}))===JSON.stringify(catalogComparable({...previous.local_plugin,source:null}))&&entry.content.source.ref===previous.local_plugin.source.ref;
-  const downloaded=!!previous&&(previous.digest===entry.digest||samePlugin);
-  entries.set(key(entry),{...entry,downloaded,updateAvailable:!!previous&&!downloaded,installations:previous?.installations||[],local_plugin:downloaded?previous.local_plugin:null});
- }
- return [...entries.values()];
-}
 function installationMarkup(entry){
  const items=entry.installations||[];
  if(!items.length)return '';
@@ -443,7 +410,7 @@ function installationMarkup(entry){
 }
 function pluginUsePositions(p){
  const positions=[];
- const workflows=[...(model.platform_catalog?.installed?.workflows||[]).map(r=>r.entry.content),...(model.official_templates||[])];
+ const workflows=model.official_templates||[];
  for(const flow of workflows)for(const b of flow.bindings||[]){if(b.plugin_id!==p.id)continue;const stage=(flow.stages||[]).find(s=>s.id===b.slot);if(stage)positions.push(stagePositions[positionOf(stage)]||stage.name);}
  return [...new Set(positions)].join('、')||(p.source?.kind==='builtin'?positionLabels(p):'添加时选择执行节点');
 }
@@ -455,53 +422,10 @@ function officialPluginCard(p,{badge='官方插件',buttons='',installations=[]}
  return `<article class="skillcard skillcard-official"><div class="skillcard-top"><span class="pill">${esc(badge)}</span><span class="muted tiny">v${esc(p.version)}</span></div><h3>${esc(p.name)}</h3><p class="skill-description">${esc(p.description||'尚未提供用途说明。请先查看插件说明，确认用途后再添加。')}</p><dl class="plugin-purpose"><div><dt>执行位置</dt><dd>${esc(pluginUsePositions(p))}</dd></div><div><dt>需要材料</dt><dd>${esc(needs)}</dd></div><div><dt>执行结果</dt><dd>${esc(output)}</dd></div></dl>${installationMarkup({installations})}<div class="cardfoot">${buttons}</div></article>`;
 }
 
-function catalogStatus(entry){if(entry.downloaded&&entry.content?.source?.kind==='builtin')return '已内置';return entry.updateAvailable?'已安装 · 同版本有更新':entry.downloaded?'已安装':'使用时自动下载安装';}
-function catalogDownloadButton(kind,entry){if(entry.downloaded&&entry.content?.source?.kind==='builtin')return '';return `<button class="small" data-catalog-download="${kind}" data-catalog-digest="${esc(entry.digest)}">${entry.updateAvailable?'更新下载（同版本）':entry.downloaded?'已安装 · 重新下载':'下载插件'+(kind==='workflows'?'资源':'')}</button>`;}
-function platformCards(kind,q=''){
- const items=platformEntries(kind).filter(e=>(e.name+e.description+e.id).toLowerCase().includes(q));
- return items.map(e=>officialPluginCard({...e.content,name:e.name,description:e.description||e.content?.description,version:e.version},{badge:'官方 · '+catalogStatus(e),installations:e.installations||[],buttons:(e.embedded?'':catalogDownloadButton(kind,e))+`<button class="small" data-catalog-use="${kind}" data-catalog-digest="${esc(e.digest)}" ${kind==='plugins'&&!libraryTargets().length?'disabled':''}>${kind==='plugins'?(libraryTargets().length?'添加到工作流 →':'先创建或应用工作流'):'应用此工作流'}</button>`})).join('')||(q?'':'<p class="muted">'+(platformCatalog.errors.some(e=>e.kind===kind)?'平台暂不可用；已下载内容与内置内容仍可使用。':platformCatalog.configured?'平台暂无此类内容。':'官方目录由当前环境配置，内容可自动更新。')+'</p>');
-}
-function confirmCatalogUpdate(entry){return !entry.updateAvailable||window.confirm('插件或工作流 '+entry.name+' 的 '+entry.version+' 版本内容已更新。将下载并替换本机当前安装记录，旧副本保留，已有工作流和运行中的任务继续使用原资源。是否继续？');}
-function installationMessage(result){const value=result.installation_result||result;return (value.updated?'同版本更新已安装':value.downloaded?'下载并安装完成':'已使用本机安装')+(value.installations?.some(i=>i.repaired)?'（已修复缺失或损坏的文件）':'')+'。版本 '+value.version+'。安装目录可在官方列表查看。';}
-async function downloadCatalogEntry(kind,entry){
- if(!entry)throw Error('目录条目已变化，请刷新后重新选择。');
- if(!confirmCatalogUpdate(entry))return;
- const result=await api('catalog-download',{...catalogIdentity(entry),kind},25000);
- model.platform_catalog.installed=result.installed;delete model.platform_catalog.error;renderLibrary();renderWorkflowHome();renderPlatformStatus();message(installationMessage(result));
-}
-document.addEventListener('click',e=>{const item=e.target.closest('[data-catalog-download]');if(item)run(()=>downloadCatalogEntry(item.dataset.catalogDownload,platformEntries(item.dataset.catalogDownload).find(v=>v.digest===item.dataset.catalogDigest)));});
-
-function renderPlatformStatus(){const error=model.platform_catalog?.error;$('platformCatalogStatus').textContent=error?'本机下载记录异常：'+error:platformCatalog.errors.length?platformCatalog.errors.map(e=>(e.kind==='plugins'?'插件目录':'工作流目录')+'：'+e.message).join('；'):platformCatalog.configured?'官方目录已同步；使用时自动补齐资源，已有工作流保持原版本。':'当前环境未配置官方目录，内置内容可直接使用。';}
-let platformRefreshing=false;
-const presentationDefaults={workflow_heading:'官方工作流',workflow_description:'从现成组合开始，了解执行过程后应用为自己的方案。',plugin_heading:'插件库',plugin_description:'集中管理你的 Skill，按需配置到工作流节点。',notice:''};
-function renderPresentation(value={}){for(const [key,id]of Object.entries({workflow_heading:'officialHeading',workflow_description:'officialDescription',plugin_heading:'libraryTitle',plugin_description:'libraryDescription',notice:'platformNotice'})){if($(id))$(id).textContent=value[key]??presentationDefaults[key];}if($('platformNotice'))$('platformNotice').hidden=!value.notice;}
-async function refreshPlatformCatalog(endpoint){
- if(platformRefreshing)return;platformRefreshing=true;
- try{const sameEndpoint=platformEndpoint===endpoint;platformEndpoint=endpoint;$('platformCatalogStatus').textContent='正在获取官方内容…';const next=await api('platform-catalog',{endpoint},25000);
- // Retain the last browsable directory on a transient network failure; use still revalidates the selected release.
- for(const kind of ['plugins','workflows'])if(next.errors.some(e=>e.kind===kind))next[kind]=sameEndpoint?(platformCatalog[kind]||[]):[];
- const changed=!sameEndpoint||JSON.stringify(platformCatalog)!==JSON.stringify(next);platformCatalog=next;renderPlatformStatus();if(changed){renderLibrary();renderWorkflowHome();}
- if(endpoint){try{renderPresentation(await api('platform-presentation',{endpoint}));}catch(_){/* Display content is optional; no execution state changes. */}}else renderPresentation();
- }finally{platformRefreshing=false;}
-}
-function catalogIdentity(entry){return Object.fromEntries(['endpoint','id','version','digest'].map(key=>[key,entry[key]]));}
-async function ensureCatalogEntry(kind,entry){
- if(!entry)throw Error('目录条目已变化，请刷新后重新选择。');
- if(!confirmCatalogUpdate(entry))return null;
- if(kind==='plugins'&&entry.downloaded&&entry.local_plugin)return {downloaded:false,version:entry.version,installations:entry.installations};
- const result=await api('catalog-use',{endpoint:entry.endpoint,kind,id:entry.id,version:entry.version,digest:entry.digest},25000);
- if(kind==='plugins'){model.platform_catalog.installed=result.installed;renderLibrary();}else load(result);
- return result;
-}
-document.addEventListener('click',e=>{const item=e.target.closest('[data-catalog-use]');if(!item)return;run(async()=>{const kind=item.dataset.catalogUse,entry=platformEntries(kind).find(v=>v.digest===item.dataset.catalogDigest);if(kind==='workflows'){await applyOfficial('catalog.'+entry.digest);}else{await guardEditor();const result=await ensureCatalogEntry(kind,entry);if(!result)return;message(installationMessage(result));await openLibraryTarget('builtin','catalog.'+entry.digest);}});});
-async function refreshOfficialContent(){const endpoint=model.platform_catalog?.settings?.endpoint;if(endpoint&&!busy&&!document.hidden)await refreshPlatformCatalog(endpoint);}
-if(typeof setInterval==='function')setInterval(()=>refreshOfficialContent().catch(()=>{}),60000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshOfficialContent().catch(()=>{});});
 
 window.addEventListener('beforeunload',e=>{if(dirty||editorDirty||jsonDirty){e.preventDefault();e.returnValue='';}});
-$('startBasic').onclick=()=>run(async()=>{await cleanForRemote();load(await api('template',{template_id:'basic',parameters:{},replace_personal:true}));await showView('flow');message('已选好基础研发流程。可以直接「保存并使用」，也可以先添加自己的检查。');});
-$('startTeam').onclick=()=>run(async()=>{await cleanForRemote();localError('baseError','');$('baseDialog').showModal();});
-$('browseTemplates').onclick=()=>run(expandRecommendations);
+$('startBasic').onclick=()=>run(async()=>{await guardWorkflowSwitch();load(await api('template',{template_id:'basic',parameters:{},replace_personal:true}));await showView('flow');message('已选好基础研发流程。可以直接「保存并使用」，也可以先添加自己的检查。');});
+$('browseLibrary').onclick=()=>run(()=>showView('library'));
 $('libraryChoose').onclick=()=>run(()=>showView('flow'));
 $('retryConnection').onclick=()=>run(async()=>{const value=await api('state');if(!model.scope){load(value);await showView('flow');}message('已恢复连接。请继续刚才的操作；若刚才正在保存，可撤销草稿并重新读取已保存配置进行核对。');$('connectionError').hidden=true;});
 availability();
@@ -535,14 +459,14 @@ function targetSlots(selection){
   :pluginFits(selection.item,step,view,view.overlay));
 }
 async function loadTargetForEditing(){
- if(!librarySelection.useCurrent){await cleanForRemote();load(librarySelection.view);librarySelection.useCurrent=true;}
+ if(!librarySelection.useCurrent){await guardWorkflowSwitch();load(librarySelection.view);librarySelection.useCurrent=true;}
 }
 $('pluginTargetForm').onsubmit=e=>{e.preventDefault();run(async()=>{
  if(!librarySelection)throw Error('请重新选择插件。');
  if(!librarySelection.view){
   const id=$('targetWorkflow').value;if(!libraryTargets().some(p=>p.id===id))throw Error('请选择工作流。');
   const same=id===loadedWorkflowId()&&!!effective?.bundle;
-  if(!same)await cleanForRemote();
+  if(!same)await guardWorkflowSwitch();
   const view=same?{...model,...effective,overlay:clone(draft)}:await api('profile-open',{profile_id:id});
   librarySelection.view=view;librarySelection.useCurrent=same;
   const slots=targetSlots(librarySelection);
@@ -569,7 +493,7 @@ function openDeleteWorkflow(id){
  deleteWorkflowId=id;$('deleteWorkflowName').textContent=workflow.name;localError('deleteWorkflowError','');$('deleteWorkflowDialog').showModal();
 }
 $('deleteWorkflowConfirm').onclick=()=>run(async()=>{
- await cleanForRemote();
+ await guardWorkflowSwitch();
  const result=await api('profile-delete',{profile_id:deleteWorkflowId});
  load(result);$('deleteWorkflowDialog').close();editingWorkflow=false;await showView('flow');message('工作流已删除，已有需求和执行记录保留。');
 },'deleteWorkflowError');
@@ -577,16 +501,13 @@ $('deleteWorkflowDialog').addEventListener('cancel',e=>{if(busy)e.preventDefault
 
 function workflowName(base){const names=new Set((model.workflow_library?.profiles||[]).map(p=>p.name));let value=base,index=2;while(names.has(value))value=base+' '+index++;return value;}
 function officialChoices(){
- const remote=platformEntries('workflows'),remoteIds=new Set(remote.map(e=>e.id)),workflow=(model.official_templates||[]).find(t=>t.id==='basic')?.workflow;
- const choices=[...(model.official_templates||[]).filter(t=>!remoteIds.has(t.id)),...remote.map(e=>({...e.content,id:'catalog.'+e.digest,name:e.name,description:e.description,version:e.version,platform_entry:e,workflow}))];
- const priority=t=>(t.platform_entry?.id||t.id)==='basic'?0:1;
- return choices.sort((a,b)=>priority(a)-priority(b));
+ return model.official_templates || [];
 }
 async function applyOfficial(id){
- await cleanForRemote();
+ await guardWorkflowSwitch();
  const template=officialChoices().find(t=>t.id===id);
  if(!template)throw Error('模板不存在，请刷新列表。');
- if(template.platform_entry){const result=await ensureCatalogEntry('workflows',template.platform_entry);if(!result)return;editingWorkflow=false;await showView('flow');message(installationMessage(result)+' 已应用工作流；执行时缺配置会暂停提示，补齐后继续。');}else await activateOfficial(template,{});
+ await activateOfficial(template,{});
 }
 async function activateOfficial(template,parameters){
  load(await api('profile-apply-template',{template_id:template.id,parameters}));
@@ -599,7 +520,7 @@ async function toggleWorkflow(input){
  if(busy||!profile){input.checked=!!profile?.active;return;}
  await run(async()=>{
   try{
-   await cleanForRemote();
+   await guardWorkflowSwitch();
    input.disabled=true;
    load(await api('execution-policy',{target:{scope:profile.scope,repo_root:profile.repo_root},mode:checked?'workflow':'native',profile_id:profile.id,state_revision:profile.state_revision}));
    message(checked?'已启用。同一目录的其他方案已停用，仅影响新需求。':'已停用，此范围的新需求使用原生流程。');
@@ -624,7 +545,7 @@ function renderWorkflowHome(){
  $('workflowDraftNotice').hidden=!hasDraft;
  $('workflowDraftNotice').innerHTML=hasDraft?`<div class="workflow-draft"><span>有未保存的流程草稿${model.editing_profile?'：'+esc(model.editing_profile.name):''}</span><button id="continueWorkflow">继续编辑</button></div>`:'';
  if(hasDraft)$('continueWorkflow').onclick=()=>run(async()=>{editingWorkflow=true;await showView('flow');});
- $('officialWorkflows').innerHTML=officialChoices().map(t=>`<article class="workflow-card official-card"><div class="workflow-card-top"><span class="pill">HelixHarness 官方</span><span class="muted tiny">${t.platform_entry?'版本 '+esc(t.version)+' · '+catalogStatus(t.platform_entry):t.stages.length?'＋ '+t.stages.length+' 个独立阶段':'核心三阶段'}</span></div><h3>${esc(t.name)}</h3><p>${esc(t.description)}</p>${t.platform_entry?installationMarkup(t.platform_entry):''}<div class="workflow-card-actions">${t.platform_entry?catalogDownloadButton('workflows',t.platform_entry):''}<button class="wp-primary primary" data-official-apply="${esc(t.id)}">应用此工作流</button><button data-official-detail="${esc(t.id)}">查看工作流 →</button></div><small class="muted">复制到「我的工作流」并设为当前使用</small></article>`).join('');
+ $('officialWorkflows').innerHTML=officialChoices().map(t=>`<article class="workflow-card official-card"><div class="workflow-card-top"><span class="pill">HelixHarness 官方</span><span class="muted tiny">${t.stages.length?'＋ '+t.stages.length+' 个独立阶段':'核心三阶段'}</span></div><h3>${esc(t.name)}</h3><p>${esc(t.description)}</p><div class="workflow-card-actions"><button class="wp-primary primary" data-official-apply="${esc(t.id)}">应用此工作流</button><button data-official-detail="${esc(t.id)}">查看工作流 →</button></div><small class="muted">复制到「我的工作流」并设为当前使用</small></article>`).join('');
 }
 function templateFields(t){return (t?.bindings||[]).map(b=>{const p=t.plugins.find(p=>p.id===b.plugin_id);const fields=Object.entries(p.parameters.properties).map(([key,schema])=>field(key,{...schema,_required:false},b.parameters[key]??schema.default,`data-workflow-binding="${esc(b.id)}" data-workflow-param="${esc(key)}"`)).join('');return fields?`<h3>${esc(p.name)} · 配置（也可在执行时补齐）</h3>${fields}`:'';}).join('');}
 function templateParameters(container,t=chosenTemplate){const result={};for(const el of container.querySelectorAll('[data-workflow-param]')){const bid=el.dataset.workflowBinding,key=el.dataset.workflowParam,b=t.bindings.find(b=>b.id===bid),p=t.plugins.find(p=>p.id===b.plugin_id);const value=valueOf(el,p.parameters.properties[key]);if(value!==undefined)(result[bid]||={})[key]=value;}return result;}
@@ -657,7 +578,7 @@ function openTemplate(id){
  $('templateTitle').textContent=chosenTemplate.name;$('templateDetails').innerHTML=templateWorkflowMarkup(chosenTemplate);$('templateDialog').showModal();
 }
 async function openNewWorkflow(source){
- await cleanForRemote();$('newWorkflowForm').reset();$('newWorkflowScope').value=model.scope;$('newWorkflowRepo').value=model.scope==='project'?model.repo_root:'';renderNewWorkflowScope();
+ await guardWorkflowSwitch();$('newWorkflowForm').reset();$('newWorkflowScope').value=model.scope;$('newWorkflowRepo').value=model.scope==='project'?model.repo_root:'';renderNewWorkflowScope();
  const library=model.workflow_library||{profiles:[]},templates=officialChoices();
  $('newWorkflowSource').innerHTML=(library.profiles.length?'<optgroup label="我的工作流">'+library.profiles.map(p=>`<option value="profile:${esc(p.id)}">${esc(p.name)}</option>`).join('')+'</optgroup>':'')+'<optgroup label="官方工作流">'+templates.map(t=>`<option value="template:${esc(t.id)}">${esc(t.name)}</option>`).join('')+'</optgroup>';
  $('newWorkflowSource').value=source||(library.active_id?'profile:'+library.active_id:templates.length?'template:'+templates[0].id:'');
@@ -671,13 +592,13 @@ function renderNewWorkflowSource(){const t=newWorkflowTemplate();$('newWorkflowP
 $('newWorkflowSource').onchange=renderNewWorkflowSource;
 $('newWorkflow').onclick=()=>run(()=>openNewWorkflow());
 $('backWorkflows').onclick=()=>run(async()=>{await guardEditor();editingWorkflow=false;await showView('flow');});
-$('templateCustomize').onclick=()=>run(async()=>{await cleanForRemote();$('templateDialog').close();await openNewWorkflow('template:'+chosenTemplate.id);});
-$('newWorkflowForm').onsubmit=e=>{e.preventDefault();run(async()=>{await cleanForRemote();const [source,selectedId]=$('newWorkflowSource').value.split(':'),t=newWorkflowTemplate(),source_id=t?.id||selectedId;if(t?.platform_entry&&!confirmCatalogUpdate(t.platform_entry))return;load(await api('profile-new',{source:t?.platform_entry?'catalog':source,source_id:t?.platform_entry?.digest||source_id,catalog_entry:t?.platform_entry&&catalogIdentity(t.platform_entry),target:{scope:$('newWorkflowScope').value,repo_root:$('newWorkflowRepo').value.trim()},name:$('newWorkflowName').value.trim(),description:$('newWorkflowDescription').value.trim(),parameters:source==='template'?templateParameters($('newWorkflowParameters'),t):{}}));$('newWorkflowDialog').close();await showView('flow');message('已创建独立草稿。调整后保存并使用，原方案保持不变。');},'newWorkflowError');};
+$('templateCustomize').onclick=()=>run(async()=>{await guardWorkflowSwitch();$('templateDialog').close();await openNewWorkflow('template:'+chosenTemplate.id);});
+$('newWorkflowForm').onsubmit=e=>{e.preventDefault();run(async()=>{await guardWorkflowSwitch();const [source,selectedId]=$('newWorkflowSource').value.split(':'),t=newWorkflowTemplate(),source_id=t?.id||selectedId;load(await api('profile-new',{source,source_id,target:{scope:$('newWorkflowScope').value,repo_root:$('newWorkflowRepo').value.trim()},name:$('newWorkflowName').value.trim(),description:$('newWorkflowDescription').value.trim(),parameters:source==='template'?templateParameters($('newWorkflowParameters'),t):{}}));$('newWorkflowDialog').close();await showView('flow');message('已创建独立草稿。调整后保存并使用，原方案保持不变。');},'newWorkflowError');};
 $('workflowHome').addEventListener('click',e=>{if(e.target.closest('.workflow-use-toggle,[data-profile-check]'))return;const el=e.target.closest('[data-profile-view],[data-official-detail],[data-official-apply],[data-profile-edit],[data-profile-copy],[data-profile-delete],[data-profile-executions]');if(!el)return;run(async()=>{
  if(el.dataset.profileView){const card=el.closest('[data-workflow-repo]');await openProfileView(el.dataset.profileView,card.dataset.workflowRepo);return;}
  if(el.dataset.officialApply){await applyOfficial(el.dataset.officialApply);return;}
  if(el.dataset.profileExecutions){executionRepositoryFilter='';executionWorkflowFilter=el.dataset.profileExecutions;renderExecutionFilters();await showView('executions');return;}
- if(el.dataset.officialDetail){openTemplate(el.dataset.officialDetail);return;}await cleanForRemote();
+ if(el.dataset.officialDetail){openTemplate(el.dataset.officialDetail);return;}await guardWorkflowSwitch();
  const card=el.closest('[data-workflow-repo]');
  if(card&&card.dataset.workflowRepo!==model.repo_root)load(await api('scope',{scope:card.dataset.workflowScope,repo_root:card.dataset.workflowRepo}));
  if(el.dataset.profileDelete){openDeleteWorkflow(el.dataset.profileDelete);return;}
@@ -688,4 +609,4 @@ $('workflowHome').addEventListener('click',e=>{if(e.target.closest('.workflow-us
  load(candidate);await showView('flow');
 });});
 
-run(async()=>{load(await api('state'));await showView('flow');if(initialProject){load(await api('scope',{scope:'project',repo_root:initialProject}));await showView('executions');}const endpoint=model.platform_catalog?.settings?.endpoint;if(endpoint)await refreshPlatformCatalog(endpoint);});
+run(async()=>{load(initialProject?await api('scope',{scope:'project',repo_root:initialProject}):await api('state'));await showView('flow');});

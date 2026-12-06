@@ -7,10 +7,14 @@ import sys
 import tempfile
 import threading
 import unittest
-from urllib.request import Request, urlopen
 from urllib.error import HTTPError
+from urllib.request import Request, urlopen
 from unittest.mock import patch
 
+import test_workflow
+from workflow_plugins.execution_view import feature_view
+from workflow_plugins.placements import POSITIONS
+from workflow_plugins.result_protocol import output_schema
 from workflow_plugins.local_config import make_server
 from workflow_plugins.storage import feature_state
 from workflow_router import route
@@ -150,3 +154,261 @@ class WorkflowPluginLifecycleTests(unittest.TestCase):
         plan = feature_state(repo, 'example', freeze=False)
         history = attempts(repo, '.helixharness/workflow-plugins/features/example', 'check', plan['bundle']['digest'])
         self.assertEqual([(item['status'], item['output_state']) for item in history], [('passed', 'recorded')])
+
+
+class BoundaryTests(unittest.TestCase):
+    def setUp(self):
+        self.core = test_workflow.LiteWorkflowCliTest()
+        self.core.setUp()
+        self.addCleanup(self.core.tearDown)
+        self.repo = self.core.repo
+        self.feature = self.core.feature
+        self.skill = self.repo.parent / 'sample skill'
+        self.skill.mkdir()
+        (self.skill / 'SKILL.md').write_text('Run verify.py from the resource directory against the project.')
+        (self.skill / 'verify.py').write_text(
+            "from pathlib import Path\nassert Path('sample.txt').read_text() == '42'\nprint('sample equals 42')\n")
+        (self.repo / 'sample.txt').write_text('42')
+        home = self.repo.parent / 'workflow settings'
+        env = patch.dict(os.environ, {'HELIXHARNESS_WORKFLOW_HOME': str(home)})
+        env.start()
+        self.addCleanup(env.stop)
+        self.server = make_server(self.repo)
+        self.addCleanup(self.server.server_close)
+        thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(thread.join)
+        self.addCleanup(self.server.shutdown)
+
+    def api(self, path, body=None):
+        origin = f'http://127.0.0.1:{self.server.server_port}'
+        req = Request(origin + '/api/' + path, data=json.dumps(body).encode() if body is not None else None,
+                      headers={'Origin': origin, 'Content-Type': 'application/json',
+                               'X-HelixHarness-Token': self.server.session_token})
+        with urlopen(req, timeout=10) as response:
+            return json.load(response)
+
+    def test_local_configuration_only(self):
+        state = self.api('state')
+        self.assertEqual([t['id'] for t in state['official_templates']], ['basic'])
+        self.assertIn('acceptance-check', [p['id'] for p in state['bundled_plugin_installations']])
+        for path in ('platform-catalog', 'platform-settings', 'platform-presentation', 'catalog-download',
+                     'catalog-use', 'catalog-workflow', 'recommendations', 'catalog', 'bind', 'sync'):
+            with self.subTest(path=path), self.assertRaises(HTTPError) as error:
+                self.api(path, {})
+            with error.exception as response:
+                self.assertIn('unknown local route', response.read().decode())
+
+    def test_six_boundaries(self):
+        self.api('register', {'id': 'sample', 'path': str(self.skill)})
+        state = self.api('state')
+        draft = self.api('template', {'template_id': 'basic', 'replace_personal': True,
+                                      'state_revision': state['state_revision']})
+        overlay = draft['overlay']
+        schema = {'type': 'object', 'properties': {}, 'additionalProperties': False}
+        for index, position in enumerate(POSITIONS):
+            side, core = position.split(':')
+            slot = 'custom.sample-' + str(index)
+            pid = 'sample-' + str(index)
+            overlay['stages'].append({'id': slot, 'name': position, side: core})
+            overlay['plugins'].append({
+                'id': pid, 'name': position, 'source': {'kind': 'local', 'ref': 'sample'}, 'slots': [slot],
+                'version': '1', 'inputs': schema, 'outputs': output_schema(), 'parameters': schema,
+                'permissions': {'read_project': True, 'write_project': False, 'network': False},
+                'adapter': {'kind': 'agent-receipt', 'version': 2, 'require_artifacts': False}})
+            overlay['bindings'].append({'id': pid, 'plugin_id': pid, 'slot': slot, 'scope': 'personal',
+                                        'required': True, 'inputs': {}, 'parameters': {}})
+        self.api('save', {'draft_id': draft['draft_id'], 'state_revision': draft['state_revision'], 'overlay': overlay})
+        sibling = self.repo.parent / 'linked checkout'
+        subprocess.run(['git', '-C', str(self.repo), 'worktree', 'add', '--quiet', '--detach', str(sibling)],
+                       check=True)
+        from workflow_plugins.local_config import state
+        sibling_state = state(sibling)
+        self.assertEqual(len(sibling_state['bundle']['bindings']), 6, sibling_state.get('error'))
+        code, selected = route(sibling, command='propose', arguments='sibling implement')
+        self.assertEqual((code, selected['plugin_execution']), (0, 'enabled'))
+        self.assertFalse((self.repo / '.helixharness/workflow-plugins/features/sibling').exists())
+        self.exercise_workflow()
+
+    def test_bundled_check_failure_retry_and_manual_trigger(self):
+        state = self.api('state')
+        draft = self.api('template', {'template_id': 'basic', 'replace_personal': True,
+                                      'state_revision': state['state_revision']})
+        plugin = draft['bundled_plugin_installations'][0]['plugin']
+        slot = 'custom.acceptance'
+        binding = {'id': 'criteria', 'plugin_id': plugin['id'], 'slot': slot, 'scope': 'personal',
+                   'required': True, 'inputs': {'spec': {'context': 'spec'}}, 'parameters': {}}
+        manual = {**binding, 'id': 'manual-check', 'required': False, 'trigger': 'manual'}
+        overlay = draft['overlay']
+        overlay.update(plugins=[plugin], bindings=[binding, manual],
+                       stages=[{'id': slot, 'name': 'Review criteria', 'after': 'propose'}])
+        self.api('save', {'draft_id': draft['draft_id'], 'state_revision': draft['state_revision'], 'overlay': overlay})
+        code, selected = route(self.repo, command='propose', arguments=self.feature + ' implement')
+        self.assertEqual(code, 0, selected)
+        self.core.write_spec(status='ready', body='Return a total.\n')
+        self.core.write_tasks(status='ready', rows='| T-01 | Add multiplication | AC-01 | — | pending |')
+        args = ('after-core', '--core', 'propose', '--host', 'codex')
+        first = self.cli(*args)
+
+        def review(handoff):
+            request = json.loads(Path(handoff['request_file']).read_text(encoding='utf-8'))
+            self.assertIn('acceptance criteri', Path(request['entry_file']).read_text().lower())
+            inputs = json.loads(Path(request['inputs_file']).read_text(encoding='utf-8'))
+            spec = inputs['spec']
+            # The fixture's acceptance criterion has one deterministic observable result.
+            passed = 'returns 42 for input 6 times 7' in spec
+            result = json.loads(Path(request['result_template_file']).read_text(encoding='utf-8'))
+            result.update(execution_status='completed', check='pass' if passed else 'fail',
+                          summary='Expected output present.' if passed else 'Missing expected output.')
+            path = Path(request['result_file'])
+            path.write_text(json.dumps(result), encoding='utf-8')
+            return self.cli('submit-result', '--binding', handoff['binding_id'], '--attempt', handoff['attempt_id'],
+                            '--request-id', handoff['request_id'], '--file', str(path))['status']
+
+        self.assertEqual(review(first), 'failed')
+        self.assertFalse(self.cli(*args, expected=2)['ready'])
+        self.core.write_spec(status='ready', body='The service returns 42 for input 6 times 7.\n')
+        second = self.cli(*args, '--retry', binding['id'])
+        self.assertNotEqual(second['attempt_id'], first['attempt_id'])
+        self.assertEqual(review(second), 'passed')
+        self.assertTrue(self.cli(*args)['ready'])
+        before = feature_view(self.repo, self.feature)
+        checks = {node['id']: node for node in before['nodes'] if node['kind'] == 'plugin'}
+        self.assertEqual([a['status'] for a in checks['criteria']['attempts']], ['failed', 'passed'])
+        self.assertEqual(checks['manual-check']['status'], 'not_triggered')
+        self.assertEqual(review(self.cli('run-plugin', '--binding', 'manual-check', '--host', 'qoder')), 'passed')
+
+    def cli(self, command, *args, expected=0):
+        path = Path(__file__).resolve().parents[1] / 'workflow_plugins_cli.py'
+        result = subprocess.run([sys.executable, str(path), '--repo-root', str(self.repo), command,
+                                 '--feature', self.feature, *args], capture_output=True, text=True)
+        self.assertEqual(result.returncode, expected, result.stdout + result.stderr)
+        return json.loads(result.stdout)
+
+    def execute(self, side, core, host='codex'):
+        args = (side + '-core', '--core', core, '--host', host)
+        handoff = self.cli(*args)
+        self.assertEqual(handoff.get('action'), 'execute_skill', handoff)
+        self.assertEqual(self.cli(*args)['request_id'], handoff['request_id'])
+        request = json.loads(Path(handoff['request_file']).read_text(encoding='utf-8'))
+        self.assertEqual(Path(request['repo_root']).resolve(), self.repo.resolve())
+        self.assertIn('verify.py', Path(request['entry_file']).read_text())
+        checked = subprocess.run([sys.executable, str(Path(request['resource_root']) / 'verify.py')],
+                                 cwd=request['repo_root'], capture_output=True, text=True, check=True)
+        result = json.loads(Path(request['result_template_file']).read_text(encoding='utf-8'))
+        result.update(execution_status='completed', check='pass', summary=checked.stdout.strip())
+        path = Path(request['result_file'])
+        path.write_text(json.dumps(result), encoding='utf-8')
+        receipt = self.cli('submit-result', '--binding', handoff['binding_id'], '--attempt', handoff['attempt_id'],
+                           '--request-id', handoff['request_id'], '--file', str(path))
+        self.assertEqual(receipt['status'], 'passed', receipt)
+        self.assertTrue(self.cli(*args)['ready'])
+
+    def core_command(self, *args):
+        result = self.core.run_cli(*args, check=False)
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+
+    def exercise_workflow(self):
+        code, selected = route(self.repo, command='propose', arguments=self.feature + ' implement')
+        self.assertEqual(code, 0, selected)
+        self.assertEqual(selected['plugin_execution'], 'enabled')
+        self.execute('before', 'propose')
+        self.core.write_spec(status='ready')
+        self.core.write_tasks(status='ready', rows='| T-01 | Check sample | AC-01 | — | pending |')
+        self.execute('after', 'propose', 'claude-code')
+        self.execute('before', 'apply.implementation', 'cursor')
+        self.core_command('bind-apply', '--feature', self.feature)
+        self.core.write_spec(status='implemented')
+        tasks = self.core.feature_dir / 'tasks.md'
+        tasks.write_text(tasks.read_text().replace('status: ready', 'status: completed').replace('| pending |', '| completed |'))
+        self.core.write_evidence()
+        self.execute('after', 'apply.finalize', 'opencode')
+        self.execute('before', 'archive', 'qoder')
+        self.core_command('archive-preflight', '--feature', self.feature)
+        self.core_command('authorize-knowledge', '--feature', self.feature, '--paths-json', '[]')
+        for name, before, after in [('spec.md', 'status: implemented', 'status: completed'),
+                                    ('verify-report.md', 'archive: pending', 'archive: completed')]:
+            path = self.core.feature_dir / name
+            path.write_text(path.read_text().replace(before, after))
+        self.core_command('finalize-preflight', '--feature', self.feature)
+        completed = self.repo / 'docs/specs/completed' / self.feature
+        completed.parent.mkdir(parents=True, exist_ok=True)
+        self.core.feature_dir.rename(completed)
+        self.execute('after', 'archive', 'antigravity')
+        view = feature_view(self.repo, self.feature)
+        self.assertEqual(view['status'], 'archived')
+        plugins = [node for node in view['nodes'] if node['kind'] == 'plugin']
+        self.assertEqual(len(plugins), 6)
+        for node in plugins:
+            self.assertEqual(node['status'], 'passed', node)
+            self.assertEqual(len(node['attempts']), 1, node)
+            self.assertEqual(node['check'], 'pass', node)
+
+
+    @unittest.skipUnless(os.environ.get('HELIXHARNESS_BROWSER_E2E') == '1', 'opt-in Chromium integration')
+    def test_editor_saves_runs_and_displays_every_boundary(self):
+        from playwright.sync_api import expect, sync_playwright
+        from workflow_plugins.editor_controls import EditorControls
+
+        self.server.editor_controls = EditorControls(self.server, self.repo.parent / 'editor')
+        errors, external = [], []
+        origin = f'http://127.0.0.1:{self.server.server_port}/'
+        with sync_playwright() as driver:
+            browser = driver.chromium.launch(executable_path=os.environ.get('HELIXHARNESS_TEST_CHROMIUM'))
+            page = browser.new_page()
+            page.set_default_timeout(8000)
+            page.on('pageerror', lambda error: errors.append(str(error)))
+            def local_only(request):
+                if request.request.url.startswith(origin):
+                    request.continue_()
+                else:
+                    external.append(request.request.url.split('/')[2])
+                    request.abort()
+            page.route('**/*', local_only)
+            page.goto(self.server.local_url)
+            page.locator('#executionsNav').click()
+            expect(page.locator('#executionsView')).to_be_visible()
+            page.locator('#flowNav').click()
+            expect(page.locator('[data-official-apply]')).to_have_count(1)
+            page.locator('#libraryNav').click()
+            expect(page.locator('#library')).to_contain_text('验收标准检查')
+            page.locator('#registerBtn').click()
+            page.locator('#registerId').fill('sample')
+            page.locator('#registerPath').fill(str(self.skill))
+            positions = page.locator('#registerPositions input')
+            self.assertEqual(positions.count(), 6)
+            for checkbox in positions.all():
+                checkbox.check()
+            page.locator('#registerForm button[type=submit]').click()
+            expect(page.locator('#register')).not_to_be_visible()
+            page.locator('#flowNav').click()
+            page.locator('#newWorkflow').click()
+            page.locator('#newWorkflowScope').select_option('project')
+            page.locator('#newWorkflowRepo').fill(str(self.repo))
+            page.locator('#newWorkflowName').fill('Local checks')
+            page.locator('#newWorkflowForm button[type=submit]').click()
+            expect(page.locator('#flow [data-stage]')).to_have_count(6)
+            for position in POSITIONS:
+                page.locator(f'[data-stage="{position}"]').click()
+                page.locator('#stageName').fill(position)
+                page.locator('#stagePlugin').select_option('sample')
+                page.locator('#addConfirm').click()
+                page.locator('#confirmAddition').click()
+                expect(page.locator('#additionDialog')).not_to_be_visible()
+            expect(page.locator('#flow [data-select]')).to_have_count(6)
+            page.locator('#saveBtn').click()
+            expect(page.locator('#saveSummary')).to_contain_text('6 个插件')
+            page.locator('#saveConfirm').click()
+            expect(page.locator('#saveDialog')).not_to_be_visible()
+            page.reload()
+            expect(page.locator('#myWorkflows')).to_contain_text('Local checks')
+            self.exercise_workflow()
+            page.locator('#executionsNav').click()
+            expect(page.locator('#executionRuns')).to_contain_text(self.feature)
+            expect(page.locator('#executionDetail .is-plugin .execution-passed')).to_have_count(6)
+            expect(page.locator('#executionDetail .is-plugin .check-pass')).to_have_count(6)
+            page.locator('#preferencesNav').click()
+            expect(page.locator('#preferencesView')).to_be_visible()
+            self.assertEqual(errors, [])
+            self.assertEqual(external, [])
+            browser.close()

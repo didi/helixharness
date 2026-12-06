@@ -868,8 +868,7 @@ def run_slot(repo, feature, slot, host, *, executor=None, retry=False, _manual_b
             if archived:
                 from workflow import completed_archive_preflight
                 completed_archive_preflight(Path(repo), feature)
-            # Every archive slot depends on real existing Apply evidence, independent
-            # of whether its plugin happens to be named qa-final.
+            # Every archive slot depends on existing Apply evidence.
             slot_index = next(i for i, s in enumerate(steps) if s['id'] == slot)
             if not archived and any(s['id'] == 'apply.final_tests' for s in steps[:slot_index]):
                 from .revalidation import status, try_complete

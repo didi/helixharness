@@ -1,10 +1,10 @@
-"""Official local starting points and a read-only directory of team workflows."""
+"""Official local starting points."""
 from __future__ import annotations
 
 import copy
 from pathlib import Path
 
-from .contract import digest, identifier, require, validate_bundle
+from .contract import digest, require, validate_bundle
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -15,6 +15,12 @@ def bundled_catalog():
     resources = ('workflows/single/' + stage + '.md' for stage in ('propose', 'apply', 'archive'))
     catalog['workflow']['resources'] = {name: (ROOT / name).read_text(encoding='utf-8') for name in resources}
     return catalog
+
+
+def bundled_installations():
+    """Materialize only resources shipped in this distribution."""
+    from .installations import install
+    return [install(plugin, repair=True) for plugin in bundled_catalog()['plugins']]
 
 
 def official_templates():
@@ -41,29 +47,6 @@ def official_base(binding):
               'workflow': catalog['workflow'], 'plugins': [], 'bindings': []}
     bundle['digest'] = digest(bundle)
     return validate_bundle(bundle)
-
-
-def directory(endpoint=None):
-    from .local_config import catalog
-    from .storage import request
-    result = {'official': official_templates(), 'teams': [], 'errors': []}
-    if not endpoint:
-        return result
-    try:
-        teams = catalog(endpoint)['teams']
-    except (ValueError, OSError) as exc:
-        result['errors'].append(str(exc))
-        return result
-    for team in teams:
-        item = {'id': identifier(team['id']), 'name': team['name'], 'workflows': []}
-        try:
-            item['workflows'] = request({'endpoint': endpoint.rstrip('/')},
-                                        'teams/' + item['id'] + '/workflows')['workflows']
-        except (ValueError, OSError) as exc:
-            item['error'] = str(exc)
-            result['errors'].append(item['name'] + ': ' + str(exc))
-        result['teams'].append(item)
-    return result
 
 
 def template_candidate(repo, template_id, parameters=None, *, replace_personal=False):

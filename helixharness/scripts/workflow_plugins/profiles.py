@@ -168,7 +168,7 @@ def saved_library(repo, base, overlay, selected=None):
 
 def delete_profile(repo, profile_id: str, expected_version: str, replacement_id: str | None = None) -> None:
     """Delete a saved scheme without requiring a replacement or changing frozen runs."""
-    from .editor_drafts import configuration_version, save_configuration
+    from .editor_drafts import configuration_version
     from .execution_policy import policy_path, read_policy
     from .personal import overlay_path
     from .scopes import is_global, project_path

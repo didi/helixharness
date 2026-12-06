@@ -15,9 +15,6 @@ from .storage import (
     read_binding,
     read_json,
     repository_binding_path,
-    resolve_binding,
-    snapshot_base,
-    workflow_route,
     write_json,
 )
 
@@ -37,12 +34,6 @@ def configuration_version(repo):
                    'adopted': read_json(adopted) if adopted.exists() else None,
                    'workflow_library': read_library(repo), 'execution_policy': read_policy(repo),
                    'global_execution_policy': read_policy(global_root()) if not is_global(repo) else None})
-
-
-def workflow_candidate(repo, body):
-    from .storage import request
-    binding = resolve_binding(repo, body['endpoint'], team_id=body['team_id'], workflow_id=body['workflow_id'])
-    return snapshot_base(repo, binding, request(binding, workflow_route(binding) + '/bundle'))
 
 
 def save_configuration(repo, base, overlay, *, inherit_global=False, profile=None, remove_profile_id=None,
@@ -110,9 +101,8 @@ class EditorDrafts:
         effective = effective_cache(self.repo, base, overlay)
         key = secrets.token_urlsafe(24)
         self.choices[key] = (base, expected_version, inherit_global, profile, independent)
-        from .catalog import local_state
         from .profiles import directory, view
-        from .recommendations import official_templates
+        from .recommendations import bundled_installations, official_templates
         from .result_protocol import output_schema
         from .scopes import global_root, is_global, metadata
         scope = metadata(self.repo)
@@ -122,9 +112,9 @@ class EditorDrafts:
                 **scope, 'restoring_inheritance': inherit_global,
                 'binding': base['binding'], 'repo_root': str(self.repo.resolve()), 'base_bundle': base['bundle'],
                 'overlay': overlay, 'registrations': registrations(self.repo),
-                'platform_catalog': local_state(),
+                'bundled_plugin_installations': bundled_installations(),
                 'workflow_library': view(self.repo), 'workflow_directory': directory(self.repo), 'editing_profile': profile,
-                'official_templates': official_templates(), 'needs_sync': False,
+                'official_templates': official_templates(),
                 'draft_id': key, 'state_revision': expected_version}
 
     def base(self, body):

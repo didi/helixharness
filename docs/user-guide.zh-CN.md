@@ -719,3 +719,7 @@ python -m ruff check web_ui eval bench evolution tests
 只有服务端返回匹配 feedback ID 的 `accepted` / `duplicate` 才算送达，可在平台 `/feedback` 页面查看。连接失败或临时错误显示“待发送”，进入私有 Outbox，最长保留 30 天；下次向同地址发送或显式重试时补投。feedback 不使用统计的定时 Worker；修改配置不会把旧反馈改投到新地址。永久拒绝保留草稿供检查，不自动重写或重发。
 
 反馈不会写入业务仓库或自动开启统计。平台存储路径由 `HELIXHARNESS_PLATFORM_FEEDBACK_DB_PATH` 配置。详见[反馈协议](../helixharness/reference/feedback-protocol.md)。
+
+### 本地工作流插件
+
+通过 `/helix:config --workflow` 从随包基础模板创建个人默认或项目专用方案。在插件库登记本机 Skill 目录和入口，也可以选用随包的验收检查。在 Propose、Apply、Archive 之前或之后添加节点，选择插件，设置输入、触发方式和产物要求，再保存并启用。归档后节点只读。新需求使用保存后的配置，在执行记录中可以查看尝试和结果。[工作流插件协议](../helixharness/reference/workflow-plugins.md)

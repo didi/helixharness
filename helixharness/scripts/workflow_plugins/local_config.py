@@ -4,20 +4,17 @@ from __future__ import annotations
 import json
 import re
 import secrets
-import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import RLock, Thread
 
-from .contract import PluginError, identifier, require
+from .contract import PluginError, require
 from .personal import empty_overlay, preview, read_overlay
 from .skill_metadata import described_registrations as registrations
 from .storage import (
     base_cache,
-    private_root,
     read_binding,
     registration,
-    request,
 )
 
 
@@ -29,7 +26,7 @@ def state(repo):
 
 def _state(repo):
     from .result_protocol import output_schema
-    from .scopes import global_root, inherits, metadata
+    from .scopes import metadata
     result = {'recent_projects': recent_projects(), 'result_output_schema': output_schema(), 'repo_root': str(Path(repo).resolve()), 'binding': read_binding(repo),
               'registrations': registrations(repo), **metadata(repo)}
     try:
@@ -37,13 +34,9 @@ def _state(repo):
     except (PluginError, OSError) as exc:
         result['overlay'] = empty_overlay()
         result['error'] = str(exc)
-    from .recommendations import official_templates
+    from .recommendations import bundled_installations, official_templates
     result['official_templates'] = official_templates()
-    from .installations import install
-    bundled = {p['id']: p for template in result['official_templates'] for p in template['plugins']}
-    result['bundled_plugin_installations'] = [install(p) for p in bundled.values()]
-    from .catalog import local_state
-    result['platform_catalog'] = local_state()
+    result['bundled_plugin_installations'] = bundled_installations()
     from .profiles import directory
     from .profiles import view as profile_view
     try:
@@ -59,9 +52,7 @@ def _state(repo):
         result['execution_policy'] = policy_view(repo)
     except (PluginError, OSError):
         result['state_revision'] = None
-    cache_root = private_root(global_root() if inherits(repo) else repo)
-    result['needs_sync'] = bool(result['binding']) and not (cache_root / 'adopted.json').exists()
-    if result.get('error') or result['needs_sync'] or (not result['binding'] and not (cache_root / 'adopted.json').exists()):
+    if result.get('error') or not result['binding']:
         return result
     try:
         result['base_bundle'] = base_cache(repo)['bundle']
@@ -69,20 +60,6 @@ def _state(repo):
     except (PluginError, OSError) as exc:
         result['error'] = str(exc)
     return result
-
-
-def catalog(endpoint, team_id=None):
-    parsed = urllib.parse.urlparse(endpoint)
-    require(parsed.scheme == 'https' or (parsed.scheme == 'http' and parsed.hostname in {'localhost', '127.0.0.1', '::1'}), 'platform requires HTTPS (loopback HTTP allowed)')
-    require(parsed.netloc and not parsed.username and not parsed.password and not parsed.query and not parsed.fragment and parsed.path in {'', '/'}, 'platform must be an origin')
-    return request({'endpoint': endpoint.rstrip('/')}, 'teams/' + identifier(team_id) + '/workflows' if team_id else 'teams')
-
-
-def select_workflow(repo, body):
-    """Build a selection preview without adopting it."""
-    from .editor_drafts import EditorDrafts, configuration_version, workflow_candidate
-    return EditorDrafts(repo).select(workflow_candidate(repo, body), body.get('overlay', read_overlay(repo)),
-                                    body.get('state_revision', configuration_version(repo)))
 
 
 def recent_projects(add=None):
@@ -111,7 +88,7 @@ def make_server(repo=None, port=0):
     repo = initial_repo or global_root()
     assets = Path(__file__).resolve().parents[2] / 'reference/workflow-editor'
     token = secrets.token_urlsafe(32)
-    from .editor_drafts import EditorDrafts, workflow_candidate
+    from .editor_drafts import EditorDrafts
     drafts = EditorDrafts(repo)
     request_lock = RLock()
 
@@ -129,9 +106,6 @@ def make_server(repo=None, port=0):
                 if home:
                     require(Path(home).is_absolute(), 'configuration home must be absolute')
                     context = editor_home.set(Path(home).resolve())
-                # Remote reads use thread-local configuration without blocking local interactions.
-                if handler.path in {'/api/platform-catalog', '/api/platform-presentation'}:
-                    return method(handler)
                 with request_lock:
                     key = (str(global_root()), view)
                     if key not in views:
@@ -261,33 +235,6 @@ def make_server(repo=None, port=0):
                 elif self.path == '/api/execution-record':
                     from .execution_view import set_execution_deleted
                     result = set_execution_deleted(self.execution_target(body), body.get('feature'), body.get('deleted'))
-                elif self.path == '/api/platform-catalog':
-                    from .catalog import discover
-                    result = discover(body.get('endpoint', ''))
-                elif self.path == '/api/platform-settings':
-                    from .catalog import configure as configure_catalog
-                    result = configure_catalog(body.get('endpoint', ''))
-                elif self.path == '/api/catalog-download':
-                    from .catalog import download, installed
-                    result = download(body['endpoint'], body['kind'], body['id'], body['version'], body['digest'])
-                    result['installed'] = installed()
-                elif self.path == '/api/platform-presentation':
-                    from .catalog import presentation
-                    result = presentation(body['endpoint'])
-                elif self.path == '/api/catalog-use':
-                    from .catalog import ensure_available, installed, use_workflow
-                    result = ensure_available(body['endpoint'], body['kind'], body['id'], body['version'], body['digest'])
-                    if body['kind'] == 'workflows':
-                        use_workflow(repo, body['digest'], body.get('state_revision'))
-                        result = {**state(repo), 'installation_result': result}
-                    else:
-                        result['installed'] = installed()
-                elif self.path == '/api/catalog-workflow':
-                    from .catalog import (
-                        workflow_candidate as catalog_workflow_candidate,
-                    )
-                    base, overlay = catalog_workflow_candidate(repo, body['digest'])
-                    result = drafts.select(base, overlay, body.get('state_revision'))
                 elif self.path in {'/api/execution-policy-view', '/api/execution-policy'}:
                     from .execution_policy import policy_view, set_policy
                     from .profiles import creation_target
@@ -315,9 +262,6 @@ def make_server(repo=None, port=0):
                     require(read_binding(global_root()) is not None, '请先保存个人全局配置。')
                     result = drafts.select(base_cache(global_root()), read_overlay(global_root()),
                                            body.get('state_revision'), inherit_global=True)
-                elif self.path == '/api/recommendations':
-                    from .recommendations import directory
-                    result = directory(body.get('endpoint'))
                 elif self.path == '/api/template':
                     from .recommendations import template_candidate
                     base, overlay = template_candidate(repo, body['template_id'], body.get('parameters'),
@@ -350,13 +294,6 @@ def make_server(repo=None, port=0):
                     profile = new_metadata(body.get('name'), body.get('description', ''))
                     if body.get('source') == 'template':
                         base, overlay = template_candidate(repo, body['source_id'], body.get('parameters'), replace_personal=True)
-                    elif body.get('source') == 'catalog':
-                        from .catalog import ensure_available
-                        from .catalog import workflow_candidate as catalog_candidate
-                        entry = body['catalog_entry']
-                        require(entry['digest'] == body['source_id'], '目录选择已变化，请重新选择。')
-                        ensure_available(entry['endpoint'], 'workflows', entry['id'], entry['version'], entry['digest'])
-                        base, overlay = catalog_candidate(repo, entry['digest'])
                     else:
                         require(body.get('source') == 'profile', '请选择已有方案或官方模板。')
                         base, overlay, _ = candidate(repo, body['source_id'])
@@ -379,21 +316,6 @@ def make_server(repo=None, port=0):
                     from .profiles import candidate
                     base, overlay, profile = candidate(repo, body['profile_id'])
                     result = drafts.select(base, overlay, body.get('state_revision'), profile=profile)
-                elif self.path == '/api/catalog':
-                    result = catalog(body['endpoint'], body.get('team_id'))
-                elif self.path == '/api/bind':
-                    result = drafts.select(workflow_candidate(repo, body), body.get('overlay', read_overlay(repo)), body.get('state_revision'))
-                elif self.path == '/api/sync':
-                    from .recommendations import official_base
-                    from .storage import snapshot_base, workflow_route
-                    binding = read_binding(repo)
-                    require(binding is not None, '请先选择工作流。')
-                    if binding.get('kind') == 'catalog':
-                        from .catalog import workflow_base
-                        bundle = workflow_base(binding)
-                    else:
-                        bundle = official_base(binding) if binding.get('kind') == 'official' else request(binding, workflow_route(binding) + '/bundle')
-                    result = drafts.select(snapshot_base(repo, binding, bundle), read_overlay(repo), body.get('state_revision'))
                 elif self.path == '/api/select-input-path':
                     from .directory_picker import select_input_path
                     result = {'path': select_input_path(repo, body.get('kind'))}

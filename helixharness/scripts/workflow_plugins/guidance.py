@@ -1,7 +1,9 @@
 """Evidence-based next steps and trigger suggestions; inspection never executes work."""
 from __future__ import annotations
 
+import os
 import shlex
+import sys
 from pathlib import Path
 
 from .adapters import HOSTS
@@ -134,9 +136,12 @@ def trigger_suggestion(plugin: dict, binding: dict, status: str, readiness: dict
             'reasons': reasons, 'applies_to': 'future_configuration', 'automatic_change': False}
 
 
-def _command(repo, feature, host, *args):
-    return shlex.join(['python3', str(Path(__file__).resolve().parents[1] / 'workflow_plugins_cli.py'),
-                       '--repo-root', str(repo), *args, '--feature', feature, '--host', host])
+def workflow_command(repo, feature, host, *args):
+    script = Path(__file__).resolve().parents[1] / 'workflow_plugins_cli.py'
+    argv = [sys.executable, str(script), '--repo-root', str(repo), *args, '--feature', feature, '--host', host]
+    if os.name == 'nt':
+        return '& ' + ' '.join("'" + value.replace("'", "''") + "'" for value in argv)
+    return shlex.join(argv)
 
 
 def archive_next_steps(repo, feature, host, plan):
@@ -151,7 +156,7 @@ def archive_next_steps(repo, feature, host, plan):
                         'trigger': mode, 'required': binding['required'], 'slot': binding['slot'],
                         'status': receipt['status'] if receipt else 'not_triggered',
                         'post_archive': following,
-                        'command': _command(repo, feature, host, 'run-plugin', '--binding', binding['id'])
+                        'command': workflow_command(repo, feature, host, 'run-plugin', '--binding', binding['id'])
                         if following and mode == 'manual' else None})
     pending = [p for p in plugins if p['post_archive'] and p['trigger'] == 'auto' and p['status'] != 'passed']
     completed = safe_path(repo, 'docs/specs/completed/' + feature).is_dir()
@@ -161,7 +166,7 @@ def archive_next_steps(repo, feature, host, plan):
     if pending:
         primary = {'kind': 'automatic_plugin', 'label': '归档后插件尚未完成',
                    'reason': '、'.join(p['name'] + ': ' + p['status'] for p in pending),
-                   'command': _command(repo, feature, host, 'after-core', '--core', 'archive')}
+                   'command': workflow_command(repo, feature, host, 'after-core', '--core', 'archive')}
     return {'schema_version': 1, 'feature': feature, 'host': host, 'primary': primary,
             'manual_plugins': [p for p in plugins if p['trigger'] == 'manual'],
             'automatic_plugins': [p for p in plugins if p['trigger'] == 'auto'],
@@ -214,7 +219,7 @@ def next_steps(repo, feature: str, host: str = 'codex', *, archive=False) -> dic
                 plugins.append({'binding_id': binding['id'], 'name': plugin['name'], 'trigger': mode,
                                 'status': status, 'required': binding['required'], 'slot': binding['slot'], **readiness,
                                 'suggestion': suggestion,
-                                'command': _command(repo, feature, host, 'run-plugin', '--binding', binding['id'])
+                                'command': workflow_command(repo, feature, host, 'run-plugin', '--binding', binding['id'])
                                 if mode == 'manual' and readiness['ready'] else None})
         validation = load(repo, feature)
         if validation and validation['state'] != 'completed':
@@ -241,7 +246,7 @@ def next_steps(repo, feature: str, host: str = 'codex', *, archive=False) -> dic
         if pending and primary['kind'] not in {'revalidate', 'propose', 'blocked'}:
             first = pending[0]
             step = next(s for s in plan['bundle']['workflow']['steps'] if s['id'] == first['slot'])
-            resume = (_command(repo, feature, host, 'after-core', '--core', step['after'])
+            resume = (workflow_command(repo, feature, host, 'after-core', '--core', step['after'])
                       if step.get('after') in {'propose', 'apply.finalize', 'archive'} else primary['command'])
             primary = {'kind': 'automatic_plugin', 'label': '先处理自动插件「' + first['name'] + '」',
                        'reason': '按当前配置仍有自动步骤未完成。' + ('请先处理失败或缺失依赖，再继续原阶段。' if first['blockers'] or first['status'] in {'failed', 'blocked', 'invalid', 'unknown'} else '继续原阶段会按配置执行；建议不会替你启动它。'),

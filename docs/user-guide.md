@@ -718,3 +718,7 @@ Ask your assistant to use the HelixHarness feedback skill. The flow is: prepare 
 Only a matching feedback ID with `accepted` / `duplicate` confirms receipt; view received feedback at `/feedback`. Connection failures or transient errors show “pending” and enter the private Outbox for up to 30 days. They retry on the next send to the same destination or an explicit retry. Feedback does not use telemetry's scheduled Worker. Changing configuration does not redirect old feedback; permanent rejections keep the draft for inspection without automatic rewriting or resending.
 
 Feedback never writes to application repositories or enables telemetry. Configure platform storage with `HELIXHARNESS_PLATFORM_FEEDBACK_DB_PATH`. See the [feedback protocol](../helixharness/reference/feedback-protocol.md).
+
+### Local workflow plugins
+
+Open `/helix:config --workflow` and create a workflow from the bundled basic template. Choose a personal default or a Git project. Register a local Skill directory and entry file in the plugin library, or choose the bundled acceptance checker. Add a node before or after Propose, Apply or Archive, select its plugin, configure inputs, trigger and required outputs, then save and enable the workflow. Post-archive nodes are read-only. Start a new feature to use the saved configuration. The execution history shows attempts and results. [Workflow plugin protocol](../helixharness/reference/workflow-plugins.md)

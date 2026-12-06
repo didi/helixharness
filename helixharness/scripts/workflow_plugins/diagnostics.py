@@ -31,7 +31,7 @@ def doctor(repo, host='codex'):
               'plugins': [], 'warnings': [], 'network_checked': False}
     try:
         if read_binding(repo) is None:
-            result['next_action'] = 'bind a team workflow and sync its bundle'
+            result['next_action'] = 'create and save a local workflow with /helix:config --workflow'
             return result
         base = base_cache(repo)
         cache = effective_cache(repo, base)
@@ -50,13 +50,13 @@ def doctor(repo, host='codex'):
                     item['local_source_status'] = 'unavailable'
                 if item['local_source_status'] != 'ready':
                     result['warnings'].append({'plugin_id': plugin['id'], 'code': 'local_source_' + item['local_source_status'],
-                                               'message': 'Cached source remains frozen; verify local registration before the next sync.'})
+                                               'message': 'Cached source remains frozen; verify local registration before starting a new feature.'})
             result['plugins'].append(item)
         result.update({'status': 'ready', 'ready': True, 'dependencies_verified': False,
                        'next_action': '配置与资源已就绪；工具依赖由 AI 按 Skill 在实际执行时核实，无需配置依赖 JSON。'})
     except (PluginError, OSError, ValueError, KeyError, TypeError) as exc:
         result.update({'status': 'invalid', 'error': str(exc)[:500],
-                       'next_action': 'inspect the local binding, cache and personal overlay; sync explicitly after fixing them'})
+                       'next_action': 'inspect the local binding, cache and personal overlay; save the local profile after fixing them'})
     return result
 
 

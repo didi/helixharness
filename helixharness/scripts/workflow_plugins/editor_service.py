@@ -63,10 +63,6 @@ def open_editor(repo=None, port=0, no_browser=False):
     from workflow_plugins.file_lock import acquire
     from .scopes import global_root
 
-    if 'HELIXHARNESS_PLATFORM_URL' in os.environ:
-        from .catalog import configure
-        configure(os.environ['HELIXHARNESS_PLATFORM_URL'])
-
     directory = runtime_root()
     directory.mkdir(parents=True, exist_ok=True, mode=0o700)
     directory.chmod(0o700)
@@ -101,7 +97,6 @@ def open_editor(repo=None, port=0, no_browser=False):
             environment = dict(os.environ)
             # A shared server must not inherit the first project's configuration.
             environment.pop('HELIXHARNESS_WORKFLOW_HOME', None)
-            environment.pop('HELIXHARNESS_PLATFORM_URL', None)
             with (directory / 'service.log').open('ab') as log:
                 process = subprocess.Popen([sys.executable, str(Path(__file__).resolve()), '--serve', str(chosen_port)],
                                            stdin=subprocess.DEVNULL, stdout=log, stderr=log,

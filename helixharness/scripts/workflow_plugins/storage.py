@@ -7,9 +7,6 @@ import json
 import os
 import subprocess
 import tempfile
-import urllib.error
-import urllib.parse
-import urllib.request
 from contextlib import contextmanager
 from contextvars import ContextVar
 from pathlib import Path
@@ -152,90 +149,6 @@ def read_binding(repo):
     return local_binding(global_root()) if inherits(repo) else local_binding(repo)
 
 
-class PlatformUnavailable(PluginError):
-    """Only temporary transport/server failures permit a verified cache fallback."""
-
-
-class NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        raise PluginError('platform redirect rejected')
-
-
-def request(binding, suffix, *, method='GET', body=None, timeout=30):
-    headers = {'Content-Type': 'application/json'}
-    url = binding['endpoint'] + '/workflow-plugins/api/' + suffix
-    req = urllib.request.Request(url, data=canonical(body).encode() if body is not None else None, headers=headers, method=method)
-    try:
-        with urllib.request.build_opener(NoRedirect()).open(req, timeout=timeout) as response:
-            data = response.read(16 * 1024 * 1024 + 1)
-        require(len(data) <= 16 * 1024 * 1024, 'platform bundle too large')
-        return json.loads(data)
-    except urllib.error.HTTPError as exc:
-        message = f'platform HTTP {exc.code}'
-        try:
-            payload = json.loads(exc.read(8192))
-            detail = payload.get('detail') if isinstance(payload, dict) else None
-            if isinstance(detail, str) and detail.strip():
-                if exc.code == 409 and detail == 'Project has not explicitly adopted a revision':
-                    detail = '所选团队流程尚未发布并启用。请先在平台点击“发布并启用”，再回到这里选择流程。'
-                message += ': ' + detail[:2000]
-        except (OSError, ValueError):
-            pass
-        if exc.code >= 500:
-            raise PlatformUnavailable(message) from exc
-        raise PluginError(message) from exc
-    except OSError as exc:
-        raise PlatformUnavailable('platform temporarily unavailable') from exc
-    except ValueError as exc:
-        raise PluginError('invalid platform response') from exc
-
-
-def resolve_binding(repo, endpoint, project_id=None, *, team_id=None, workflow_id=None):
-    require(bool(project_id) != bool(workflow_id), 'choose --project-id or --team-id with --workflow-id')
-    require(not workflow_id or team_id, '--workflow-id requires --team-id')
-    if workflow_id:
-        identifier(team_id)
-        identifier(workflow_id)
-    else:
-        identifier(project_id)
-    require(not (Path(repo) / 'helixharness.workspace.yaml').exists(), 'platform plugins support single-repository Lite only')
-    parsed = urllib.parse.urlparse(endpoint)
-    require(parsed.scheme == 'https' or (parsed.scheme == 'http' and parsed.hostname in {'localhost', '127.0.0.1', '::1'}), 'platform endpoint requires HTTPS (loopback HTTP allowed)')
-    require(parsed.netloc and not parsed.username and not parsed.password and not parsed.query and not parsed.fragment and parsed.path in {'', '/'}, 'endpoint must be origin without credentials')
-    binding = {'endpoint': endpoint.rstrip('/')}
-    project = request(binding, 'teams/' + team_id + '/workflows/' + workflow_id if workflow_id else 'projects/' + project_id)
-    if workflow_id:
-        require(project.get('team_id') == team_id and project.get('workflow_id') == workflow_id, 'team workflow identity mismatch')
-        project_id = identifier(project.get('project_id'))
-        binding.update({'team_id': team_id, 'workflow_id': workflow_id})
-    binding['project_id'] = project_id
-    require(project.get('project_id' if workflow_id else 'id') == project_id, 'project identity mismatch')
-    if 'team_id' in project:
-        binding['team_id'] = identifier(project['team_id'])
-    return binding
-
-
-def bind(repo, endpoint, project_id=None, *, team_id=None, workflow_id=None):
-    binding = resolve_binding(repo, endpoint, project_id, team_id=team_id, workflow_id=workflow_id)
-    from .personal import overlay_path, read_overlay
-    from .scopes import project_path
-    local = local_binding(repo)
-    inherited = project_path(repo).exists() or (local is None and not overlay_path(repo).exists())
-    overlay = read_overlay(repo) if inherited else None
-    private_root(repo, True)
-    if overlay is not None:
-        write_json(overlay_path(repo), overlay)
-    write_json(repository_binding_path(repo), binding)
-    project_path(repo).unlink(missing_ok=True)
-    return binding
-
-
-def workflow_route(binding):
-    if binding.get('workflow_id'):
-        return 'teams/' + identifier(binding['team_id']) + '/workflows/' + identifier(binding['workflow_id'])
-    return 'projects/' + identifier(binding['project_id'])
-
-
 def registrations(repo):
     from .scopes import global_root, is_global
     shared = repository_binding_path(repo).with_name('local-skills.json')
@@ -279,7 +192,7 @@ def source_snapshot(repo, source):
         values = registrations(repo)
         require(source['ref'] in values,
                 "local Skill '" + source['ref'] + "' is not registered for this checkout on this machine; "
-                "run local-skill register --id " + source['ref'] + " --path <skill-directory> before sync")
+                "run local-skill register --id " + source['ref'] + " --path <skill-directory> before starting the workflow")
         registration = values[source['ref']]
         root, entry, names = Path(registration['root']), registration['entry'], registration['files']
         from .resources import snapshot
@@ -296,19 +209,18 @@ def core_method_fingerprints():
 
 
 def base_cache(repo):
+    from .profiles import read_library
     from .scopes import global_root, inherits
-    if inherits(repo) and read_binding(repo) is not None:
-        global_base = base_cache(global_root())
-        state = private_root(repo)
-        if (state / 'adopted.json').exists():
-            adopted = read_json(state / 'adopted.json')
-            cached = read_json(safe_path(state, 'cache/' + adopted['digest'] + '.json'))
-            if cached.get('binding') == read_binding(repo):
-                local = _base_cache(repo)
-                if local['bundle']['revision'] > global_base['bundle']['revision']:
-                    return local
-        return global_base
-    return _base_cache(repo)
+    source = global_root() if inherits(repo) else repo
+    library = read_library(source)
+    for profile in library['profiles']:
+        if profile['id'] == library['active_id']:
+            base = profile['base']
+            validate_cache(base)
+            require(base['binding'] == read_binding(source), 'saved profile binding mismatch')
+            return base
+    # Older configurations stored only the adopted cache in their original checkout.
+    return _base_cache(source)
 
 
 def _base_cache(repo):
@@ -317,13 +229,13 @@ def _base_cache(repo):
     cache = read_json(safe_path(state, 'cache/' + adopted['digest'] + '.json'))
     validate_cache(cache)
     require(cache['bundle']['digest'] == adopted['digest'], 'cached digest pointer mismatch')
-    require(cache.get('binding') == read_binding(repo), 'cached platform binding mismatch; sync this workflow first')
+    require(cache.get('binding') == read_binding(repo), 'cached workflow differs from the selected local profile')
     base_digest = cache.get('provenance', {}).get('team_base_digest')
     if base_digest:
         cache = read_json(safe_path(state, 'base-cache/' + base_digest + '.json'))
         validate_cache(cache)
         require(cache['bundle']['digest'] == base_digest, 'team base cache mismatch')
-        require(cache.get('binding') == read_binding(repo), 'cached platform binding mismatch; sync this workflow first')
+        require(cache.get('binding') == read_binding(repo), 'cached workflow differs from the selected local profile')
     return cache
 
 
@@ -340,54 +252,6 @@ def effective_cache(repo, base, overlay=None):
              'resource_digests': {k: digest(v) for k, v in resources.items()}, 'provenance': provenance}
     validate_cache(cache)
     return cache
-
-
-def snapshot_base(repo, binding, bundle):
-    validate_bundle(bundle)
-    require(bundle['project_id'] == binding['project_id'], 'bundle project mismatch')
-    resources = {p['id']: source_snapshot(repo, p['source']) for p in bundle['plugins']}
-    cache = {'bundle': bundle, 'resources': resources, 'resource_digests': {k: digest(v) for k, v in resources.items()},
-             'core_methods': core_method_fingerprints(), 'binding': binding}
-    validate_cache(cache)
-    return cache
-
-
-def sync(repo, *, refresh=False):
-    binding = read_binding(repo)
-    require(binding is not None, 'repository is not bound; run bind first')
-    state = private_root(repo, True)
-    bundle = None
-    if binding.get('kind') == 'official':
-        from .recommendations import official_base
-        bundle = official_base(binding)
-    elif binding.get('kind') == 'catalog':
-        from .catalog import workflow_base
-        bundle = workflow_base(binding)
-    if bundle is None and refresh:
-        version = request(binding, workflow_route(binding) + '/version')
-        require(isinstance(version, dict) and set(version) == {'project_id', 'revision', 'digest'}, 'invalid platform version response')
-        require(type(version['revision']) is int and version['revision'] > 0 and isinstance(version['digest'], str), 'invalid platform version fields')
-        require(version.get('project_id') == binding['project_id'], 'version project mismatch')
-        if (state / 'adopted.json').exists():
-            adopted = read_json(state / 'adopted.json')
-            cached = read_json(safe_path(state, 'cache/' + adopted['digest'] + '.json'))
-            validate_cache(cached)
-            if cached.get('binding') == binding:
-                cached = base_cache(repo)
-            if cached.get('binding') == binding and cached['bundle']['digest'] == version.get('digest'):
-                if cached.get('binding') == binding:
-                    bundle = cached['bundle']
-                    require(bundle['revision'] == version.get('revision'), 'version revision mismatch')
-    if bundle is None:
-        bundle = validate_bundle(request(binding, workflow_route(binding) + '/bundle'))
-    cache = snapshot_base(repo, binding, bundle)
-    effective = effective_cache(repo, cache)
-    write_json(state / 'base-cache' / (bundle['digest'] + '.json'), cache)
-    cache = effective
-    bundle = cache['bundle']
-    write_json(state / 'cache' / (bundle['digest'] + '.json'), cache)
-    write_json(state / 'adopted.json', {'digest': bundle['digest']})
-    return {'revision': bundle['revision'], 'digest': bundle['digest'], 'resources_complete': True}
 
 
 def feature_state(repo, feature, freeze=True):
@@ -430,7 +294,7 @@ def feature_state(repo, feature, freeze=True):
         cache = read_json(safe_path(state, 'cache/' + adopted['digest'] + '.json'))
         require(cache['bundle']['digest'] == adopted['digest'], 'cached digest pointer mismatch')
         require(cache['bundle']['project_id'] == binding['project_id'], 'cached project mismatch')
-        require(cache.get('binding') == binding, 'cached platform binding mismatch; sync this project first')
+        require(cache.get('binding') == binding, 'cached workflow differs from the selected local profile')
         cache = effective_cache(repo, base_cache(repo))
         # Validate all resources before making a new feature lock visible.
     validate_cache(cache)
@@ -444,7 +308,7 @@ def validate_cache(cache):
     """Validate the entire snapshot before using it, including offline startup."""
     validate_bundle(cache['bundle'])
     require(all('<!-- helixharness:plugin-execution:resource-agent -->' in body for body in cache['bundle']['workflow']['resources'].values()),
-            'workflow uses an incompatible plugin executor; publish and enable the current workflow for new features; existing frozen features require their compatible executor')
+            'workflow uses an incompatible plugin executor; save a compatible local workflow for new features; existing frozen features require their compatible executor')
     require(cache.get('core_methods') == core_method_fingerprints(), 'frozen feature requires compatible core methods; restore its executor instead of silently changing TDD/review semantics')
     require(set(cache['resources']) == {p['id'] for p in cache['bundle']['plugins']}, 'locked resources incomplete')
     require(cache['resource_digests'] == {k: digest(v) for k, v in cache['resources'].items()}, 'locked resource digest mismatch')
@@ -459,7 +323,7 @@ def validate_cache(cache):
 
 
 def prepare_feature(repo, feature):
-    """Refresh only a new, bound Lite feature; never change an existing feature lock."""
+    """Freeze a new feature from local settings under its startup lock."""
     # Reuse the same feature-name/path validation as the normal snapshot reader.
     try:
         from workflow import feature_name
@@ -473,44 +337,19 @@ def prepare_feature(repo, feature):
     if locked.exists() or is_native_feature(repo, feature) or existing:
         return feature_state(repo, feature)
     policy = startup_policy(repo)
-    if policy is not None:
-        require(not (Path(repo) / 'helixharness.workspace.yaml').exists(), 'workflow plugins support single-repository Lite only')
-        private_root(repo, True)
-        locked.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-        with safe_path(locked.parent, 'startup.lock').open('a') as stream:
-            acquire(stream)
-            if locked.exists() or is_native_feature(repo, feature):
-                return feature_state(repo, feature)
-            require(not any(p.name != 'startup.lock' for p in locked.parent.iterdir()),
-                    'feature plugin lock is missing; restore its frozen plan')
-            return freeze_policy(repo, feature, policy)
-    if read_binding(repo) is None:
+    if policy is None and read_binding(repo) is None:
         return feature_state(repo, feature)
     require(not (Path(repo) / 'helixharness.workspace.yaml').exists(), 'workflow plugins support single-repository Lite only')
     private_root(repo, True)
     locked.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     with safe_path(locked.parent, 'startup.lock').open('a') as stream:
         acquire(stream)
-        if locked.exists():
+        if locked.exists() or is_native_feature(repo, feature):
             return feature_state(repo, feature)
-        try:
-            synced = sync(repo, refresh=True)
-            startup = {'status': 'synced', 'revision': synced['revision']}
-        except PlatformUnavailable:
-            # Configuration, source, schema and integrity errors do not fall back.
-            startup = {'status': 'offline_cache', 'warning': '平台暂时不可达，本需求使用本地缓存；未确认是否存在更新。'}
-        binding = read_binding(repo)
-        require((state / 'adopted.json').exists(), 'platform unavailable and no complete local cache; reconnect and start the feature again')
-        adopted = read_json(state / 'adopted.json')
-        cache = read_json(safe_path(state, 'cache/' + adopted['digest'] + '.json'))
-        validate_cache(cache)
-        require(cache.get('binding') == binding, 'cached platform binding mismatch; sync this project first')
-        require(cache['bundle']['digest'] == adopted['digest'], 'cached digest pointer mismatch')
-        cache = effective_cache(repo, base_cache(repo))
-        startup['revision'] = cache['bundle']['revision']
-        cache['startup_sync'] = startup
-        write_json(locked, cache)
-        return cache
+        require(not any(p.name != 'startup.lock' for p in locked.parent.iterdir()),
+                'feature plugin lock is missing; restore its frozen plan')
+        policy = startup_policy(repo)
+        return freeze_policy(repo, feature, policy) if policy is not None else feature_state(repo, feature)
 
 
 def frozen_workflow(repo, feature, stage):
