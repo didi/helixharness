@@ -73,7 +73,7 @@ $('editorNavKeepAlive').onclick=()=>editorToolAction(()=>editorHeartbeat(true));
 $('editorStopButton').onclick=()=>{
  localError('editorConfirmError','');
  $('editorConfirmTitle').textContent='关闭后台服务';
- $('editorConfirmText').textContent='已保存工作流与执行记录会保留。下次运行 /helix:config --workflow 可重新打开。';
+ $('editorConfirmText').textContent='已保存工作流与执行记录会保留。下次运行 helix workflow 可重新打开。';
  $('editorConfirmAction').textContent='确认关闭';$('editorConfirmDialog').showModal();
 };
 function editorClosed(message){
@@ -85,7 +85,7 @@ $('editorConfirmAction').onclick=()=>editorToolAction(async()=>{
  await editorHeartbeat(true);
  if(editorHasDraft())throw Error('请先保存或撤销未保存的修改。');
  await api('editor-stop',{});$('editorConfirmDialog').close();
- editorClosed('后台服务已关闭。重新运行 /helix:config --workflow 即可打开。');
+ editorClosed('后台服务已关闭。重新运行 helix workflow 即可打开。');
 },'editorConfirmError');
 // Background polling is deliberately not activity. Only trusted human events extend the idle timer.
 for(const type of ['pointerdown','keydown','input','wheel','touchmove'])document.addEventListener(type,event=>{
@@ -100,7 +100,7 @@ async function pollEditorControls(){
  catch{
   const remaining=editorRemainingSeconds();
   if(remaining!==null&&remaining<=15&&!editorControlState.protected){
-   editorClosed('空闲时间已到，后台服务已关闭。重新运行 /helix:config --workflow 即可继续，已保存记录保留。');
+   editorClosed('空闲时间已到，后台服务已关闭。重新运行 helix workflow 即可继续，已保存记录保留。');
   }
  }
 }

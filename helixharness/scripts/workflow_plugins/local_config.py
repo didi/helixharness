@@ -172,7 +172,7 @@ def make_server(repo=None, port=0):
                     self.send(200, getattr(self.server, 'service_info', {}))
                     return
                 if self.path == '/api/editor-status':
-                    require(hasattr(self.server, 'editor_controls'), '请通过 /helix:config --workflow 启动后台服务。')
+                    require(hasattr(self.server, 'editor_controls'), '请通过 helix workflow 启动后台服务。')
                     controls = self.server.editor_controls
                     self.send(200, controls.status())
                     return
@@ -205,7 +205,7 @@ def make_server(repo=None, port=0):
                     Thread(target=self.server.shutdown, daemon=True).start()
                     return
                 if self.path.startswith('/api/editor-'):
-                    require(hasattr(self.server, 'editor_controls'), '请通过 /helix:config --workflow 启动后台服务。')
+                    require(hasattr(self.server, 'editor_controls'), '请通过 helix workflow 启动后台服务。')
                     controls = self.server.editor_controls
                     route = self.path.removeprefix('/api/editor-')
                     if route == 'heartbeat':

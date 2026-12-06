@@ -31,7 +31,7 @@ def doctor(repo, host='codex'):
               'plugins': [], 'warnings': [], 'network_checked': False}
     try:
         if read_binding(repo) is None:
-            result['next_action'] = 'create and save a local workflow with /helix:config --workflow'
+            result['next_action'] = 'create and save a local workflow with helix workflow'
             return result
         base = base_cache(repo)
         cache = effective_cache(repo, base)

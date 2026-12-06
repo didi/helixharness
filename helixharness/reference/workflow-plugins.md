@@ -1,6 +1,8 @@
 # 单仓工作流插件
 
-通过 `/helix:config --workflow` 打开本机编辑器，选择个人全局或当前项目。从基础模板创建工作流，关联本地 Skill，指定入口、输入和输出要求，将它放在 Propose、Apply 或 Archive 的前后，然后保存并启用。同一仓库的 worktree 共享项目设置，各自保存执行记录。编辑器的“执行记录”可查看各节点和尝试。
+在 HelixHarness 仓库根目录运行一次 `python3 helixharness/scripts/install_cli.py`（Windows 用 `py -3 helixharness/scripts/install_cli.py`），将脚本输出的安装目录加入 `PATH`，并保留这份 HelixHarness。在任意目录运行 `helix workflow` 打开个人配置页，或运行 `helix workflow "/path/to/project"` 打开指定 Git 项目的配置页。
+
+从基础模板创建工作流，关联本地 Skill，指定入口、输入和输出要求，将它放在 Propose、Apply 或 Archive 的前后，然后保存并启用。同一仓库的 worktree 共享项目设置，各自保存执行记录。编辑器的“执行记录”可查看各节点和尝试。
 
 新需求首次进入 Router 时选定方案，冻结阶段正文、Skill 资源及绑定。改动方案只对后续需求生效。项目可继承个人配置，也可独立使用原生流程。发行包内置一个基础模板和可选的验收标准检查插件。配置与执行均在本机完成。
 

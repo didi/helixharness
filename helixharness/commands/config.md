@@ -25,15 +25,7 @@ $ARGUMENTS
 | `/helix:config --reset-report-endpoint`                                      | 移除统计地址覆盖，恢复发布默认值                         |
 | `/helix:config --reset-feedback-endpoint`                                    | 移除反馈地址覆盖，恢复发布默认值                         |
 
-另支持下文的 `--workflow`。统计与反馈配置范围见上表；模型、密钥、业务项目配置、平台服务部署不属于本入口。按 shell token 精确解析，URL 保留原文，不裁剪标点；未知参数、混合多项修改、`--telemetry` 与 `--scope` 不成对时先说明用法，不做部分写入。用户以自然语言提出多项设置时，先整理明确值和范围，再逐项执行并分别报告结果；失败时停止，不声称全部成功。
-
-## 工作流插件
-
-`/helix:config --workflow` 打开当前项目的本地编辑器。精确匹配该参数后运行以下命令，将编辑器打开情况返回给用户。页面中可切换项目与个人全局范围；选择基础模板、添加 Skill，再保存并启用。
-
-```bash
-{helix_python} "{plugin_root}/scripts/workflow_plugins_cli.py" --repo-root "{repo_root}" configure
-```
+统计与反馈配置范围见上表；模型、密钥、业务项目配置、平台服务部署不属于本入口。按 shell token 精确解析，URL 保留原文，不裁剪标点；未知参数、混合多项修改、`--telemetry` 与 `--scope` 不成对时先说明用法，不做部分写入。用户以自然语言提出多项设置时，先整理明确值和范围，再逐项执行并分别报告结果；失败时停止，不声称全部成功。
 
 ## 查看
 

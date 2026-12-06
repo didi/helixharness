@@ -718,4 +718,6 @@ python -m ruff check web_ui eval bench evolution tests
 
 ### 本地工作流插件
 
-通过 `/helix:config --workflow` 从随包基础模板创建个人默认或项目专用方案。在插件库登记本机 Skill 目录和入口，也可以选用随包的验收检查。在 Propose、Apply、Archive 之前或之后添加节点，选择插件，设置输入、触发方式和产物要求，再保存并启用。归档后节点只读。新需求使用保存后的配置，在执行记录中可以查看尝试和结果。[工作流插件协议](../helixharness/reference/workflow-plugins.md)
+在 HelixHarness 仓库根目录运行一次 `python3 helixharness/scripts/install_cli.py`（Windows 用 `py -3 helixharness/scripts/install_cli.py`），将脚本输出的安装目录加入 `PATH`，并保留这份 HelixHarness。在任意目录运行 `helix workflow` 打开个人配置页，或运行 `helix workflow "/path/to/project"` 打开指定 Git 项目的配置页。 [各系统的安装目录与 PATH 设置](installation.md#workflow-editor-terminal-launcher--工作流编辑器终端入口)
+
+从随包基础模板创建个人默认或项目专用方案。在插件库登记本机 Skill 目录和入口，也可以选用随包的验收检查。在 Propose、Apply、Archive 之前或之后添加节点，选择插件，设置输入、触发方式和产物要求，再保存并启用。归档后节点只读。新需求使用保存后的配置，在执行记录中可以查看尝试和结果。[工作流插件协议](../helixharness/reference/workflow-plugins.md)
