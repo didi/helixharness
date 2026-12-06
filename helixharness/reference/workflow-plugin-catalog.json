@@ -1,0 +1,139 @@
+{
+  "schema_version": 1,
+  "workflow": {
+    "id": "lite",
+    "version": "1.6.1",
+    "steps": [
+      {
+        "id": "propose",
+        "kind": "core",
+        "stage": "propose"
+      },
+      {
+        "id": "apply.implementation",
+        "kind": "core",
+        "stage": "apply"
+      },
+      {
+        "id": "apply.final_tests",
+        "kind": "core",
+        "stage": "apply"
+      },
+      {
+        "id": "apply.review",
+        "kind": "core",
+        "stage": "apply"
+      },
+      {
+        "id": "apply.finalize",
+        "kind": "core",
+        "stage": "apply"
+      },
+      {
+        "id": "archive",
+        "kind": "core",
+        "stage": "archive"
+      }
+    ]
+  },
+  "plugins": [
+    {
+      "id": "acceptance-check",
+      "name": "验收标准检查",
+      "description": "检查需求中的验收条件是否可观察、可验证。",
+      "version": "1.0.0",
+      "source": {
+        "kind": "package",
+        "ref": "80d9218c9a89ee9404f98c0a333c04d5833fe001f7ddd7f72d22fe010b4d7271",
+        "entry": "SKILL.md",
+        "files": {
+          "SKILL.md": "# Review acceptance criteria\n\nRead the supplied specification. Check that each acceptance criterion names an observable outcome and that the criteria cover the stated requirements. Report a concrete gap or explain why the criteria are testable. Return the requested execution receipt. Leave the project files unchanged.\n"
+        }
+      },
+      "slots": [
+        "custom.acceptance"
+      ],
+      "inputs": {
+        "type": "object",
+        "properties": {
+          "spec": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "spec"
+        ]
+      },
+      "outputs": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "type": "string",
+            "title": "执行摘要"
+          },
+          "check": {
+            "type": "string",
+            "title": "检查结论",
+            "enum": [
+              "pass",
+              "fail",
+              "unknown"
+            ]
+          },
+          "artifacts": {
+            "type": "array",
+            "title": "产物清单",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "file",
+                    "directory"
+                  ]
+                },
+                "path": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "name",
+                "kind",
+                "path"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "summary",
+          "check",
+          "artifacts"
+        ],
+        "additionalProperties": false
+      },
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "adapter": {
+        "kind": "agent-receipt",
+        "version": 2,
+        "require_artifacts": false
+      },
+      "permissions": {
+        "read_project": true,
+        "write_project": false,
+        "network": false
+      }
+    }
+  ]
+}

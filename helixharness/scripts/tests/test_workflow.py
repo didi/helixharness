@@ -1596,6 +1596,80 @@ must_fix_rounds: {must_fix_rounds}
             "--user-confirmed",
         )
 
+    def assess_impact(self, paths, *, snapshot=None, check=True):
+        if snapshot is None:
+            snapshot = json.loads(self.run_cli("scope-changes", "--feature", self.feature).stdout)
+        path = self.repo.parent / "impact.json"
+        path.write_text(json.dumps({
+            "snapshot_sha256": snapshot["snapshot_sha256"],
+            "unrelated": [{"path": p, "reason": "Independent example",
+                           "dependency_evidence": "No imports, build inputs or tests reference the example."}
+                          for p in paths],
+        }))
+        return self.run_cli("record-review-impact", "--feature", self.feature,
+                            "--assessment-file", str(path), check=check)
+
+    def test_review_impact_mixed_changes_and_new_dependency(self):
+        self.prepare_archive_change()
+        decision = json.loads(self.assess_impact(["new.txt"]).stdout)
+        self.assertEqual(decision["requires_review"], ["src.txt"])
+        self.assertEqual(self.archive_choice()["changed_since_review"], ["src.txt"])
+        self.assertEqual(self.archive_choice()["recommended_action"], "review")
+        write(self.repo / "caller.py", "import new")
+        self.assertEqual(self.archive_choice()["recommended_action"], "assess_relevance")
+        self.assertEqual(self.archive_choice()["changed_since_review"], ["caller.py", "new.txt", "src.txt"])
+
+    def test_refreshed_review_bundle_keeps_feature_and_omits_unrelated_delta(self):
+        self.prepare_archive_change()
+        self.assess_impact(["new.txt"])
+        scope = json.loads(self.run_cli("review-scope", "--feature", self.feature).stdout)
+        self.assertIn("src.txt", scope["changed_paths"])
+        self.assertNotIn("new.txt", scope["changed_paths"])
+        self.assertEqual(scope["excluded_unrelated_paths"], ["new.txt"])
+        self.write_evidence()
+        archived = json.loads(self.run_cli("archive-code-scope", "--feature", self.feature).stdout)
+        self.assertNotIn("new.txt", archived["working_tree_paths"])
+        self.assertNotIn("new.txt", archived["reviewed_paths"])
+        write(self.repo / "new.txt", "new content after second review")
+        self.assertEqual(self.archive_choice()["recommended_action"], "assess_relevance")
+
+    def test_unrelated_delta_survives_commit_and_finalization(self):
+        self.prepare_archive_change()
+        write(self.repo / "src.txt", "reviewed\n")
+        self.assess_impact(["new.txt"])
+        self.assertTrue(self.archive_choice()["ready"])
+        subprocess.run(["git", "-C", str(self.repo), "add", "new.txt"], check=True)
+        subprocess.run(["git", "-C", str(self.repo), "commit", "-qm", "Independent example"], check=True)
+        scope = json.loads(self.run_cli("archive-code-scope", "--feature", self.feature).stdout)
+        self.assertFalse(scope["review_accepted_changes"])
+        self.assertEqual(scope["unrelated_changes"], ["new.txt"])
+        self.assertNotIn("new.txt", scope["changed_paths"])
+        self.run_cli("authorize-knowledge", "--feature", self.feature, "--paths-json", '["docs/knowledge/domain.md"]')
+        write(self.repo / "docs/knowledge/domain.md", "authorized update")
+        for filename, old, new in [("spec.md", "status: implemented", "status: completed"),
+                                   ("verify-report.md", "archive: pending", "archive: completed")]:
+            path = self.feature_dir / filename
+            write(path, path.read_text().replace(old, new))
+        self.run_cli("finalize-preflight", "--feature", self.feature)
+        completed = self.repo / "docs/specs/completed" / self.feature
+        completed.parent.mkdir(parents=True)
+        self.feature_dir.rename(completed)
+        self.run_cli("archive-code-scope", "--feature", self.feature, "--completed")
+        write(self.repo / "new.txt", "modified since assessment")
+        self.assertNotEqual(self.run_cli("archive-code-scope", "--feature", self.feature,
+                                         "--completed", check=False).returncode, 0)
+
+    def test_stale_unknown_and_duplicate_impact_decisions_block(self):
+        self.prepare_archive_change()
+        snapshot = json.loads(self.run_cli("scope-changes", "--feature", self.feature).stdout)
+        for paths in (["new.txt", "new.txt"], ["missing.py"]):
+            self.assertNotEqual(self.assess_impact(paths, snapshot=snapshot, check=False).returncode, 0)
+        write(self.repo / "new.txt", "different")
+        self.assertNotEqual(self.assess_impact(["new.txt"], snapshot=snapshot, check=False).returncode, 0)
+        self.assertFalse(self.archive_choice()["ready"])
+        self.assess_impact([])
+        self.assertEqual(self.archive_choice()["recommended_action"], "review")
+
     def test_archive_change_choice_acceptance_survives_commit_finalize_and_move(self) -> None:
         self.prepare_archive_change()
         review_state = self.repo / ".helixharness/workflow" / self.feature / "review-state.json"
@@ -1606,7 +1680,7 @@ must_fix_rounds: {must_fix_rounds}
         choice = self.archive_choice()
         self.assertFalse(choice["ready"])
         self.assertEqual("review_scope_changed", choice["decision_needed"])
-        self.assertEqual("review", choice["recommended_action"])
+        self.assertEqual("assess_relevance", choice["recommended_action"])
         self.assertEqual(["new.txt", "src.txt"], choice["changed_since_review"])
         self.accept_archive_change(choice)
         self.assertTrue(self.archive_choice()["ready"])

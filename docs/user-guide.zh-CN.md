@@ -36,7 +36,7 @@ Propose → Apply → Archive
 
 - [快速开始](#快速开始)
 - [两个项目的关系](#两个项目的关系)
-- [命令参考与工作流](#命令参考)
+- [命令参考与工作流](#命令参考) · [本地工作流插件](#本地工作流插件)
 - [多仓 Workspace](#多仓-workspace) · [前端开发](#前端开发)
 - [接入使用数据](#接入使用数据) · [问题反馈](#问题反馈)
 - [模型配置](#模型配置) · [版本评测](#版本评测) · [自进化](#自进化)
@@ -133,7 +133,7 @@ Claude Code、Codex、Cursor 和 Qoder 初始化会写入项目文档和宿主�
 /helix:archive search-empty-state
 ```
 
-评审后原样暂存、提交或推送，不会使评审失效。若内容发生变化，Archive 会简要说明变化，并让你选择重新评审（推荐）或明确确认后直接归档；直接归档会记录用户确认，不会把变化后的内容标记为已评审。Apply 仍要求最新验证和双轴评审通过。Workspace 按受影响的子仓分别处理这一选择。
+评审后原样暂存、提交或推送，不会使评审失效。若内容发生变化，Agent 先对照本次需求、实际差异、调用关系及构建和测试依赖判断影响。全部变化可证实无关时沿用已有评审。仍有相关或影响未明的变化时，Archive 会说明这些变化，并让你选择重新评审（推荐）或明确确认后直接归档；直接归档会记录用户确认，不会把变化后的内容标记为已评审。插件在最终测试后修改代码也使用同一判断。新的差异会使旧判断失效。Apply 仍要求最新验证和双轴评审通过。Workspace 按受影响的子仓分别处理这一选择。
 
 也可以从创建需求开始连续执行：
 
@@ -249,6 +249,54 @@ flowchart LR
 明确开启请求在同一次交互内完成：Agent 先通过用户可见的进度消息展示完整说明，再沿用原请求继续执行，不等待再次回复“继续”或重新选择授权。直接调用 CLI 时，首次只返回只读的 `request_complete=false` 说明回执；调用方必须先展示说明，再按 `continuation` 沿用原授权与范围续执行。`request_complete=true` 只表示本次脚本请求已处理结束，不代表修改成功；仍须检查 `change.updated`、warning 和实际有效配置。
 
 模型、密钥、业务配置和平台部署不在此入口范围内。完整合同见 [status](../helixharness/commands/status.md) 和 [config](../helixharness/commands/config.md)。
+
+### 本地工作流插件
+
+以下操作使用插件自带的本地服务。截图中的目录、方案和需求均为测试样例，请使用自己的项目和 Skill 路径。
+
+#### 1. 打开配置页
+
+在目标 Git 仓库根目录运行 `helix workflow .` 打开项目配置。在任意目录运行 `helix workflow` 可以打开个人默认配置。首次使用先[安装终端入口并设置 PATH](installation.md#workflow-editor-terminal-launcher--工作流编辑器终端入口)。
+
+![本地配置页显示我的工作流和基础研发流程模板](assets/workflow-editor/01-workflows.png)
+
+#### 2. 从基础研发流程新建方案
+
+在「工作流」中点「新增工作流」，选择「基础研发流程」。项目专用方案选择「指定目录」并核对项目路径。个人方案可设为默认值，供项目继承。
+
+![从基础研发流程新建工作流，并选择指定目录作用范围](assets/workflow-editor/02-create-from-basic.png)
+
+#### 3. 关联本机 Skill
+
+在「插件库」可以选择随包的验收标准检查，也可以点「接入自己的 Skill」。填写本机目录和入口文件（默认 `SKILL.md`），勾选允许使用的位置，再保存关联。图中用 `media-contract-check` 演示如何开放「需求确认后」这个位置。
+
+![关联本机 Skill 时，填写目录和入口文件，并勾选适用位置](assets/workflow-editor/03-link-skill.png)
+
+#### 4. 添加节点并启用
+
+在 Propose、Apply 或 Archive 前后选定位置，添加节点或独立阶段，从允许放在该位置的 Skill 中选择一个。下图使用已关联的 `media-boundary-check`，在「实现与验证」前添加阶段。按需设定触发方式、输入和必需产物，最后点「保存并使用」。新建单仓需求会固定使用启动时的方案和 Skill。归档后的节点只读。
+
+![在实现与验证前添加独立阶段，并选择已关联的 Skill](assets/workflow-editor/04-place-node.png)
+
+#### 5. 快速验证并发起试跑
+
+「快速验证」检查已保存方案的流程结构、依赖和本机文件。看到「配置检查通过 · 未执行 Skill」后，选择试跑 Agent，点「复制试跑指令」，在测试项目对应的客户端会话中粘贴执行。Codex、Claude Code、OpenCode 使用 `/helix:propose`，Cursor 使用 `/helix-propose`，Qoder 调用 `helix:propose` Skill。
+
+![快速验证显示配置检查通过，已选中 Claude Code 并可复制试跑指令](assets/workflow-editor/05-validate-and-trial.png)
+
+#### 6. 查看执行结果
+
+试跑后打开「执行记录」，按项目或工作流筛选，选择对应需求查看各阶段的状态。下图取自 Windows Claude Code 的实际验收归档，显示自动步骤 `8/8`、插件检查 `2/2`、产物 `3/3`，共记录 `5` 次执行尝试。
+
+![执行记录概览显示归档状态、自动步骤、插件检查、产物和尝试总数](assets/workflow-editor/06-executions-overview.png)
+
+#### 7. 展开节点回执和重试记录
+
+在「实现与验证」中打开前置插件节点，展开回执，查看每次尝试的结果和产物。下图的节点记录了四次尝试，最近一次检查通过。排查重试时，可从同一节点回看前几次尝试。
+
+![展开插件节点，查看四次执行尝试及最近一次通过的回执](assets/workflow-editor/07-node-attempts.png)
+
+**后台服务。** 在「偏好设置 → 后台服务」中，默认是「保持运行」。选择空闲 5、30 或 60 分钟后关闭，再点「保存设置」。最后 60 秒页面会显示倒计时，点「继续使用」重新计时；有未保存的修改或页面正在处理任务时会暂缓关闭。手动停止请点「关闭后台服务」并确认。已保存的工作流和执行记录会保留，正在执行的 AI 工作流可以继续。下次运行 `helix workflow` 即可重新打开。[单仓工作流插件协议](../helixharness/reference/workflow-plugins.md)
 
 ### 工作流产物
 
@@ -691,15 +739,7 @@ bun test opencode/tests
 bun run typecheck
 ```
 
-平台验证，在 `helixharness-platform/` 的虚拟环境中执行：
-
-```bash
-python -m pip install -e '.[server,dev]'
-python -m pytest
-python -m ruff check web_ui eval bench evolution tests
-```
-
-测试应使用合成数据并 Mock 外部模型与执行器。真实 API 调用、业务 Case 校准和部署在使用者明确配置的环境中执行。
+测试应使用合成数据并 Mock 外部模型与执行器。可选平台服务的开发验证见[平台开发文档](../helixharness-platform/README.md#验证)。
 
 
 ## 许可证

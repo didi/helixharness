@@ -11,10 +11,9 @@
       "version": "1.2.0",
       "date": "2026-12-06",
       "update_type": "recommended",
-      "title": "Antigravity 宿主支持（Preview）",
+      "title": "HelixHarness 工作流插件",
       "changes": [
-        "新增 Antigravity CLI 与桌面 App 的九个命令入口。",
-        "macOS 两端分别通过单仓 Propose、Apply、双轴独立评审、Archive 和黑盒验收。"
+        "新增工作流插件化能力。"
       ],
       "restart_required": true
     },

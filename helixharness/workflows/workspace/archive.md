@@ -19,7 +19,7 @@ Workspace 根不维护独立 HelixHarness Ledger；各 repo 的统计由各自�
 {helix_python} "{plugin_root}/scripts/workspace.py" --workspace-root "{workspace_root}" workspace-plan --feature "{feature}" --command archive --review-choice
 ```
 
-门禁要求根 Spec 为 `implemented|completed`，且每个子仓都满足 Single Archive preflight，或已经存在身份一致的 completed 三工件。根仍为 `implemented` 时，`--review-choice` 允许将仅有评审后内容变化的子仓派发到 Single Archive 处理用户选择；聚合结果会返回 `ready=false`、`decision_needed=review_scope_changed` 和 `pending_review_repos`，这只允许继续派发，不能据此移动根目录。其他门禁失败仍阻断。各子仓展示 1～3 条变更摘要并等待明确选择，Loop 和提交／推送授权均不能代替直接归档确认。计划按 repo 依赖的逆序返回，避免先归档仍被消费者校验依赖的上游仓库。
+门禁要求根 Spec 为 `implemented|completed`，且每个子仓都满足 Single Archive preflight，或已经存在身份一致的 completed 三工件。根仍为 `implemented` 时，`--review-choice` 允许将仅有评审后内容变化的子仓派发到 Single Archive 处理用户选择；聚合结果会返回 `ready=false`、`decision_needed=review_scope_changed` 和 `pending_review_repos`，这只允许继续派发，不能据此移动根目录。其他门禁失败仍阻断。各子仓先按 Single Archive 对照本仓契约、上下游接口和依赖判断影响。只有仍有相关或影响未明的变化才展示 1～3 条摘要并等待明确选择，Loop 和提交／推送授权均不能代替直接归档确认。计划按 repo 依赖的逆序返回，避免先归档仍被消费者校验依赖的上游仓库。
 
 生成 `workspace-plan --command archive` 时，必须从本轮 `workflow_arguments` 提取显式 `--commit` / `--no-commit` 并原样追加到上面的计划命令；没有 flag 时不追加。计划脚本把选择写入每个 RepoJob 的 `arguments` 与 `command`，不得在派发时剥离或用默认值覆盖。
 

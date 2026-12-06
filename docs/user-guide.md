@@ -36,7 +36,7 @@ Install **HelixHarness** for everyday development. Add **helixharness-platform**
 
 - [Quick Start](#quick-start)
 - [How the Two Projects Fit Together](#how-the-two-projects-fit-together)
-- [Commands and Workflow](#commands)
+- [Commands and Workflow](#commands) · [Local workflow plugins](#local-workflow-plugins)
 - [Multi-repo Workspace](#multi-repo-workspace) · [Frontend Development](#frontend-development)
 - [Connect Usage Data](#connect-usage-data) · [Feedback](#feedback)
 - [Model Configuration](#model-configuration) · [Version Evaluation](#version-evaluation) · [Evolution](#evolution)
@@ -132,7 +132,7 @@ Once implementation, testing, and review are complete, archive the feature:
 /helix:archive search-empty-state
 ```
 
-Staging, committing, or pushing unchanged reviewed content does not invalidate the review. If content changes after review, Archive summarizes the changes and asks you to review again (recommended) or explicitly archive without another review. The latter records your acceptance and does not mark the changed content as reviewed. Apply still requires current verification and both review approvals. Workspace handles this decision separately for each affected repository.
+Staging, committing, or pushing unchanged reviewed content does not invalidate the review. If content changes after approval, the agent checks the actual diff against the requirement, callers, build inputs and tests. Existing approvals stand when all changes are demonstrably unrelated. For relevant or uncertain changes, Archive summarizes the remaining impact and asks you to review again (recommended) or explicitly archive without another review. The latter records your acceptance and does not mark the changed content as reviewed. Post-test plugin edits use the same impact check. A new delta invalidates the previous assessment. Apply still requires current verification and both review approvals. Workspace handles this decision separately for each affected repository.
 
 To run the stages continuously from the start, use:
 
@@ -248,6 +248,54 @@ Execute one change at a time. Telemetry changes require `--scope project|user`; 
 An explicit enable request is one interaction: the agent displays the full notice in a visible progress message, then continues the same request without waiting for “continue” or another consent choice. Direct CLI callers receive a read-only `request_complete=false` notice response and must display it before following `continuation` with the original authorization and scope. `request_complete=true` means the script request has finished, not that the change succeeded; inspect `change.updated`, warnings, and the effective settings.
 
 Models, credentials, application configuration, and platform deployment are outside this entrypoint. See the full [status](../helixharness/commands/status.md) and [config](../helixharness/commands/config.md) contracts.
+
+### Local workflow plugins
+
+These steps use the plugin's local service. The screenshots show an example project, workflow and feature. Use your own project and Skill paths.
+
+#### 1. Open the editor
+
+Run `helix workflow .` at the root of the target Git project to open its configuration. Run `helix workflow` in any directory to open your personal defaults. For first-time setup, [install the launcher and set PATH](installation.md#workflow-editor-terminal-launcher--工作流编辑器终端入口).
+
+![The local editor shows saved workflows and the basic development template](assets/workflow-editor/01-workflows.png)
+
+#### 2. Create a workflow from the basic template
+
+On the **Workflow** tab (工作流), choose **New workflow** (新增工作流) and select **Basic development workflow** (基础研发流程). For a project-scoped workflow, select **Specific directory** (指定目录) and check the project path. Projects can also inherit your personal default workflow.
+
+![Creating a workflow from the basic template with a specific directory as its scope](assets/workflow-editor/02-create-from-basic.png)
+
+#### 3. Link a local Skill
+
+In the **Plugin library** (插件库), select the bundled acceptance checker or choose **Add your own Skill** (接入自己的 Skill). Enter the local directory and entry file (default `SKILL.md`), select the allowed positions, and save. This example allows `media-contract-check` to run after requirements confirmation.
+
+![Linking a local Skill by specifying its folder, entry file and allowed position](assets/workflow-editor/03-link-skill.png)
+
+#### 4. Add a node and activate the workflow
+
+Choose a position before or after Propose, Apply or Archive, add a node or standalone stage, and select a Skill allowed at that position. This example adds the already linked `media-boundary-check` before **Implementation and verification** (实现与验证). Set the trigger, inputs and required outputs as needed, then choose **Save and use** (保存并使用). Each new single-repository feature pins the workflow and Skills active when it starts. Post-archive nodes are read-only.
+
+![Adding a standalone stage before implementation and selecting a linked Skill](assets/workflow-editor/04-place-node.png)
+
+#### 5. Check the configuration and start a trial
+
+**Quick check** (快速验证) validates the saved workflow structure, dependencies and local files. When it reports that configuration passed and no Skill ran, select a trial agent, choose **Copy trial instructions** (复制试跑指令), and paste the result into the client session for your test project. Codex, Claude Code and OpenCode use `/helix:propose`, Cursor uses `/helix-propose`, and Qoder invokes the `helix:propose` Skill.
+
+![The configuration passes its quick check and the Claude Code trial instructions are ready to copy](assets/workflow-editor/05-validate-and-trial.png)
+
+#### 6. Inspect the execution result
+
+After the trial, go to **Execution history** (执行记录), filter by project or workflow, and select the feature to see each stage's status. This archived example comes from an actual Windows Claude Code acceptance run. It shows `8/8` automated steps, `2/2` plugin checks, `3/3` artifacts, and `5` attempts in total.
+
+![An archived execution showing automated steps, plugin checks, artifacts and total attempts](assets/workflow-editor/06-executions-overview.png)
+
+#### 7. Open a node's results and retry history
+
+In **Implementation and verification** (实现与验证), open the preceding plugin node and expand its results to see each attempt and its artifacts. The example node recorded four attempts, with the latest passing. Open an earlier attempt on the same node to investigate a retry.
+
+![Expanded plugin node showing four attempts and the latest passing result](assets/workflow-editor/07-node-attempts.png)
+
+**Background service.** In Preferences (偏好设置) → Background service (后台服务), the default is to keep running. To enable idle shutdown, select 5, 30 or 60 minutes and save the setting. A countdown appears in the final 60 seconds. Choose **Continue using** (继续使用) to reset it. Unsaved changes or an operation in progress postpone shutdown. To stop the service manually, choose **Stop background service** (关闭后台服务) and confirm. Saved workflows and execution history are retained, and active AI workflows can continue. Run `helix workflow` to reopen the editor. [Single-repository workflow plugin protocol](../helixharness/reference/workflow-plugins.md)
 
 ### Workflow Artifacts
 
@@ -690,15 +738,7 @@ bun test opencode/tests
 bun run typecheck
 ```
 
-Validate the platform from `helixharness-platform/` with its virtual environment active:
-
-```bash
-python -m pip install -e '.[server,dev]'
-python -m pytest
-python -m ruff check web_ui eval bench evolution tests
-```
-
-Tests should use synthetic data and mock external models and executors. Run real API calls, application Case calibration, and deployments only in environments explicitly configured for that purpose.
+Tests should use synthetic data and mock external models and executors. For verification of the optional platform service, see the [platform development documentation](../helixharness-platform/README.md#验证).
 
 
 ## License

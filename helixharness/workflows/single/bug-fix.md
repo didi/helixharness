@@ -6,6 +6,8 @@ description: "Active Single Bug Fix：加载问题来源，追加 Repair Revisio
 
 仅当公共 `/helix:bug-fix` 的确定性 Router 返回 `action=repair_feature`、`reason=bug_fix_active` 且 workflow 指向本文件时执行。只修改原 `docs/specs/active/{feature}/`；不创建新 feature，不支持 completed、Archive finalizing、其他流程或旧 description-only Bug Fix。
 
+进入单仓 Propose、Apply 或 Archive 子阶段时，从 Router 的 `plugin_stages` 传递对应阶段的 `plugin_execution`。若为 `enabled`，读取该项的 `plugin_runtime` 与 `workflow` 并执行对应边界，保留 Bug Fix 的原需求和修订身份；其余阶段沿用下文正文。
+
 ## 1. Repair preflight
 
 在读取 description/path/URL、启动 telemetry 或业务写入前执行：

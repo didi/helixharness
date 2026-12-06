@@ -86,6 +86,37 @@ For OpenCode local development, use the same [local-directory configuration](#op
 
 A standalone plugin copy can still use the absolute path to `helixharness/`; its nested marketplace points to `.`. Register only one source under `helixharness-marketplace` at a time. When switching sources, remove the old marketplace using the host's plugin management first.
 
+## Workflow editor terminal launcher / 工作流编辑器终端入口
+
+From the HelixHarness checkout, run the installer once. 在 HelixHarness 仓库根目录运行一次安装脚本。
+
+```sh
+# macOS / Linux
+python3 helixharness/scripts/install_cli.py
+```
+
+```powershell
+# Windows
+py -3 helixharness/scripts/install_cli.py
+```
+
+| System / 系统 | Default launcher / 默认启动文件 |
+| --- | --- |
+| macOS, Linux | `~/.local/bin/helix` |
+| Windows | `%LOCALAPPDATA%\HelixHarness\bin\helix.cmd` |
+
+If the directory is missing from PATH, follow the instructions for your shell. 如果该目录尚未加入 PATH，请按当前使用的终端设置。
+
+- **bash / zsh** — Run `export PATH="$HOME/.local/bin:$PATH"`. For future interactive terminals, add the same line to `~/.zshrc` (zsh) or `~/.bashrc` (bash). 当前终端执行后即可使用。要让后续终端也生效，将同一行加入对应的 shell 配置文件。
+- **Windows** — Add the directory printed by the installer to the **user** `Path` in Environment Variables, then open a new terminal. 在“环境变量 → 用户变量 → Path”中新建一项，填入安装脚本输出的目录，然后重新打开 PowerShell 或命令提示符。
+
+Use `--bin-dir` to choose a different directory. Keep the checkout in place and rerun the installer if you move it. 可用 `--bin-dir` 指定其他安装目录。启动脚本引用这份源码，移动仓库后需在新位置重新运行安装脚本。
+
+```sh
+helix workflow      # Personal settings / 个人设置
+helix workflow .    # Current Git project / 当前 Git 项目
+```
+
 ## Verify installation
 
 Open a new host session in the application repository you want to develop. Confirm the nine public commands: `init`, `propose`, `apply`, `archive`, `bug-fix`, `ut`, `update`, `status`, `config`.

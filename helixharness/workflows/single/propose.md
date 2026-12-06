@@ -115,6 +115,20 @@ pending 且未开始新执行/评审时返回 `binding_reopened=true, status=in_
 Apply 基线的仓回到 applying。完成上述校验后本 Propose job 即结束并返回父 Coordinator，
 由 Workspace 后续 Apply/Archive 批次继续。不得借用完整 `bug-fix` 命令提前实现或归档子仓。
 
+<!-- helixharness:lifecycle-boundaries -->
+<!-- helixharness:plugin-execution:resource-agent -->
+<!-- helixharness:workflow-extensions:team-personal -->
+<!-- helixharness:stage-boundaries -->
+<!-- helixharness:supplemental-context -->
+<!-- helixharness:artifact-reading -->
+
+<!-- helixharness:core:propose:before -->
+仅在 Router 对本阶段返回 `plugin_execution=enabled` 时，按 `reference/workflow-plugins.md` 运行以下边界并处理交接，直到 `ready=true`。每次阶段转场重新读取 Router 结果。
+
+```bash
+{helix_python} "{plugin_root}/scripts/workflow_plugins_cli.py" --repo-root "{repo_root}" before-core --feature "{feature}" --core propose --host "{current_platform}"
+```
+
 ## 输入与路径
 
 - 输入：feature 名、需求描述或用户提供的 source；`--loop` 由公共入口与 Router 消费并剥离，不能混入需求正文。
@@ -278,6 +292,13 @@ Repair mode 使用已锁定并保存在当前 Repair state 中的同一 `repair_
 ```
 
 此路径校验未绑定的 Repair state、修订身份、旧任务完整保留、新增任务为当前 revision 的 `pending`、任务 ID 及依赖图。不得把旧 `completed` 任务改成 `pending` 来通过普通校验。Bug Fix 入口校验通过后返回其编排执行 `repair-preflight` 与 `repair-rebind`；Workspace 修订入口按上文在本 Propose job 内完成 rebind 和 apply 阶段校验后返回父 Coordinator。都不得手工把 Spec/Tasks 改成 `ready`。Repair key 缺失、不匹配或校验失败时停止，不回退普通 Propose 校验。
+
+<!-- helixharness:core:propose:after -->
+仅在 Router 对本阶段返回 `plugin_execution=enabled` 时，按 `reference/workflow-plugins.md` 运行以下边界并处理交接，直到 `ready=true`。每次阶段转场重新读取 Router 结果。
+
+```bash
+{helix_python} "{plugin_root}/scripts/workflow_plugins_cli.py" --repo-root "{repo_root}" after-core --feature "{feature}" --core propose --host "{current_platform}"
+```
 
 ## 5. 结束
 

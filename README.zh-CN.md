@@ -125,6 +125,14 @@ Cursor 与 Antigravity CLI / App 使用 `/helix-<command>`，Codex、Claude Code
 
 产品名称为 **HelixHarness**，插件 ID 和命令前缀使用 **`helix`**。使用 `/helix:status`（Cursor：`/helix-status`）查看进度与阻塞，使用 `/helix:config`（Cursor：`/helix-config`）查看或修改统计授权和上报地址。
 
+### 工作流插件
+
+在 HelixHarness 仓库根目录运行一次 `python3 helixharness/scripts/install_cli.py`（Windows 用 `py -3 helixharness/scripts/install_cli.py`），将脚本输出的安装目录加入 `PATH`，并保留这份 HelixHarness。在任意目录运行 `helix workflow` 打开个人配置页，或运行 `helix workflow "/path/to/project"` 打开指定 Git 项目的配置页。 [各系统的安装目录与 PATH 设置](docs/installation.md#workflow-editor-terminal-launcher--工作流编辑器终端入口)
+
+在 Propose、Apply 或 Archive 前后添加 Skill，保存并启用。每个新建的单仓需求会冻结自己的流程和 Skill 资源。[工作流插件协议](helixharness/reference/workflow-plugins.md)
+
+发行包提供一个基础工作流模板和可选的验收检查插件，支持离线配置和接入自己的本机 Skill。 [配置、验证与后台服务设置](docs/user-guide.zh-CN.md#本地工作流插件)
+
 ## 与 Superpowers、OpenSpec 的侧重点
 
 这些项目都在探索如何更好地组织 Agent 研发，能力有所交集。这里对比各自的主要侧重点：
@@ -225,7 +233,7 @@ python -m web_ui.demo --port 7860
 接下来计划围绕两个方向，让更多团队按自己的研发方式使用 HelixHarness：
 
 - **支持更多 Coding Agent**：在 Codex、Claude Code、Cursor、[OpenCode（macOS Stable）](docs/opencode-testing.md) 与 [Qoder](helixharness/hosts/qoder/installer.md) 的基础上继续扩展宿主适配，让团队能在更多熟悉的工具中使用 HelixHarness。
-- **支持工作流配置**：允许团队配置工作流阶段及其顺序，适配自身的研发流程。
+- **扩展阶段编排**：计划支持调整核心研发阶段的顺序。当前版本已支持在三个核心阶段前后添加本机 Skill。
 
 以上为规划方向。当前源码支持 Codex、Claude Code 和 Cursor，另提供 [OpenCode macOS Stable 支持](docs/opencode-testing.md) 与 [Qoder 本地 ZIP 安装](helixharness/hosts/qoder/installer.md)，采用 Propose → Apply → Archive 工作流。Cursor 原生客户端验收与自动化合同测试分别记录。欢迎通过[贡献指南](CONTRIBUTING.md)分享具体使用场景，帮助完善这些方向。
 
