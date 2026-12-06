@@ -11,12 +11,10 @@
       "version": "1.2.0",
       "date": "2026-12-06",
       "update_type": "recommended",
-      "title": "HelixHarness 工作流插件与 Antigravity 宿主支持",
+      "title": "HelixHarness 工作流插件",
       "changes": [
         "通过本机编辑器配置个人或项目级工作流，在 Propose、Apply、Archive 前后执行随包插件或本地 Skill，并查看执行记录。",
-        "修复项目作用域、Windows 长路径执行回执、项目执行索引及 Claude Code 启动 hook 超时问题。",
-        "新增 Antigravity CLI 与桌面 App 的九个命令入口。",
-        "macOS 两端分别通过单仓 Propose、Apply、双轴独立评审、Archive 和黑盒验收。"
+        "修复项目作用域、Windows 长路径执行回执、项目执行索引及 Claude Code 启动 hook 超时问题。"
       ],
       "restart_required": true
     },

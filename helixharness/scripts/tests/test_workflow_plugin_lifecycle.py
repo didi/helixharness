@@ -334,7 +334,7 @@ class BoundaryTests(unittest.TestCase):
         completed = self.repo / 'docs/specs/completed' / self.feature
         completed.parent.mkdir(parents=True, exist_ok=True)
         self.core.feature_dir.rename(completed)
-        self.execute('after', 'archive', 'antigravity')
+        self.execute('after', 'archive')
         view = feature_view(self.repo, self.feature)
         self.assertEqual(view['status'], 'archived')
         plugins = [node for node in view['nodes'] if node['kind'] == 'plugin']

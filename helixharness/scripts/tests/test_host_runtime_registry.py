@@ -8,7 +8,6 @@ import unittest
 from pathlib import Path
 
 from host_runtime import HostContractError, HostRegistry
-from host_runtime.command_projection import WORKFLOW_COMMANDS, load_command_projection
 
 PLUGIN_ROOT = Path(__file__).resolve().parents[2]
 
@@ -348,26 +347,9 @@ class HostRuntimeRegistryTest(unittest.TestCase):
             HostRegistry.discover(self.hosts_root)
 
 
-class AntigravityHostTest(unittest.TestCase):
-    def test_plugin_declares_discoverable_workflow_entries_and_agents(self):
-        host = HostRegistry.discover(PLUGIN_ROOT / "hosts").require("antigravity")
-        plugin = json.loads(host.resolve_resource_adapter("distribution").read_text(encoding="utf-8"))
-        canonical = json.loads((PLUGIN_ROOT / ".claude-plugin/plugin.json").read_text(encoding="utf-8"))
-        self.assertEqual((plugin["name"], plugin["version"]), (canonical["name"], canonical["version"]))
-        self.assertEqual(plugin["skills"], ["./hosts/antigravity/skills"])
-        projection = load_command_projection(host)
-        self.assertEqual(set(projection.entrypoints), WORKFLOW_COMMANDS)
-        for command, (entry, contract) in projection.entrypoints.items():
-            with self.subTest(command=command):
-                folder = PLUGIN_ROOT / plugin["skills"][0] / f"helix-{command}"
-                self.assertEqual(PLUGIN_ROOT / entry, folder / "SKILL.md")
-                self.assertEqual(folder.parents[3], PLUGIN_ROOT)
-                body = (PLUGIN_ROOT / entry).read_text(encoding="utf-8")
-                self.assertIn(f"name: helix-{command}\n", body.split("---", 2)[1])
-                self.assertIn(contract, body)
-        for role in (PLUGIN_ROOT / "agents").glob("*.md"):
-            with self.subTest(role=role.stem):
-                self.assertIn(f"name: {role.stem}\n", role.read_text(encoding="utf-8").split("---", 2)[1])
+
+
+
 
 
 if __name__ == "__main__":
