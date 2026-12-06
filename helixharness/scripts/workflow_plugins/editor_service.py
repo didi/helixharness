@@ -5,6 +5,8 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import platform
+import shutil
 import subprocess
 import sys
 import time
@@ -56,6 +58,28 @@ def read_live(path):
     except (OSError, ValueError, KeyError, TypeError):
         pass
     return None, None
+
+
+def open_in_browser(url):
+    """Use the Windows default browser from WSL unless BROWSER is set."""
+    if (
+        sys.platform == 'linux'
+        and 'microsoft' in platform.release().lower()
+        and not os.environ.get('BROWSER')
+    ):
+        launcher = shutil.which('rundll32.exe')
+        if launcher:
+            try:
+                result = subprocess.run(
+                    [launcher, 'url.dll,FileProtocolHandler', url],
+                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                    timeout=5,
+                )
+                if result.returncode == 0:
+                    return True
+            except (OSError, subprocess.TimeoutExpired):
+                pass
+    return webbrowser.open(url)
 
 
 def open_editor(repo=None, port=0, no_browser=False):
@@ -116,8 +140,8 @@ def open_editor(repo=None, port=0, no_browser=False):
         fragment = urllib.parse.urlencode({'token': record['token'], 'project': project,
                                           'home': str(global_root())})
         origin = 'http://127.0.0.1:' + str(record['port']) + '/'
-        if not no_browser:
-            webbrowser.open(origin + '#' + fragment)
+        if not no_browser and not open_in_browser(origin + '#' + fragment):
+            print('未能自动打开配置页。请检查系统默认浏览器或 BROWSER 设置，再运行 helix workflow。', file=sys.stderr)
         # Capability tokens are never printed or included in the command result.
         print(('已复用' if reused else '已启动') + '本地工作流服务：' + origin, flush=True)
         return {'url': origin, 'pid': record['pid'], 'reused': reused, 'repo_root': project}
