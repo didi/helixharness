@@ -1,0 +1,67 @@
+.github/workflows/cross-platform.yml
+  s_2de5493596fa2a::t_b34a7b887dabb7 39-48
+CONTRIBUTING.md
+  s_2de5493596fa2a::t_c2cfe5d5e98904 29-39
+README.md
+  s_2de5493596fa2a::t_4a84b857017796 249-250
+README.zh-CN.md
+  s_2de5493596fa2a::t_879a9d0ab7d4bf 247-248
+docs/user-guide.md
+  s_2de5493596fa2a::t_f3037a8a252068 721-724
+docs/user-guide.zh-CN.md
+  s_2de5493596fa2a::t_566df0464a8976 722-725
+helixharness/reference/version-policy.json
+  s_2de5493596fa2a::t_573a54f1e316f5 16
+helixharness/reference/workflow-editor/app.js
+  s_2de5493596fa2a::t_e0636dfe40615f 32-43,45,49,54,72-75,80,84,104,106-107,148,323,376,384,386-388,392,394,413,427-428,462,469,496,504,507,510,523,548,581,595-596,601,612
+helixharness/reference/workflow-editor/executions.js
+  s_2de5493596fa2a::t_a9156554730144 18,76,94
+helixharness/reference/workflow-editor/index.html
+  s_2de5493596fa2a::t_030ef5cb9be46f 3,10-14,62-63,68,70
+helixharness/reference/workflow-plugins.md
+  s_2de5493596fa2a::t_fb4d528e99643b 5-14
+helixharness/scripts/tests/test_session_context.py
+  s_2de5493596fa2a::t_1289c6e7ce777e 39-43,46-48,56,65
+helixharness/scripts/tests/test_workflow_plugin_lifecycle.py
+  s_2de5493596fa2a::t_3217da5ebb0b74 11,14-17,157-414
+helixharness/scripts/workflow_plugins/__init__.py
+  s_2de5493596fa2a::t_af7242705268b5 4-5
+helixharness/scripts/workflow_plugins/diagnostics.py
+  s_2de5493596fa2a::t_497ab393e98aea 34,53,59
+helixharness/scripts/workflow_plugins/editor_drafts.py
+  s_2de5493596fa2a::t_4729f8e485cb60 105,115,117
+helixharness/scripts/workflow_plugins/execution_view.py
+  s_2de5493596fa2a::t_041a9f71bd4479 120,167,180,182,244-246
+helixharness/scripts/workflow_plugins/guidance.py
+  s_2de5493596fa2a::t_1f2c1e3bd65966 4,6,139-144,159,169,222,249
+helixharness/scripts/workflow_plugins/installations.py
+  s_2de5493596fa2a::t_e679f81db8083c 45,71
+helixharness/scripts/workflow_plugins/local_config.py
+  s_2de5493596fa2a::t_d2e7ab47e9c2f3 11,29,37,39,55,91
+helixharness/scripts/workflow_plugins/profiles.py
+  s_2de5493596fa2a::t_1bafe0eee40621 171
+helixharness/scripts/workflow_plugins/recommendations.py
+  s_2de5493596fa2a::t_78fccec1e9acb2 1,7,20-25
+helixharness/scripts/workflow_plugins/runtime.py
+  s_2de5493596fa2a::t_54ef0bfe0607d5 871
+helixharness/scripts/workflow_plugins/storage.py
+  s_2de5493596fa2a::t_848e3e61848d7a 195,212,214-223,232,238,297,311,326,340,347,349-352
+helixharness/scripts/workflow_plugins_cli.py
+  s_2de5493596fa2a::t_645cd9de9cc4f8 2,113
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2612060142.70",
+  "base_commit_sha": "e0cf0cba6578f4984724143145ca7f56527a3458",
+  "prompts": {},
+  "sessions": {
+    "s_2de5493596fa2a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a248c3-3457-74f3-be43-b740f60ebd3d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "shengbowen <shengbowen@didiglobal.com>"
+    }
+  }
+}
