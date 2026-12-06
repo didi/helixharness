@@ -36,7 +36,7 @@ Install **HelixHarness** for everyday development. Add **helixharness-platform**
 
 - [Quick Start](#quick-start)
 - [How the Two Projects Fit Together](#how-the-two-projects-fit-together)
-- [Commands and Workflow](#commands)
+- [Commands and Workflow](#commands) · [Local workflow plugins](#local-workflow-plugins)
 - [Multi-repo Workspace](#multi-repo-workspace) · [Frontend Development](#frontend-development)
 - [Connect Usage Data](#connect-usage-data) · [Feedback](#feedback)
 - [Model Configuration](#model-configuration) · [Version Evaluation](#version-evaluation) · [Evolution](#evolution)
@@ -244,6 +244,16 @@ Execute one change at a time. Telemetry changes require `--scope project|user`; 
 An explicit enable request is one interaction: the agent displays the full notice in a visible progress message, then continues the same request without waiting for “continue” or another consent choice. Direct CLI callers receive a read-only `request_complete=false` notice response and must display it before following `continuation` with the original authorization and scope. `request_complete=true` means the script request has finished, not that the change succeeded; inspect `change.updated`, warnings, and the effective settings.
 
 Models, credentials, application configuration, and platform deployment are outside this entrypoint. See the full [status](../helixharness/commands/status.md) and [config](../helixharness/commands/config.md) contracts.
+
+### Local workflow plugins
+
+Run `helix workflow` in a terminal to open your personal defaults. To configure a particular Git project, run `helix workflow .` at its root. For first-time setup, follow the instructions for your OS. [Install the launcher and set PATH](installation.md#workflow-editor-terminal-launcher--工作流编辑器终端入口)
+
+1. In the workflow tab (工作流), choose **New workflow** (新增工作流), start from the basic development template, and select personal or project scope. Projects can inherit your personal defaults.
+2. In the plugin library (插件库), choose the bundled acceptance checker or register a local Skill with its directory, entry file (default `SKILL.md`) and allowed positions. Add a node before or after Propose, Apply or Archive, choose its plugin, and set the inputs, trigger and required outputs. Post-archive nodes are read-only.
+3. Choose **Save and use** (保存并使用). Each new single-repository feature pins the workflow and Skills active when it starts. **Quick check** (快速验证) checks dependencies and local files in a saved configuration. After it passes, select your agent and copy the trial instructions into its chat. Codex, Claude Code and OpenCode use `/helix:propose`, Cursor uses `/helix-propose`, and Qoder invokes the `helix:propose` Skill. Open the execution history (执行记录) to inspect node attempts, results and outputs.
+
+**Background service.** In Preferences (偏好设置) → Background service (后台服务), the default is to keep running. To enable idle shutdown, select 5, 30 or 60 minutes and save the setting. A countdown appears in the final 60 seconds. Choose **Continue using** (继续使用) to reset it. Unsaved changes or an operation in progress postpone shutdown. To stop the service manually, choose **Stop background service** (关闭后台服务) and confirm. Saved workflows and execution history are retained, and active AI workflows can continue. Run `helix workflow` to reopen the editor. [Single-repository workflow plugin protocol](../helixharness/reference/workflow-plugins.md)
 
 ### Workflow Artifacts
 
@@ -714,9 +724,3 @@ Ask your assistant to use the HelixHarness feedback skill. The flow is: prepare 
 Only a matching feedback ID with `accepted` / `duplicate` confirms receipt; view received feedback at `/feedback`. Connection failures or transient errors show “pending” and enter the private Outbox for up to 30 days. They retry on the next send to the same destination or an explicit retry. Feedback does not use telemetry's scheduled Worker. Changing configuration does not redirect old feedback; permanent rejections keep the draft for inspection without automatic rewriting or resending.
 
 Feedback never writes to application repositories or enables telemetry. Configure platform storage with `HELIXHARNESS_PLATFORM_FEEDBACK_DB_PATH`. See the [feedback protocol](../helixharness/reference/feedback-protocol.md).
-
-### Local workflow plugins
-
-From the HelixHarness repository root, run `python3 helixharness/scripts/install_cli.py` once (Windows: `py -3 helixharness/scripts/install_cli.py`). Put the printed bin directory on your `PATH` and keep this copy of HelixHarness in place. From any directory, run `helix workflow` for personal settings or `helix workflow "/path/to/project"` for a Git project. [Installation paths and PATH setup by OS](installation.md#workflow-editor-terminal-launcher--工作流编辑器终端入口)
-
-Create a workflow from the bundled basic template. Choose a personal default or a Git project. Register a local Skill directory and entry file in the plugin library, or choose the bundled acceptance checker. Add a node before or after Propose, Apply or Archive, select its plugin, configure inputs, trigger and required outputs, then save and enable the workflow. Post-archive nodes are read-only. Start a new feature to use the saved configuration. The execution history shows attempts and results. [Workflow plugin protocol](../helixharness/reference/workflow-plugins.md)

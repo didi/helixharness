@@ -1,6 +1,6 @@
 # 单仓工作流插件
 
-在 HelixHarness 仓库根目录运行一次 `python3 helixharness/scripts/install_cli.py`（Windows 用 `py -3 helixharness/scripts/install_cli.py`），将脚本输出的安装目录加入 `PATH`，并保留这份 HelixHarness。在任意目录运行 `helix workflow` 打开个人配置页，或运行 `helix workflow "/path/to/project"` 打开指定 Git 项目的配置页。
+在含有本指南的插件目录（含 `scripts/`）运行一次 `python3 scripts/install_cli.py`（Windows 用 `py -3 scripts/install_cli.py`），将脚本输出的安装目录加入 `PATH`，并保留这份 HelixHarness。在任意目录运行 `helix workflow` 打开个人配置页，或运行 `helix workflow "/path/to/project"` 打开指定 Git 项目的配置页。
 
 从基础模板创建工作流，关联本地 Skill，指定入口、输入和输出要求，将它放在 Propose、Apply 或 Archive 的前后，然后保存并启用。同一仓库的 worktree 共享项目设置，各自保存执行记录。编辑器的“执行记录”可查看各节点和尝试。
 
@@ -14,6 +14,12 @@
 4. 保存并使用，启动一个新需求，在「执行记录」检查各节点的回执与产物。已保存的方案可以复制、停用或重新启用。
 
 工作流插件控制器与编辑器改编自 OpenHarness，见[第三方声明](../THIRD_PARTY_NOTICES.md#openharness-workflow-plugins)。
+
+## 验证与关闭配置页
+
+「快速验证」检查已保存方案的流程结构、依赖、Skill 文件和输入路径。检查通过后，选择试跑 Agent 并复制指令。Codex、Claude Code、OpenCode 使用 `/helix:propose`，Cursor 使用 `/helix-propose`，Qoder 调用 `helix:propose` Skill。在所选 Agent 的对话中粘贴指令，在独立测试副本中执行，再到「执行记录」查看实际结果。
+
+在「偏好设置 → 后台服务」选择「保持运行」（默认），或选择空闲 5、30、60 分钟后关闭，并点「保存设置」。服务根据各打开页面中的实际操作计算空闲时间，最后 60 秒显示倒计时，点「继续使用」可重新计时。有未保存修改或页面正在处理任务时会暂缓关闭。也可点「关闭后台服务」并确认；已保存的方案与执行记录保留，运行 `helix workflow` 即可再打开。
 
 ## 执行阶段
 

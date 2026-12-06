@@ -36,7 +36,7 @@ Propose → Apply → Archive
 
 - [快速开始](#快速开始)
 - [两个项目的关系](#两个项目的关系)
-- [命令参考与工作流](#命令参考)
+- [命令参考与工作流](#命令参考) · [本地工作流插件](#本地工作流插件)
 - [多仓 Workspace](#多仓-workspace) · [前端开发](#前端开发)
 - [接入使用数据](#接入使用数据) · [问题反馈](#问题反馈)
 - [模型配置](#模型配置) · [版本评测](#版本评测) · [自进化](#自进化)
@@ -245,6 +245,16 @@ flowchart LR
 明确开启请求在同一次交互内完成：Agent 先通过用户可见的进度消息展示完整说明，再沿用原请求继续执行，不等待再次回复“继续”或重新选择授权。直接调用 CLI 时，首次只返回只读的 `request_complete=false` 说明回执；调用方必须先展示说明，再按 `continuation` 沿用原授权与范围续执行。`request_complete=true` 只表示本次脚本请求已处理结束，不代表修改成功；仍须检查 `change.updated`、warning 和实际有效配置。
 
 模型、密钥、业务配置和平台部署不在此入口范围内。完整合同见 [status](../helixharness/commands/status.md) 和 [config](../helixharness/commands/config.md)。
+
+### 本地工作流插件
+
+在终端运行 `helix workflow` 打开个人默认配置。在目标 Git 仓库根目录运行 `helix workflow .` 打开该项目的配置。首次使用请先按系统安装终端入口。[安装与 PATH 设置](installation.md#workflow-editor-terminal-launcher--工作流编辑器终端入口)
+
+1. 在「工作流」中点「新增工作流」，从基础研发流程创建方案，选择个人或项目范围。项目可以继承个人默认配置。
+2. 在「插件库」选择内置的验收标准检查，或点「接入自己的 Skill」，填写本机目录、入口文件（默认 `SKILL.md`）和适用位置。在 Propose、Apply 或 Archive 前后添加节点，选择插件，设置输入、触发方式和所需产物。归档后的节点只读。
+3. 点「保存并使用」。新建的单仓需求会固定使用启动时的方案和 Skill。点「快速验证」可检查已保存配置的依赖和本机文件；通过后，选择试跑 Agent 并复制指令。Codex、Claude Code、OpenCode 使用 `/helix:propose`，Cursor 使用 `/helix-propose`，Qoder 调用 `helix:propose` Skill。在「执行记录」查看各节点的尝试、结果和产物。
+
+**后台服务。** 在「偏好设置 → 后台服务」中，默认是「保持运行」。选择空闲 5、30 或 60 分钟后关闭，再点「保存设置」。最后 60 秒页面会显示倒计时，点「继续使用」重新计时；有未保存的修改或页面正在处理任务时会暂缓关闭。手动停止请点「关闭后台服务」并确认。已保存的工作流和执行记录会保留，正在执行的 AI 工作流可以继续。下次运行 `helix workflow` 即可重新打开。[单仓工作流插件协议](../helixharness/reference/workflow-plugins.md)
 
 ### 工作流产物
 
@@ -715,9 +725,3 @@ python -m ruff check web_ui eval bench evolution tests
 只有服务端返回匹配 feedback ID 的 `accepted` / `duplicate` 才算送达，可在平台 `/feedback` 页面查看。连接失败或临时错误显示“待发送”，进入私有 Outbox，最长保留 30 天；下次向同地址发送或显式重试时补投。feedback 不使用统计的定时 Worker；修改配置不会把旧反馈改投到新地址。永久拒绝保留草稿供检查，不自动重写或重发。
 
 反馈不会写入业务仓库或自动开启统计。平台存储路径由 `HELIXHARNESS_PLATFORM_FEEDBACK_DB_PATH` 配置。详见[反馈协议](../helixharness/reference/feedback-protocol.md)。
-
-### 本地工作流插件
-
-在 HelixHarness 仓库根目录运行一次 `python3 helixharness/scripts/install_cli.py`（Windows 用 `py -3 helixharness/scripts/install_cli.py`），将脚本输出的安装目录加入 `PATH`，并保留这份 HelixHarness。在任意目录运行 `helix workflow` 打开个人配置页，或运行 `helix workflow "/path/to/project"` 打开指定 Git 项目的配置页。 [各系统的安装目录与 PATH 设置](installation.md#workflow-editor-terminal-launcher--工作流编辑器终端入口)
-
-从随包基础模板创建个人默认或项目专用方案。在插件库登记本机 Skill 目录和入口，也可以选用随包的验收检查。在 Propose、Apply、Archive 之前或之后添加节点，选择插件，设置输入、触发方式和产物要求，再保存并启用。归档后节点只读。新需求使用保存后的配置，在执行记录中可以查看尝试和结果。[工作流插件协议](../helixharness/reference/workflow-plugins.md)

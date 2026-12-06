@@ -1,20 +1,32 @@
 'use strict';
 let editorControlState=null,editorActivity=true,editorStopped=false,editorToolsPending=false,editorSettingsDirty=false;
-let editorStatusAt=Date.now(),editorTrialPrompt='',editorLastInteraction=0;
+let editorStatusAt=Date.now(),editorTrialPrompts={},editorLastInteraction=0;
 function editorHasDraft(){return !!(dirty||editorDirty||jsonDirty||pendingAddition||editorSettingsDirty);}
 async function editorToolAction(fn,errorId='editorSettingsError'){
  if(editorToolsPending)return;
  editorToolsPending=true;localError(errorId,'');
  try{await fn();}catch(error){localError(errorId,error.message);}finally{editorToolsPending=false;}
 }
+function selectTrialHost(){
+ const prompt=editorTrialPrompts[$('workflowTrialHost').value]?.prompt||'';
+ $('workflowTrialPrompt').textContent=prompt;
+ $('workflowTrialPreview').hidden=!prompt;
+ $('copyWorkflowTrial').disabled=!prompt;
+ $('copyWorkflowTrial').textContent='复制试跑指令';
+}
+$('workflowTrialHost').onchange=selectTrialHost;
 async function checkSavedWorkflow(repo,id){
  $('workflowCheckResults').innerHTML='';$('workflowTrialSection').hidden=true;localError('workflowCheckError','');
  $('workflowCheckSummary').textContent='正在检查已保存配置…';$('workflowCheckDialog').showModal();
  const result=await api('workflow-check',{repo_root:repo,profile_id:id},30000);
  $('workflowCheckSummary').textContent=(result.passed?'配置检查通过':'配置需要处理')+' · 未执行 Skill';
  $('workflowCheckResults').innerHTML=result.checks.map(c=>`<li class="check-${esc(c.status)}"><strong>${({pass:'✓ ',error:'✕ ',warning:'! ',info:'说明 · '})[c.status]||''}${esc(c.name)}</strong><p>${esc(c.detail)}</p></li>`).join('');
- editorTrialPrompt=result.trial_prompt||'';$('workflowTrialPrompt').textContent=editorTrialPrompt;
- $('workflowTrialSection').hidden=!editorTrialPrompt;$('copyWorkflowTrial').textContent='复制试跑指令';
+ editorTrialPrompts=result.trial_prompts||{};
+ const selector=$('workflowTrialHost'),previous=selector.value;
+ selector.replaceChildren(new Option('请选择 Agent',''));
+ for(const [host,trial] of Object.entries(editorTrialPrompts))selector.add(new Option(trial.label,host));
+ selector.value=editorTrialPrompts[previous]?previous:'';
+ selectTrialHost();$('workflowTrialSection').hidden=selector.options.length===1;
 }
 $('workflowHome').addEventListener('click',e=>{
  const button=e.target.closest('[data-profile-check]');if(!button)return;
@@ -28,7 +40,7 @@ $('checkCurrentWorkflow').onclick=()=>run(async()=>{
  await checkSavedWorkflow(model.repo_root,id);
 });
 $('copyWorkflowTrial').onclick=()=>editorToolAction(async()=>{
- await navigator.clipboard.writeText(editorTrialPrompt);$('copyWorkflowTrial').textContent='已复制，可粘贴到 AI 对话';
+ await navigator.clipboard.writeText($('workflowTrialPrompt').textContent);$('copyWorkflowTrial').textContent='已复制，可粘贴到 AI 对话';
 },'workflowCheckError');
 function renderEditorControls(state){
  editorControlState=state;editorStatusAt=Date.now();

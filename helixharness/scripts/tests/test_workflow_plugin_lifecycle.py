@@ -402,6 +402,32 @@ class BoundaryTests(unittest.TestCase):
             expect(page.locator('#saveDialog')).not_to_be_visible()
             page.reload()
             expect(page.locator('#myWorkflows')).to_contain_text('Local checks')
+            page.locator('[data-profile-check]').first.click()
+            selector = page.locator('#workflowTrialHost')
+            copy_button = page.locator('#copyWorkflowTrial')
+            expect(selector).to_be_visible()
+            expect(copy_button).to_be_disabled()
+            page.context.grant_permissions(['clipboard-read', 'clipboard-write'], origin=origin.rstrip('/'))
+            page.locator('#workflowTrialHost').select_option('codex')
+            page.locator('#workflowTrialPreview summary').click()
+            from workflow_plugins.adapters import HOSTS
+            self.assertEqual(set(selector.locator('option').evaluate_all(
+                "options => options.map(option => option.value).filter(Boolean)")), set(HOSTS))
+            for host in HOSTS:
+                selector.select_option(host)
+                prompt = page.locator('#workflowTrialPrompt').inner_text()
+                command = next(line for line in prompt.splitlines() if line.endswith(' --loop'))
+                entry, feature, requirement, loop = command.rsplit(' ', 3)
+                if host == 'qoder':
+                    self.assertEqual(entry, '调用 HelixHarness 的 helix:propose Skill，传入参数：')
+                else:
+                    self.assertEqual(entry, '/helix-propose' if host == 'cursor' else '/helix:propose')
+                self.assertRegex(feature, r'^workflow-check-\d{8}-\d{6}$')
+                self.assertEqual(requirement, feature + '-requirement.md')
+                copy_button.click()
+                expect(copy_button).to_have_text('已复制，可粘贴到 AI 对话')
+                self.assertEqual(page.evaluate('navigator.clipboard.readText()'), prompt)
+            page.locator('#workflowCheckDialog button[data-close]').last.click()
             self.exercise_workflow()
             page.locator('#executionsNav').click()
             expect(page.locator('#executionRuns')).to_contain_text(self.feature)
