@@ -42,7 +42,9 @@ class FeedbackTest(unittest.TestCase):
         post.assert_not_called()
         capture.assert_not_called()
         self.assertNotIn("abcdefghijklmnopqrstuvwxyz", json.dumps(draft))
-        self.assertEqual("1.1.0", draft["item"]["document"]["plugin_version"])
+        manifest = Path(__file__).resolve().parents[2] / ".claude-plugin" / "plugin.json"
+        expected_version = json.loads(manifest.read_text(encoding="utf-8"))["version"]
+        self.assertEqual(expected_version, draft["item"]["document"]["plugin_version"])
         self.assertEqual([], list(self.repo.iterdir()))
         if os.name != "nt":
             self.assertEqual(0o600, Path(draft["draft_path"]).stat().st_mode & 0o777)

@@ -1,4 +1,5 @@
 ---
+name: init-frontend-bootstrap
 description: "前端项目初始化生成 agent。消费扫描产物，生成 harness、knowledge、hooks、linters，更新宿主入口文件，汇总扫描耗时并返回父流程验收。"
 ---
 
