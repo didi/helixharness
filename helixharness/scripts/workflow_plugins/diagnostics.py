@@ -7,7 +7,7 @@ import sys
 import uuid
 from pathlib import Path
 
-from .adapters import agent_dependency_check
+from .adapters import HOSTS, agent_dependency_check
 from .contract import PluginError, digest, identifier, require, validate
 from .storage import (
     base_cache,
@@ -25,7 +25,7 @@ from .storage import (
 
 def doctor(repo, host='codex'):
     """Inspect local setup without network calls, repairs, uploads or feature locks."""
-    require(host in ('codex', 'claude-code', 'cursor', 'qoder', 'opencode'), 'unsupported execution host')
+    require(host in HOSTS, 'unsupported execution host')
     result = {'ready': False, 'status': 'unbound', 'host': host,
               'paths': {'state': str(private_root(repo)), 'binding': str(repository_binding_path(repo))},
               'plugins': [], 'warnings': [], 'network_checked': False}
@@ -86,7 +86,7 @@ def prepare_trial(repo, binding_id, host='codex', inputs_file=None):
     The current agent must execute the returned request; preparation is not a pass.
     """
     identifier(binding_id)
-    require(host in ('codex', 'claude-code', 'cursor', 'qoder', 'opencode'), 'unsupported execution host')
+    require(host in HOSTS, 'unsupported execution host')
     cache = effective_cache(repo, base_cache(repo))
     binding = next((b for b in cache['bundle']['bindings'] if b['id'] == binding_id), None)
     require(binding is not None, 'unknown trial binding')

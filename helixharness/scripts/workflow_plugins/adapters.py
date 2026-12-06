@@ -9,7 +9,7 @@ import stat
 from .contract import relative, require
 
 MAX_OUTPUT_BYTES = 1024 * 1024
-HOSTS = {'codex', 'claude-code', 'cursor', 'qoder', 'opencode'}
+HOSTS = ('codex', 'claude-code', 'cursor', 'qoder', 'opencode', 'antigravity')
 
 
 def validate_requirements(plugin):

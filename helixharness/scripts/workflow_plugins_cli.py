@@ -9,6 +9,7 @@ from pathlib import Path
 from cli_stdio import configure_utf8_stdio
 from source_binding import guard_source
 
+from workflow_plugins.adapters import HOSTS
 from workflow_plugins.contract import BEFORE_CORES, CORE, PluginError
 from workflow_plugins.runtime import (
     after_core,
@@ -45,18 +46,18 @@ def parser():
     item.add_argument('--no-browser', action='store_true')
     item.add_argument('--port', type=int, default=0)
     item = commands.add_parser('doctor', help='只读检查本机工作流与 Skill 依赖')
-    item.add_argument('--host', choices=('codex', 'claude-code', 'cursor', 'qoder', 'opencode'), default='codex')
+    item.add_argument('--host', choices=HOSTS, default='codex')
     item = commands.add_parser('test-plugin', help='在隔离临时仓库生成单插件试运行请求')
     item.add_argument('--binding', required=True)
-    item.add_argument('--host', choices=('codex', 'claude-code', 'cursor', 'qoder', 'opencode'), default='codex')
+    item.add_argument('--host', choices=HOSTS, default='codex')
     item.add_argument('--inputs-file')
     item = commands.add_parser('next-steps', help='只读查看下一步、手动插件依赖和触发建议')
     item.add_argument('--feature', required=True)
-    item.add_argument('--host', choices=('codex', 'claude-code', 'cursor', 'qoder', 'opencode'), default='codex')
+    item.add_argument('--host', choices=HOSTS, default='codex')
     item = commands.add_parser('run-plugin', help='主动调用一个手动插件；先检查阶段和输入依赖，不执行其他插件')
     item.add_argument('--feature', required=True)
     item.add_argument('--binding', required=True)
-    item.add_argument('--host', choices=('codex', 'claude-code', 'cursor', 'qoder', 'opencode'), required=True)
+    item.add_argument('--host', choices=HOSTS, required=True)
     item.add_argument('--retry', action='store_true')
     item = commands.add_parser('verification-run')
     item.add_argument('--feature', required=True)
@@ -96,7 +97,7 @@ def parser():
         item = commands.add_parser(name)
         item.add_argument('--feature', required=True)
         if name in {'run-slot', 'before-core', 'after-core'}:
-            item.add_argument('--host', choices=('codex', 'claude-code', 'cursor', 'qoder', 'opencode'), required=True)
+            item.add_argument('--host', choices=HOSTS, required=True)
             item.add_argument('--retry', nargs='?', const=True, metavar='BINDING_ID')
         if name == 'run-slot':
             item.add_argument('--slot', required=True)

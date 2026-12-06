@@ -7,6 +7,7 @@ import shlex
 from datetime import datetime, timezone
 from pathlib import Path
 
+from .adapters import HOSTS
 from .attempt_storage import attempt_directory, binding_labels, receipt_paths
 from .contract import PluginError, digest, relative, require
 from .scopes import is_global
@@ -241,7 +242,7 @@ def feature_view(repo, feature):
                 invocation = {}
                 if callable_here:
                     script = Path(__file__).resolve().parents[1] / 'workflow_plugins_cli.py'
-                    for host in ('codex', 'claude-code', 'cursor', 'qoder', 'opencode'):
+                    for host in HOSTS:
                         invocation[host] = shlex.join(['python3', str(script), '--repo-root', str(repo),
                                                       'run-plugin', '--feature', feature, '--binding', bid, '--host', host])
                 nodes.append({'id': bid, 'name': plugins.get(text(binding.get('plugin_id'))) or bid,

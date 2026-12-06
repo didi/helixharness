@@ -4,6 +4,7 @@ from __future__ import annotations
 import shlex
 from pathlib import Path
 
+from .adapters import HOSTS
 from .contract import require
 from .storage import feature_state, private_root, safe_path
 
@@ -175,7 +176,7 @@ def next_steps(repo, feature: str, host: str = 'codex', *, archive=False) -> dic
     from .revalidation import load
     from .runtime import checked_receipt, inspection, latest, plugin_for, stage_gate_receipt
 
-    require(host in {'codex', 'claude-code', 'cursor', 'qoder', 'opencode'}, 'unsupported execution host')
+    require(host in HOSTS, 'unsupported execution host')
     feature_name(feature)
     repo = Path(repo).resolve()
     with inspection():
