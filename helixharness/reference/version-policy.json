@@ -2,11 +2,21 @@
   "schema_version": "1.0",
   "plugin": "helix",
   "marketplace": "helixharness-marketplace",
-  "latest_version": "1.1.0",
+  "latest_version": "1.2.0",
   "minimum_supported_version": "1.0.0",
   "force_update_below": "1.0.0",
   "force_update_message": "请使用当前版本的 HelixHarness。",
   "releases": [
+    {
+      "version": "1.2.0",
+      "date": "2026-12-06",
+      "update_type": "recommended",
+      "title": "HelixHarness 工作流插件",
+      "changes": [
+        "新增工作流插件化能力。"
+      ],
+      "restart_required": true
+    },
     {
       "version": "1.1.0",
       "date": "2026-11-26",

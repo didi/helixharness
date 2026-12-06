@@ -36,11 +36,16 @@ class SessionContextTest(unittest.TestCase):
         self.assertEqual(output["hookEventName"], "SessionStart")
         return output["additionalContext"]
 
+    def binding(self, context: str) -> dict:
+        prefix = "HelixHarness installed Host Context: "
+        line = next(line for line in context.splitlines() if line.startswith(prefix))
+        return json.loads(line[len(prefix):])
+
     def test_startup_binds_installed_root_without_environment_file(self):
         context = self.context(self.run_hook('{"hook_event_name":"SessionStart"}'))
-        self.assertIn(json.dumps(str(ROOT)), context)
-        self.assertIn(json.dumps(str(ROOT / "hosts/claude-code/host.json")), context)
-        self.assertIn('"canonical_host_id": "claude-code"', context)
+        self.assertEqual(self.binding(context)["plugin_root"], str(ROOT))
+        self.assertEqual(self.binding(context)["host_manifest"], str(ROOT / "hosts/claude-code/host.json"))
+        self.assertEqual(self.binding(context)["canonical_host_id"], "claude-code")
 
     def test_startup_does_not_use_an_unrelated_plugin_root_or_expose_secrets(self):
         context = self.context(self.run_hook(
@@ -48,7 +53,7 @@ class SessionContextTest(unittest.TestCase):
             CLAUDE_PLUGIN_ROOT="/unrelated/source-copy",
             ANTHROPIC_API_KEY="private-test-sentinel",
         ))
-        self.assertIn(json.dumps(str(ROOT)), context)
+        self.assertEqual(self.binding(context)["plugin_root"], str(ROOT))
         self.assertNotIn("/unrelated/source-copy", context)
         self.assertNotIn("private-test-sentinel", context)
 
@@ -57,7 +62,7 @@ class SessionContextTest(unittest.TestCase):
             context = self.context(self.run_hook(
                 '{"hook_event_name":"SessionStart"}', CLAUDE_ENV_FILE=directory,
             ))
-        self.assertIn(json.dumps(str(ROOT)), context)
+        self.assertEqual(self.binding(context)["plugin_root"], str(ROOT))
 
     def test_cwd_changed_preserves_session_environment_without_startup_output(self):
         with tempfile.TemporaryDirectory() as directory:

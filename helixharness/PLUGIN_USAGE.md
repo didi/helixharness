@@ -31,6 +31,10 @@ OpenCode 适配使用原生工具和会话 Hook，但未提供等价的 SessionS
 
 `docs/harness/` 保存约束，`docs/knowledge/` 保存当前知识，`docs/specs/active/<name>/` 保存 Spec/Tasks/verify-report，归档后移至 completed。Workspace 根通过 `helixharness.workspace.yaml` 登记子仓，根 Spec 协调各仓完整 HelixHarness 生命周期。
 
+## 工作流配置页
+
+在本插件目录运行一次 `python3 scripts/install_cli.py`（Windows 用 `py -3 scripts/install_cli.py`），按提示设置 PATH。在终端运行 `helix workflow` 打开个人配置，或在业务 Git 仓库根目录运行 `helix workflow .` 打开项目配置。可在页面中接入本机 Skill、启用方案、查看执行记录，并在「偏好设置」中设置空闲关闭时间。[单仓工作流插件指南](reference/workflow-plugins.md)
+
 ## 可选配置
 
 支持统计的宿主上，统计默认关闭，授权询问独立于异步地址。report 与 feedback 都由发布方在 `scripts/reporting_config.py` 设置默认地址，当前默认留空；用户可分别在 `~/.helixharness/telemetry/config.json` 与 `~/.helixharness/feedback/config.json` 中设置 `endpoint` 覆盖。用户文件优先，缺少或为空时使用发布默认值；无效配置不回退。地址环境变量不再生效。配置示例见 [README](README.md#可选配置)。未配置异步地址时静默跳过，授权后的同步账本仍正常记录；未授权时不新增同步账本，也不异步采集或投递。

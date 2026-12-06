@@ -67,9 +67,10 @@ class WorkflowError(ValueError):
 class ReviewScopeDrift(WorkflowError):
     """Valid completion evidence whose current content needs an Archive decision."""
 
-    def __init__(self, choice: dict[str, Any], *, finalizing: bool) -> None:
+    def __init__(self, choice: dict[str, Any], *, finalizing: bool, snapshot: dict[str, Any]) -> None:
         super().__init__("verify-report.md review scope drift")
         self.choice = choice
+        self.snapshot = snapshot
         self.finalizing = finalizing
 
 
@@ -276,7 +277,7 @@ def _working_tree_entries(
 ) -> list[dict[str, Any]]:
     changed = set()
     for raw in (
-        _git_bytes(repo, "diff", "--name-only", "-z", base_ref, "--"),
+        _git_bytes(repo, "diff", "--no-renames", "--name-only", "-z", base_ref, "--"),
         _git_bytes(repo, "ls-files", "--others", "--exclude-standard", "-z"),
     ):
         changed.update(os.fsdecode(item) for item in raw.split(b"\0") if item)
@@ -949,6 +950,13 @@ def rebind_repair(
         }
 
 
+def _review_manifest(entries, head, excluded=()):
+    value = {"entries": entries, "review_head": head}
+    if excluded:
+        value["excluded_unrelated_paths"] = list(excluded)
+    return json.dumps(value, ensure_ascii=True, separators=(",", ":"), sort_keys=True)
+
+
 def _review_state(repo: Path, feature: str) -> dict[str, Any]:
     label = "Review state"
     state = _read_json_state(repo, feature, "review-state.json", label)
@@ -961,12 +969,7 @@ def _review_state(repo: Path, feature: str) -> dict[str, Any]:
     if not re.fullmatch(r"[0-9a-f]{64}", scope_sha):
         raise WorkflowError("Review state has invalid review_scope_sha256")
     entries = _validate_manifest(state.get("entries"), label)
-    canonical = json.dumps(
-        {"entries": entries, "review_head": review_head},
-        ensure_ascii=True,
-        separators=(",", ":"),
-        sort_keys=True,
-    )
+    canonical = _review_manifest(entries, review_head, state.get("excluded_unrelated_paths", []))
     if scope_sha != artifact_receipt(canonical):
         raise WorkflowError("Review state has invalid review_scope_sha256")
     return state
@@ -1015,12 +1018,7 @@ def _review_scope_details(
         for entry in current
         if baseline_by_path.get(entry["path"]) != entry
     ]
-    canonical = json.dumps(
-        {"entries": entries, "review_head": review_head},
-        ensure_ascii=True,
-        separators=(",", ":"),
-        sort_keys=True,
-    )
+    canonical = _review_manifest(entries, review_head)
     return {
         "changed_paths": [
             str(entry["path"]).encode("utf-8", "backslashreplace").decode("utf-8")
@@ -1046,13 +1044,48 @@ def review_scope(
     return {key: value for key, value in details.items() if key != "entries"}
 
 
+def _assessed_review_scope(repo: Path, feature: str) -> dict[str, Any] | None:
+    """Reuse an exact assessment when preparing both reviewers' next bundle."""
+    state = _read_impact(repo, feature)
+    if state is None or not _state_path(repo, feature, "review-state.json").exists():
+        return None
+    previous = _review_state(repo, feature)
+    identity = state["review_identity"]
+    directory = feature_dir(repo, feature)
+    if (spec_receipt(read_regular(directory / "spec.md", "spec.md")) != identity["spec_receipt_sha256"]
+            or artifact_receipt(read_regular(directory / "tasks.md", "tasks.md")) != identity["tasks_receipt_sha256"]):
+        return None
+
+    # Compare against the assessed HEAD even if the same changes were committed.
+    head = identity["review_head"]
+    current = _review_scope_details(repo, feature, review_head=head)
+    if _review_acceptance_payload(feature, identity, current["entries"])["acceptance_sha256"] != state["snapshot_sha256"]:
+        return None
+    # Keep the original implementation if one of its files also has an unrelated edit.
+    committed = _git_bytes(repo, "diff", "--no-renames", "--name-only", "-z", identity["review_fixed_point"], head, "--")
+    implemented = {os.fsdecode(p) for p in committed.split(b"\0") if p}
+    excluded = sorted(item["path"] for item in state["unrelated"]
+                      if item["path"] not in implemented and state["changes"][item["path"]]["reviewed"] is None)
+    if not excluded:
+        return None
+    scope_sha = artifact_receipt(_review_manifest(current["entries"], head, excluded))
+    if previous["review_scope_sha256"] not in (identity["review_scope_sha256"], scope_sha):
+        return None
+    current["excluded_unrelated_paths"] = excluded
+    current["changed_paths"] = sorted(set(current["changed_paths"]) - set(excluded))
+    current["review_scope_sha256"] = scope_sha
+    return current
+
+
 def seal_review_scope(repo: Path, feature: str) -> dict[str, Any]:
-    details = _review_scope_details(repo, feature)
+    details = _assessed_review_scope(repo, feature) or _review_scope_details(repo, feature)
     _write_json_state(
         repo,
         feature,
         "review-state.json",
         {
+            **({"excluded_unrelated_paths": details["excluded_unrelated_paths"]}
+               if details.get("excluded_unrelated_paths") else {}),
             "entries": details["entries"],
             "feature": feature,
             "review_head": details["review_head"],
@@ -1522,6 +1555,40 @@ def _accepted_review_scope(
     return state
 
 
+def _impact_snapshot(feature, evidence, sealed, current):
+    before = {item["path"]: item for item in sealed}
+    after = {item["path"]: item for item in current}
+    changes = {path: {"reviewed": before.get(path), "current": after.get(path)}
+               for path in sorted(before.keys() | after.keys()) if before.get(path) != after.get(path)}
+    identity = _review_acceptance_payload(feature, evidence, current)
+    return {"feature": feature, "review_identity": identity["review_identity"], "changes": changes,
+            "snapshot_sha256": identity["acceptance_sha256"]}
+
+
+def _read_impact(repo: Path, feature: str) -> dict[str, Any] | None:
+    filename = "review-impact.json"
+    if not _state_path(repo, feature, filename).exists():
+        return None
+    state = _read_json_state(repo, feature, filename, "Review impact")
+    checksum = state.pop("assessment_sha256", None)
+    if checksum != artifact_receipt(json.dumps(state, sort_keys=True)) or state.get("feature") != feature:
+        raise WorkflowError("Review impact record has invalid identity")
+    return state
+
+
+def _impact_assessment(repo, feature, snapshot, authorized):
+    """Match the entire assessed delta. Another path can introduce a new dependency."""
+    state = _read_impact(repo, feature)
+    if state is None:
+        return None
+    if state["review_identity"] != snapshot["review_identity"]:
+        return None
+    previous = {p: change for p, change in state["changes"].items() if p not in authorized}
+    if previous != snapshot["changes"]:
+        return None
+    return {item["path"] for item in state["unrelated"] if item["path"] not in authorized}
+
+
 def _verify_review_scope(
     repo: Path,
     feature: str,
@@ -1560,26 +1627,39 @@ def _verify_review_scope(
     accepted = _accepted_review_scope(repo, feature, evidence) if allow_review_acceptance else None
     if accepted and comparable(accepted["entries"]) == comparable(current["entries"]):
         return accepted
-    before = {item["path"]: item for item in comparable(sealed["entries"])}
-    after = {item["path"]: item for item in comparable(current["entries"])}
-    payload = _review_acceptance_payload(feature, evidence, current["entries"])
+    snapshot = _impact_snapshot(feature, evidence, comparable(sealed["entries"]), comparable(current["entries"]))
+    unrelated = _impact_assessment(repo, feature, snapshot, authorized)
+    remaining = sorted(snapshot["changes"].keys() - (unrelated or set()))
+    if not remaining:
+        return None
     raise ReviewScopeDrift({
-        "changed_since_review": sorted(
-            path for path in before.keys() | after.keys() if before.get(path) != after.get(path)
-        ),
-        "current_scope_sha256": payload["acceptance_sha256"],
+        "changed_since_review": remaining,
+        "current_scope_sha256": snapshot["snapshot_sha256"],
         "decision_needed": "review_scope_changed",
         "feature": feature,
         "ready": False,
-        "recommended_action": "review",
-        "actions": ["review", "archive_without_review"],
-    }, finalizing=allow_knowledge_drift)
+        "recommended_action": "assess_relevance" if unrelated is None else "review",
+        "actions": (["assess_relevance"] if unrelated is None else []) + ["review", "archive_without_review"],
+    }, finalizing=allow_knowledge_drift, snapshot=snapshot)
+
+
+def plugin_gate(repo: Path, feature: str, core: str) -> None:
+    from workflow_plugins.runtime import enforce
+    from workflow_plugins.storage import repository_path_cache
+
+    try:
+        with repository_path_cache():
+            enforce(repo, feature, core)
+    except (ValueError, KeyError, TypeError, OSError) as exc:
+        raise WorkflowError(f"workflow plugin gate: {exc}") from exc
 
 
 def archive_preflight(
     repo: Path, feature: str, *, required_archive_state: str | None = None,
-    allow_review_acceptance: bool = True,
+    allow_review_acceptance: bool = True, plugin_core: str = "archive",
 ) -> dict[str, Any]:
+    if plugin_core == "archive":
+        plugin_gate(repo, feature, plugin_core)
     completed = repo / "docs" / "specs" / "completed" / feature_name(feature)
     if os.path.lexists(completed):
         raise WorkflowError("completed feature already exists")
@@ -1651,9 +1731,50 @@ def command_validate_tasks(repo: Path, args: argparse.Namespace) -> dict[str, An
     return validate_tasks(repo, args.feature, args.stage, repair_key=args.repair_key)
 
 
+def command_scope_changes(repo: Path, args: argparse.Namespace) -> dict[str, Any]:
+    """Inspect the post-approval delta without running plugins or accepting drift."""
+    try:
+        archive_preflight(repo, args.feature, required_archive_state="ready",
+                          plugin_core="apply.finalize", allow_review_acceptance=False)
+    except ReviewScopeDrift as exc:
+        return exc.snapshot
+    return {"feature": args.feature, "changes": {}}
+
+
+def command_record_impact(repo: Path, args: argparse.Namespace) -> dict[str, Any]:
+    try:
+        assessment = json.loads(read_regular(Path(args.assessment_file), "impact assessment"))
+    except ValueError as exc:
+        raise WorkflowError("cannot read impact assessment JSON") from exc
+    with _repair_lock(repo, args.feature):
+        snapshot = command_scope_changes(repo, args)
+        if (not isinstance(assessment, dict) or not snapshot["changes"]
+                or assessment.get("snapshot_sha256") != snapshot["snapshot_sha256"]):
+            raise WorkflowError("impact assessment is stale; inspect scope-changes again")
+        decisions = assessment.get("unrelated")
+        if not isinstance(decisions, list):
+            raise WorkflowError("impact assessment requires an unrelated array")
+        paths = set()
+        for item in decisions:
+            if not isinstance(item, dict) or not all(
+                isinstance(item.get(key), str) and item[key].strip()
+                for key in ("path", "reason", "dependency_evidence")
+            ):
+                raise WorkflowError("each unrelated change requires path, reason and dependency_evidence")
+            path = item["path"]
+            if path not in snapshot["changes"] or path in paths:
+                raise WorkflowError("unknown or duplicate impact assessment path")
+            paths.add(path)
+        state = {**snapshot, "unrelated": decisions}
+        state["assessment_sha256"] = artifact_receipt(json.dumps(state, sort_keys=True))
+        _write_json_state(repo, args.feature, "review-impact.json", state, "Review impact")
+        return {"unrelated": sorted(paths), "requires_review": sorted(snapshot["changes"].keys() - paths)}
+
+
 def command_archive_preflight(repo: Path, args: argparse.Namespace) -> dict[str, Any]:
     try:
-        return archive_preflight(repo, args.feature, allow_review_acceptance=args.review_choice)
+        return archive_preflight(repo, args.feature, allow_review_acceptance=args.review_choice,
+                                 plugin_core=getattr(args, "plugin_core", "archive"))
     except ReviewScopeDrift as exc:
         if not args.review_choice or exc.finalizing:
             raise
@@ -1786,7 +1907,8 @@ def command_archive_code_scope(repo: Path, args: argparse.Namespace) -> dict[str
 
     reviewed_commits = diff_paths(fixed_point, review_head)
     committed_paths = sorted(reviewed_commits | diff_paths(review_head, current_head))
-    reviewed_paths = sorted(reviewed_commits | {str(item["path"]) for item in sealed["entries"]})
+    excluded_at_review = set(sealed.get("excluded_unrelated_paths", []))
+    reviewed_paths = sorted((reviewed_commits | {str(item["path"]) for item in sealed["entries"]}) - excluded_at_review)
     sealed_delta_paths = {str(item["path"]) for item in (accepted or sealed)["entries"]}
     current_uncommitted = {
         os.fsdecode(item)
@@ -1797,7 +1919,15 @@ def command_archive_code_scope(repo: Path, args: argparse.Namespace) -> dict[str
         for item in raw.split(b"\0")
         if item
     }
-    working_tree_paths = sorted(sealed_delta_paths & current_uncommitted)
+    authorized = (_authorized_knowledge_paths(repo, args.feature, evidence)
+                  if evidence.get("stage_trace.archive") == "completed" else set())
+    snapshot = _impact_snapshot(args.feature, evidence,
+                                [e for e in sealed["entries"] if e["path"] not in authorized],
+                                [e for e in current["entries"] if e["path"] not in authorized])
+    unrelated = _impact_assessment(repo, args.feature, snapshot, authorized) or set()
+    unrelated |= excluded_at_review
+    committed_paths = sorted(set(committed_paths) - (unrelated - set(reviewed_paths)))
+    working_tree_paths = sorted((sealed_delta_paths & current_uncommitted) - unrelated)
     changed_paths = sorted(set(committed_paths) | set(working_tree_paths))
     archive_scope_sha256 = artifact_receipt(
         json.dumps(
@@ -1815,6 +1945,7 @@ def command_archive_code_scope(repo: Path, args: argparse.Namespace) -> dict[str
         )
     )
     return {
+        "unrelated_changes": sorted(unrelated),
         "archive_scope_sha256": archive_scope_sha256,
         "changed_paths": changed_paths,
         "committed_paths": committed_paths,
@@ -1870,6 +2001,7 @@ def command_authorize_knowledge(repo: Path, args: argparse.Namespace) -> dict[st
 
 
 def command_bind_apply(repo: Path, args: argparse.Namespace) -> dict[str, Any]:
+    plugin_gate(repo, args.feature, "apply.implementation")
     return _bind_apply_receipt(repo, args.feature)
 
 
@@ -1955,6 +2087,7 @@ def parser() -> argparse.ArgumentParser:
 
     archive = commands.add_parser("archive-preflight")
     archive.add_argument("--feature", required=True)
+    archive.add_argument("--plugin-core", choices=("apply.finalize", "archive"), default="archive")
     archive.add_argument("--review-choice", action="store_true")
     archive.set_defaults(handler=command_archive_preflight)
 
@@ -1963,6 +2096,15 @@ def parser() -> argparse.ArgumentParser:
     accept_review.add_argument("--expected-scope-sha256", required=True)
     accept_review.add_argument("--user-confirmed", action="store_true", required=True)
     accept_review.set_defaults(handler=command_accept_review_drift)
+
+    changes = commands.add_parser("scope-changes")
+    changes.add_argument("--feature", required=True)
+    changes.set_defaults(handler=command_scope_changes)
+
+    impact = commands.add_parser("record-review-impact")
+    impact.add_argument("--feature", required=True)
+    impact.add_argument("--assessment-file", required=True)
+    impact.set_defaults(handler=command_record_impact)
 
     archive_scope = commands.add_parser("archive-code-scope")
     archive_scope.add_argument("--feature", required=True)
@@ -2025,4 +2167,5 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    sys.modules.setdefault("workflow", sys.modules[__name__])
     raise SystemExit(main())

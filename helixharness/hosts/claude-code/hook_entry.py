@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from cli_stdio import configure_utf8_stdio  # noqa: E402
-from host_runtime import HostRegistry  # noqa: E402
+from host_runtime import load_manifest  # noqa: E402
 from lifecycle_service import handle_event, startup_context  # noqa: E402
 
 
@@ -50,7 +50,7 @@ def main() -> int:
             if not isinstance(name, str) or not name.startswith("helix:"):
                 return 0
             from host_runtime_cli import _context
-            manifest = HostRegistry.discover(ROOT / "hosts").get("claude-code")
+            manifest = load_manifest(ROOT / "hosts/claude-code/host.json")
             output = startup_context(manifest, command_shell="bash")
             specific = output["hookSpecificOutput"]
             specific["hookEventName"] = event
@@ -70,7 +70,7 @@ def main() -> int:
             return 0
         if payload["hook_event_name"] in {"SessionStart", "CwdChanged"}:
             persist_environment(payload)
-        handle_event(HostRegistry.discover(ROOT / "hosts").get("claude-code"), payload, command_shell="bash")
+        handle_event(load_manifest(ROOT / "hosts/claude-code/host.json"), payload, command_shell="bash")
     except (OSError, ValueError):
         return 0
     return 0
