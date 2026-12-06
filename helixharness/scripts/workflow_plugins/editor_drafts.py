@@ -95,6 +95,10 @@ def save_configuration(repo, base, overlay, *, inherit_global=False, profile=Non
                 write_json(path, value)
         raise
 
+    if not is_global(repo):
+        from .execution_projects import register_execution_project
+        register_execution_project(repo)
+
 
 class EditorDrafts:
     def __init__(self, repo):

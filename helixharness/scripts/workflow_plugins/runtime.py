@@ -26,6 +26,7 @@ from .result_protocol import (
 )
 from .storage import (
     feature_state,
+    filesystem_path,
     prepare_feature,
     private_root,
     read_json,
@@ -47,7 +48,7 @@ def inspection():
 
 
 def feature_root(repo, feature):
-    return safe_path(private_root(repo, not READ_ONLY.get()), 'features/' + feature)
+    return safe_path(filesystem_path(private_root(repo, not READ_ONLY.get())), 'features/' + feature)
 
 
 @contextmanager
@@ -717,7 +718,7 @@ def submit_result(repo, feature, binding_id, attempt_id, request_id, file):
             execution = {'adapter': 'current-agent', 'request_id': request_id}
             if uses_receipt(plugin):
                 fixed = output_root / 'plugin-result.json'
-                require(Path(file).absolute() == fixed.absolute(), 'submit the HelixHarness-assigned result file')
+                require(filesystem_path(file) == filesystem_path(fixed), 'submit the HelixHarness-assigned result file')
                 forbidden = (private_root(repo).resolve(), (Path(repo) / '.git').resolve(),
                              (Path(repo) / '.helixharness/workflow').resolve())
                 result, status = collect_receipt(plugin, binding, request_id, fixed, forbidden_roots=forbidden,

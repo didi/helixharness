@@ -4,6 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from .contract import require, validate
+from .storage import filesystem_path
 
 KIND = 'agent-receipt'
 
@@ -65,8 +66,9 @@ def validate_artifact_paths(artifacts, forbidden_roots=(), allowed_roots=()):
         path = Path(artifact['path'])
         require(path.is_absolute() and '..' not in path.parts, 'artifact path must be an absolute actual path')
         path = path.resolve(strict=True)
-        require(any(path == root or root in path.parents for root in allowed_roots)
-                or not any(path == root or root in path.parents for root in forbidden_roots),
+        identity = filesystem_path(path)
+        require(any(identity.is_relative_to(filesystem_path(root)) for root in allowed_roots)
+                or not any(identity.is_relative_to(filesystem_path(root)) for root in forbidden_roots),
                 'controller files cannot be declared as Skill artifacts')
         require(path.is_file() if artifact['kind'] == 'file' else path.is_dir(),
                 'artifact missing or wrong file/directory type')

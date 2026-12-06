@@ -25,6 +25,19 @@ from .contract import (
 )
 
 
+def filesystem_path(path):
+    """Use the Win32 extended namespace for controller I/O, including UNC shares."""
+    path = Path(path).absolute()
+    if os.name != 'nt':
+        return path
+    name = str(path)
+    if name.startswith(('\\\\?\\', '\\\\.\\')):
+        return path
+    if name.startswith('\\\\'):
+        return Path('\\\\?\\UNC\\' + name[2:])
+    return Path('\\\\?\\' + name)
+
+
 def safe_path(root, relative_path):
     relative(relative_path.as_posix() if isinstance(relative_path, Path) else str(relative_path))
     root = Path(root).resolve()
@@ -38,15 +51,16 @@ def safe_path(root, relative_path):
 
 
 def read_json(path):
-    require(not Path(path).is_symlink(), 'symlink state rejected')
+    path = filesystem_path(path)
+    require(not path.is_symlink(), 'symlink state rejected')
     try:
-        return json.loads(Path(path).read_text(encoding='utf-8'))
+        return json.loads(path.read_text(encoding='utf-8'))
     except (OSError, ValueError) as exc:
         raise PluginError(f'missing or invalid local state: {Path(path).name}') from exc
 
 
 def write_json(path, value):
-    path = Path(path)
+    path = filesystem_path(path)
     require(not path.is_symlink(), 'symlink state rejected')
     path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     fd, temporary = tempfile.mkstemp(dir=path.parent, prefix='.tmp-')

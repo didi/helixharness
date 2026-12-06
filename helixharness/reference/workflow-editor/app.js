@@ -584,7 +584,6 @@ function officialChoices(){
 }
 async function applyOfficial(id){
  await cleanForRemote();
- if(model.scope!=='global')load(await api('scope',{scope:'global'}));
  const template=officialChoices().find(t=>t.id===id);
  if(!template)throw Error('模板不存在，请刷新列表。');
  if(template.platform_entry){const result=await ensureCatalogEntry('workflows',template.platform_entry);if(!result)return;editingWorkflow=false;await showView('flow');message(installationMessage(result)+' 已应用工作流；执行时缺配置会暂停提示，补齐后继续。');}else await activateOfficial(template,{});
@@ -658,7 +657,7 @@ function openTemplate(id){
  $('templateTitle').textContent=chosenTemplate.name;$('templateDetails').innerHTML=templateWorkflowMarkup(chosenTemplate);$('templateDialog').showModal();
 }
 async function openNewWorkflow(source){
- await cleanForRemote();$('newWorkflowForm').reset();$('newWorkflowScope').value='global';$('newWorkflowRepo').value=model.scope==='project'?model.repo_root:'';renderNewWorkflowScope();
+ await cleanForRemote();$('newWorkflowForm').reset();$('newWorkflowScope').value=model.scope;$('newWorkflowRepo').value=model.scope==='project'?model.repo_root:'';renderNewWorkflowScope();
  const library=model.workflow_library||{profiles:[]},templates=officialChoices();
  $('newWorkflowSource').innerHTML=(library.profiles.length?'<optgroup label="我的工作流">'+library.profiles.map(p=>`<option value="profile:${esc(p.id)}">${esc(p.name)}</option>`).join('')+'</optgroup>':'')+'<optgroup label="官方工作流">'+templates.map(t=>`<option value="template:${esc(t.id)}">${esc(t.name)}</option>`).join('')+'</optgroup>';
  $('newWorkflowSource').value=source||(library.active_id?'profile:'+library.active_id:templates.length?'template:'+templates[0].id:'');

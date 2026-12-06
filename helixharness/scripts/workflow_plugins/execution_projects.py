@@ -2,6 +2,7 @@
 from pathlib import Path
 import re
 import subprocess
+import sys
 from urllib.parse import urlsplit
 
 from .contract import PluginError, digest
@@ -15,13 +16,19 @@ def register_execution_project(repo):
     if is_global(root):
         return
     # One atomic file per checkout avoids lost updates between concurrent projects.
+    target = global_root() / 'execution-projects' / (digest(str(root)) + '.json')
+    entry = {'repo_root': str(root)}
     try:
-        write_json(global_root() / 'execution-projects' / (digest(str(root)) + '.json'),
-                   {'repo_root': str(root)})
-    except (OSError, PluginError):
+        if target.is_file() and not target.is_symlink():
+            try:
+                if read_json(target) == entry:
+                    return
+            except PluginError:
+                pass  # Replace an unreadable or malformed stale entry atomically.
+        write_json(target, entry)
+    except (OSError, PluginError) as exc:
         # History discovery must never become a workflow gate.
-        import sys
-        print('执行记录目录登记失败，当前工作流继续执行。', file=sys.stderr)
+        print(f'执行记录目录登记失败（{target}）：{exc}。当前工作流继续执行。', file=sys.stderr)
 
 
 def execution_roots(repo):

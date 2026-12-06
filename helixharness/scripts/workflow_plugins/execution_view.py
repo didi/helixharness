@@ -10,7 +10,7 @@ from pathlib import Path
 from .attempt_storage import attempt_directory, binding_labels, receipt_paths
 from .contract import PluginError, digest, relative, require
 from .scopes import is_global
-from .storage import private_root, read_json, safe_path, write_json
+from .storage import filesystem_path, private_root, read_json, safe_path, write_json
 
 STATUSES = {'completed', 'in_progress', 'failed', 'blocked', 'pending', 'unknown',
             'awaiting_agent', 'passed', 'missing', 'invalid', 'archived'}
@@ -117,6 +117,7 @@ def output_view(repo, path, receipt):
 
 def attempts(repo, base, binding, bundle_digest):
     result = []
+    repo = filesystem_path(repo)
     root = safe_path(repo, base)
     for number, path in enumerate(receipt_paths(root, binding), 1):
         item = {'id': path.parent.name, 'status': 'invalid', 'started_at': '', 'ended_at': '',

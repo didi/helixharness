@@ -8,6 +8,7 @@ import tempfile
 import threading
 import unittest
 from urllib.request import Request, urlopen
+from urllib.error import HTTPError
 from unittest.mock import patch
 
 from workflow_plugins.local_config import make_server
@@ -17,6 +18,14 @@ from workflow_plugin_fixtures import fixture_bundle
 
 
 class WorkflowPluginLifecycleTests(unittest.TestCase):
+    def test_retired_template_can_refresh_existing_profiles_but_cannot_create_one(self):
+        from workflow_plugins.contract import PluginError
+        from workflow_plugins.recommendations import official_base, template_candidate
+        binding = {'kind': 'official', 'template_id': 'acceptance-review', 'project_id': 'official-acceptance-review'}
+        self.assertEqual(official_base(binding)['project_id'], binding['project_id'])
+        with tempfile.TemporaryDirectory() as directory, self.assertRaisesRegex(PluginError, 'unknown official template'):
+            template_candidate(Path(directory), 'acceptance-review', replace_personal=True)
+
     def test_configured_directories_work_without_a_user_profile(self):
         from workflow_plugins.editor_service import runtime_root
         from workflow_plugins.scopes import global_root
@@ -43,6 +52,32 @@ class WorkflowPluginLifecycleTests(unittest.TestCase):
             with patch.dict(os.environ, {'HELIXHARNESS_WORKFLOW_HOME': str(root / 'global')}):
                 self.exercise_editor_and_lifecycle(repo)
 
+    @unittest.skipUnless(os.name == 'nt', 'Win32 extended paths')
+    def test_long_checkout_can_complete_first_skill_attempt(self):
+        from workflow_plugins.storage import filesystem_path
+        temp = Path(tempfile.gettempdir())
+        # The fixture's cleanup must also be able to enumerate paths over MAX_PATH.
+        with tempfile.TemporaryDirectory(dir=filesystem_path(temp)) as directory:
+            root = temp / Path(directory).name
+            repo = root / ('project-' + 'x' * 65) / ('素材 ' * 9 + 'workflow')
+            repo.mkdir(parents=True)
+            subprocess.run(['git', 'init', '--quiet', str(repo)], check=True)
+            with patch.dict(os.environ, {'HELIXHARNESS_WORKFLOW_HOME': str(root / 'global')}):
+                self.exercise_editor_and_lifecycle(repo)
+
+    def test_registered_checkout_stays_visible_with_read_only_index(self):
+        from workflow_plugins.execution_projects import execution_roots, register_execution_project
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            repo = root / 'repo'
+            repo.mkdir()
+            with patch.dict(os.environ, {'HELIXHARNESS_WORKFLOW_HOME': str(root / 'global')}):
+                register_execution_project(repo)
+                with patch('workflow_plugins.execution_projects.write_json') as write:
+                    register_execution_project(repo)
+                    write.assert_not_called()
+                self.assertIn(repo.resolve(), execution_roots(root / 'global')[0])
+
     def exercise_editor_and_lifecycle(self, repo):
         server = make_server(repo)
         thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -55,13 +90,18 @@ class WorkflowPluginLifecycleTests(unittest.TestCase):
                 'Origin': origin, 'Content-Type': 'application/json',
                 'X-HelixHarness-Token': server.session_token,
             })
-            with urlopen(req, timeout=10) as response:
-                return json.load(response)
+            try:
+                with urlopen(req, timeout=10) as response:
+                    return json.load(response)
+            except HTTPError as error:
+                self.fail(f'{path}: {error.code} {error.read().decode("utf-8", "replace")}')
 
         try:
             state = api('state')
-            draft = api('template', {'template_id': 'basic', 'replace_personal': True,
-                                     'state_revision': state['state_revision']})
+            self.assertEqual([template['id'] for template in state['official_templates']], ['basic'])
+            draft = api('profile-new', {'source': 'template', 'source_id': 'basic', 'name': 'Check project inputs',
+                                        'target': {'scope': 'project', 'repo_root': str(repo)},
+                                        'state_revision': state['state_revision']})
             bundle = fixture_bundle()
             plugin, binding = bundle['plugins'][0], bundle['bindings'][0]
             plugin['slots'] = ['custom.propose-before']
@@ -106,3 +146,7 @@ class WorkflowPluginLifecycleTests(unittest.TestCase):
         self.assertEqual(recorded['status'], 'passed', recorded)
         self.assertTrue(cli(*boundary)['ready'])
         self.assertTrue(cli('archive-check', '--feature', 'example')['ready'])
+        from workflow_plugins.execution_view import attempts
+        plan = feature_state(repo, 'example', freeze=False)
+        history = attempts(repo, '.helixharness/workflow-plugins/features/example', 'check', plan['bundle']['digest'])
+        self.assertEqual([(item['status'], item['output_state']) for item in history], [('passed', 'recorded')])

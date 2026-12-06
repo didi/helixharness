@@ -2,11 +2,22 @@
   "schema_version": "1.0",
   "plugin": "helix",
   "marketplace": "helixharness-marketplace",
-  "latest_version": "1.1.0",
+  "latest_version": "1.2.0",
   "minimum_supported_version": "1.0.0",
   "force_update_below": "1.0.0",
   "force_update_message": "请使用当前版本的 HelixHarness。",
   "releases": [
+    {
+      "version": "1.2.0",
+      "date": "2026-12-06",
+      "update_type": "recommended",
+      "title": "HelixHarness 工作流插件",
+      "changes": [
+        "支持从基础研发流程创建项目级个人工作流，并在研发阶段绑定和执行 Skill 节点。",
+        "修复项目作用域、Windows 长路径执行回执、项目执行索引及 Claude Code 启动 hook 超时问题。"
+      ],
+      "restart_required": true
+    },
     {
       "version": "1.1.0",
       "date": "2026-11-26",

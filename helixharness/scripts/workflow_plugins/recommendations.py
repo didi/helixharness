@@ -30,11 +30,12 @@ def official_templates():
 
 
 def official_base(binding):
-    from .storage import read_json
     require(binding.get('kind') == 'official', 'not an official template binding')
-    template = next((t for t in official_templates() if t['id'] == binding.get('template_id')), None)
-    require(template is not None, 'unknown official template')
-    require(binding.get('project_id') == 'official-' + template['id'], 'official template identity mismatch')
+    template_id = binding.get('template_id')
+    # Saved profiles based on the retired template still refresh their original core bundle.
+    require(template_id == 'acceptance-review' or any(t['id'] == template_id for t in official_templates()),
+            'unknown official template')
+    require(binding.get('project_id') == 'official-' + template_id, 'official template identity mismatch')
     catalog = bundled_catalog()
     bundle = {'schema_version': 1, 'project_id': binding['project_id'], 'revision': 1,
               'workflow': catalog['workflow'], 'plugins': [], 'bindings': []}
