@@ -39,7 +39,7 @@ def save(repo, feature, value):
 
 def note_mutation(repo, feature, plan, binding, receipt):
     """Persist even failed/optional writer mutations; their code still needs validation."""
-    from .runtime import code_material
+    from .runtime import code_material, protected_material
     steps = plan['bundle']['workflow']['steps']
     index = next(i for i, step in enumerate(steps) if step['id'] == binding['slot'])
     if any(s['id'] == 'archive' for s in steps[:index]):
@@ -57,17 +57,56 @@ def note_mutation(repo, feature, plan, binding, receipt):
     history = previous.get('history', [])
     if previous.get('attempt_id'):
         history.append({k: v for k, v in previous.items() if k != 'history'})
-    round_number = 1 + sum(item.get('binding_id') == binding['id'] for item in history)
+    round_number = 1 + sum(item.get('binding_id') == binding['id'] and item.get('resolution') != 'no_review_impact'
+                           for item in history)
     save(repo, feature, {'state': 'pending', 'round': round_number,
                         'attempt_id': receipt['attempt_id'], 'binding_id': binding['id'],
                         'code': current, 'previous_evidence': _evidence(repo, feature),
+                        'can_assess_impact': receipt.get('protected_before') == protected_material(repo, feature),
                         'tests': [], 'history': history, 'created_at': time.time()})
+
+
+def _review_impact(repo, feature, value):
+    """Reuse only the original approvals, and only while the core gate verifies them."""
+    from workflow import ReviewScopeDrift, WorkflowError, archive_preflight
+
+    if not value.get('can_assess_impact') or value['tests']:
+        return None
+    evidence = value['previous_evidence']
+    current = _evidence(repo, feature)
+    if not all(evidence.values()) or evidence['review'] != current['review']:
+        return None
+    try:
+        gate = archive_preflight(Path(repo), feature, plugin_core='apply.finalize', allow_review_acceptance=False)
+    except ReviewScopeDrift as exc:
+        if evidence == current and not exc.finalizing and exc.choice['recommended_action'] == 'assess_relevance':
+            return {'ready': False, 'action': 'assess_relevance', 'binding_id': value['binding_id'],
+                    'changed_since_review': exc.choice['changed_since_review']}
+    except WorkflowError:
+        pass  # Missing or invalid approval cannot satisfy revalidation.
+    else:
+        if evidence == current or gate['archive_state'] == 'finalizing':
+            return {'ready': True, 'revalidation': 'no_review_impact'}
+    return None
+
+
+def settle_unaffected(repo, feature):
+    """Close an assessed round before the next plugin can change its snapshot."""
+    value = load(repo, feature)
+    if value and value['state'] == 'pending':
+        impact = _review_impact(repo, feature, value)
+        if impact and impact['ready']:
+            value.update(state='completed', resolution='no_review_impact', completed_at=time.time())
+            save(repo, feature, value)
 
 
 def status(repo, feature, *, write_request=True):
     value = load(repo, feature)
     if value is None or value['state'] == 'completed':
         return {'ready': True, 'revalidation': 'not_required' if value is None else 'completed'}
+    impact = _review_impact(repo, feature, value)
+    if impact is not None:
+        return impact
     from .runtime import feature_root
     request = {
         'feature': feature, 'round': value['round'], 'maximum_rounds': MAX_ROUNDS,
@@ -121,6 +160,9 @@ def try_complete(repo, feature):
     value = load(repo, feature)
     if value is None or value['state'] == 'completed':
         return True
+    impact = _review_impact(repo, feature, value)
+    if impact is not None:
+        return impact['ready']
     if value['round'] > MAX_ROUNDS:
         return False
     current = code_material(repo, feature, include_material=False)['fingerprint']

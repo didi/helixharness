@@ -123,7 +123,12 @@ def main(argv=None):
             from workflow_plugins.revalidation import run_verification
             value = run_verification(repo, args.feature, json.loads(args.command_json))
         elif args.command == 'revalidation-status':
-            from workflow_plugins.revalidation import status
+            from workflow_plugins.revalidation import load, status, try_complete
+            from workflow_plugins.runtime import lock
+            pending = load(repo, args.feature)
+            if pending and pending['state'] == 'pending' and pending['tests']:
+                with lock(repo, args.feature):
+                    try_complete(repo, args.feature)
             value = status(repo, args.feature)
         elif args.command == 'collect-result':
             from workflow_plugins.runtime import collect_adapter_result
@@ -172,7 +177,7 @@ def main(argv=None):
                      'binding': binding,
                      'cached': (state / 'adopted.json').exists()}
         print(json.dumps(value, ensure_ascii=False, sort_keys=True))
-        if value.get('action') in {'execute_skill', 'revalidate_core', 'configure_plugin', 'plugin_configured'}:
+        if value.get('action') in {'execute_skill', 'assess_relevance', 'review', 'revalidate_core', 'configure_plugin', 'plugin_configured'}:
             return 0  # A handoff is pending work, not a stage pass or execution failure.
         if value.get('action') == 'result_recorded':
             return 0 if value['status'] in {'passed', 'failed', 'unknown', 'pending'} else 2

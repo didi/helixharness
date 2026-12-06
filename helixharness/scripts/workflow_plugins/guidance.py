@@ -29,7 +29,7 @@ def binding_preconditions(repo, feature: str, plan: dict, binding: dict, host: s
     from workflow import archive_preflight, completed_archive_preflight, validate_tasks
 
     from .adapters import agent_dependency_check
-    from .revalidation import load
+    from .revalidation import status as revalidation_status
     from .runtime import gates_flow, inspection, plugin_for, prerequisite_receipt, resolve_inputs, slot_boundary, stage_gate_receipt
 
     cache = cache if cache is not None else {}
@@ -59,9 +59,10 @@ def binding_preconditions(repo, feature: str, plan: dict, binding: dict, host: s
                 add('propose_incomplete', '需求或任务尚未就绪：' + error)
         if 'apply.final_tests' in preceding and 'archive' not in preceding:
             try:
-                validation = load(repo, feature)
-                if validation and validation['state'] != 'completed':
-                    add('revalidation', '代码变更后尚未完成核心补验，请重新测试和评审。')
+                validation = revalidation_status(repo, feature, write_request=False)
+                if not validation['ready']:
+                    add(validation['action'], '请先判断变更对本需求的影响。' if validation['action'] == 'assess_relevance'
+                        else '代码变更后尚未完成核心补验，请重新测试和评审。')
             except ERRORS:
                 add('revalidation_invalid', '补验记录不可验证，请先检查原始记录。')
         earlier = plan['bundle']['bindings'][:plan['bundle']['bindings'].index(binding)]
@@ -178,7 +179,7 @@ def next_steps(repo, feature: str, host: str = 'codex', *, archive=False) -> dic
     """Return a read-only snapshot. Advice is never authority to run a manual plugin."""
     from workflow import archive_preflight, feature_name, validate_tasks
 
-    from .revalidation import load
+    from .revalidation import status as revalidation_status
     from .runtime import checked_receipt, inspection, latest, plugin_for, stage_gate_receipt
 
     require(host in HOSTS, 'unsupported execution host')
@@ -221,8 +222,12 @@ def next_steps(repo, feature: str, host: str = 'codex', *, archive=False) -> dic
                                 'suggestion': suggestion,
                                 'command': workflow_command(repo, feature, host, 'run-plugin', '--binding', binding['id'])
                                 if mode == 'manual' and readiness['ready'] else None})
-        validation = load(repo, feature)
-        if validation and validation['state'] != 'completed':
+        validation = revalidation_status(repo, feature, write_request=False)
+        if validation.get('action') == 'assess_relevance':
+            primary = {'kind': 'assess_relevance', 'label': '先判断评审后变更是否影响本需求',
+                       'reason': '对照实际差异、验收条件及依赖检查影响范围。',
+                       'command': f'/helix:apply {feature}'}
+        elif not validation['ready']:
             primary = {'kind': 'revalidate', 'label': '先完成最终测试和独立评审补验',
                        'reason': '插件修改过代码，旧验证结论不能直接用于归档。',
                        'command': f'/helix:apply {feature}'}
@@ -243,7 +248,7 @@ def next_steps(repo, feature: str, host: str = 'codex', *, archive=False) -> dic
                    and (p['required'] or p['status'] in {'not_triggered', 'stale', 'awaiting_agent'})
                    and not any(b['code'] in {'propose_incomplete', 'apply_incomplete', 'archive_incomplete', 'archived'}
                                for b in p['blockers'])]
-        if pending and primary['kind'] not in {'revalidate', 'propose', 'blocked'}:
+        if pending and primary['kind'] not in {'assess_relevance', 'revalidate', 'propose', 'blocked'}:
             first = pending[0]
             step = next(s for s in plan['bundle']['workflow']['steps'] if s['id'] == first['slot'])
             resume = (workflow_command(repo, feature, host, 'after-core', '--core', step['after'])

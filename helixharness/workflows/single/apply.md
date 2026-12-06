@@ -83,6 +83,8 @@ Spec 为 `ready` 的首次入口先调用统一门禁确认初始 Tasks，再记
 
 缺少业务前置或校验器不可用时停止并输出 `BLOCKED:lite_artifact_invalid`。校验返回明确错误时，Agent 可先修正不改变需求含义的 frontmatter、状态、任务 ID 或依赖错误并立即重跑；不得借修正重新定义需求、重排业务任务或伪造完成状态。Apply 已开始后，私有状态缺失、无效或无法可靠区分既有脏改动时返回 `DECISION_NEEDED`；这包括只带业务工件的 clean clone 或新 checkout，不得把当前工作区猜成空基线或现场重建旧基线。需要产品/技术取舍、应返回 Propose 重建任务，或修正后仍失败时才阻断。不得创建临时 Work Brief、补建非当前合同工件、跳过校验或猜测通过。
 
+已通过双轴评审的需求若只因内容变化回到 Apply，先按 `reference/review-impact.md` 判断变化对需求的影响，再运行本阶段的 `archive-preflight --plugin-core apply.finalize`。门禁通过时直接继续 Apply 收尾及已启用的插件边界。仍有相关或影响未明的变化时才进入以下恢复流程。
+
 恢复入口若 Spec 已是 `implemented|completed` 但 Evidence 缺失或 preflight 无效，先用既有 Apply Spec 收据与执行前工作区基线复验 Tasks，再把 Spec 恢复为 `applying`，保留旧 Evidence 供诊断并在新 Review 完成后原子替换为 Archive trace pending 的新 Evidence；重新完成最新全量验证、Review Scope 和双轴 Review，不得沿用无效 APPROVE。
 
 Bug Fix 必须先完成 `begin-repair` 与 `repair-rebind`。`repair-rebind` 只更新 Apply Spec receipt，保留首次 `apply_baseline_head` 和 baseline manifest，并使旧 Review seal 失效；Apply 不得再次 bind 或把 fixed point 缩到 repair 开始时。最终 Review Scope 仍覆盖首次 Apply baseline 到修复后最终 HEAD。
@@ -135,7 +137,7 @@ Apply 只按该 Skill 的最终结果转移流程：
 2. `修复全部 Advisory 后重新验证和完整复审`
 3. `仅修复指定 Advisory`
 
-选择 1 时保持双轴 APPROVE，把用户选择及未修复 Advisory 原样记入 `verify-report.md`，不降级 verdict，不重复追问同一批稳定 ID。选择 2 或 3 是用户对对应可选改进的显式范围扩展授权；Implementer 只修复获授权项，运行受影响测试和仓库完整测试套件，以同一 fixed point 重新执行 `review-scope` 并启动完整并行双轴复审。如修复引入新的产品、接口、安全或不可逆决策，转为 `DECISION_NEEDED`，不把此选择扩张成未表达的需求授权。代码一旦变化，原 APPROVE 立即失效，必须以新 Review Bundle 的 verdict 为准；自愿修复不增加 `must_fix_rounds`，但在报告正文记录 `advisory_remediation_rounds`、获授权 ID、修复证据和复审结论。复审后只对新出现且尚未处理的 Advisory 展示选择；已明确保留且证据与机制未变的稳定 ID 不再询问。没有 Advisory 时不得制造额外交互。
+选择 1 时保持双轴 APPROVE，把用户选择及未修复 Advisory 原样记入 `verify-report.md`，不降级 verdict，不重复追问同一批稳定 ID。选择 2 或 3 是用户对对应可选改进的显式范围扩展授权；Implementer 只修复获授权项，运行受影响测试和仓库完整测试套件，以同一 fixed point 重新执行 `review-scope` 并启动完整并行双轴复审。如修复引入新的产品、接口、安全或不可逆决策，转为 `DECISION_NEEDED`，不把此选择扩张成未表达的需求授权。修复获授权的 Advisory 后，原 APPROVE 失效，必须以新 Review Bundle 的 verdict 为准；自愿修复不增加 `must_fix_rounds`，但在报告正文记录 `advisory_remediation_rounds`、获授权 ID、修复证据和复审结论。复审后只对新出现且尚未处理的 Advisory 展示选择；已明确保留且证据与机制未变的稳定 ID 不再询问。没有 Advisory 时不得制造额外交互。
 
 ## 文件工具调用纪律
 
@@ -190,7 +192,7 @@ Spec 已声明 `视觉还原验收: 是` 时，`## TDD Evidence` 与 `## AC → 
 {helix_python} "{plugin_root}/scripts/workflow.py" --repo-root "{repo_root}" archive-preflight --feature "{feature}" --plugin-core apply.finalize
 ```
 
-只有 preflight 确认 Spec/Tasks 已完成、Evidence 非空、收据摘要匹配、`must_fix_rounds` 为任意非负整数、当前内容与 Review Scope 一致（允许原样暂存、commit、push，不要求 HEAD 相等）、双轴 verdict 通过且阶段轨迹可归档，Apply 才成功。Apply 调用不带 `--review-choice`，不接受 Archive 的直接归档确认替代本轮验证和 Review。Evidence 正文的表达和表格布局由 Agent 根据实际结果负责，脚本不判断标题或语义。失败时保留可续跑状态，不伪造 evidence 有效或提示归档。
+只有 preflight 确认 Spec/Tasks 已完成、Evidence 非空、收据摘要匹配、`must_fix_rounds` 为任意非负整数、需求相关内容与 Review Scope 一致（包括已核实的无关变化，允许原样暂存、commit、push）、双轴 verdict 通过且阶段轨迹可归档，Apply 才成功。Apply 调用不带 `--review-choice`，不接受 Archive 的直接归档确认替代本轮验证和 Review。Evidence 正文的表达和表格布局由 Agent 根据实际结果负责，脚本不判断标题或语义。失败时保留可续跑状态，不伪造 evidence 有效或提示归档。
 
 preflight 成功后执行 `metrics.py ... trace-event --feature "{feature}" --stage apply --event-id archive_preflight --kind gate --status passed`。该结构化记录失败只输出 warning，不改变已经通过的业务门禁结论。
 

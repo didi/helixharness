@@ -73,14 +73,14 @@ Workspace RepoJob 沿用父 Coordinator 显式传入的 `metrics_trigger`（根�
 - `spec.md` 为 `status: implemented`；
 - `tasks.md` 为 `status: completed`，所有 task 都已完成；
 - `verify-report.md` 正文非空、Spec/Tasks 收据摘要匹配、`must_fix_rounds` 为任意非负整数、原 Review 的 Standards 与 Spec 均 APPROVE；存在 repair revision 时，最新 Evidence 已绑定修订后的 Spec/Tasks receipts；
-- 当前文件内容、路径、类型和权限与封存 Review Scope 一致，或已有用户对当前内容的直接归档确认。原样暂存、commit、push，以及测试环境验证后本地内容不变，正常放行；不要求当前 HEAD 等于 Review HEAD，不得仅因提交号或历史变化要求重新 Review。内容由脚本比对，不由 Agent 阅读 diff 后判断是否相同；
+- 当前文件内容、路径、类型和权限与封存 Review Scope 一致，或额外差异已按需求核实为无关，或已有用户对当前内容的直接归档确认。原样暂存、commit、push，以及测试环境验证后本地内容不变，正常放行；不要求当前 HEAD 等于 Review HEAD，不得仅因提交号或历史变化要求重新 Review。内容由脚本比对，不由 Agent 阅读 diff 后判断是否相同；
 - 正常入口为 Spec `implemented`、Archive trace `pending`，返回 `archive_state=ready`；中断恢复入口为 active Spec `completed`、Archive trace `completed`，返回 `archive_state=finalizing`；
 
 - completed 目录不存在同名 feature。
 
 ### 内容变化时的用户选择
 
-`--review-choice` 返回 `ready=false`、`decision_needed=review_scope_changed` 表示等待选择，退出码 0 不代表可以归档。先根据 `changed_since_review` 和已核实的上下文，用 1～3 条简短摘要说明主要变化，再询问选择：
+`recommended_action=assess_relevance` 时先按 `reference/review-impact.md` 核查并登记与本需求无关的差异，重新执行 preflight。门禁通过时直接继续归档。只有重查后仍有相关或影响未明的变化才展示以下选择。根据 `changed_since_review` 和已核实的上下文，用 1～3 条简短摘要说明主要变化，再询问选择：
 
 - 按目录或已确认的模块职责归纳，例如“订单处理相关代码发生变化”“补充了相关测试”“更新了工作流说明”。只有实际上下文或可核实的 diff 支持时才描述具体逻辑变化；否则只说明涉及哪些目录。
 - 文件多时合并同类变化，最多展示 3 项，可附总文件数或“另有其他目录变化”；默认不展开完整文件清单，不生成明细报告。用户追问时再展开对应范围。
@@ -119,6 +119,8 @@ Workspace RepoJob 沿用父 Coordinator 显式传入的 `metrics_trigger`（根�
 ```
 
 正常路径的需求范围等于已封存的 Apply Review Scope；`review_accepted_changes=true` 时使用用户刚确认的内容快照，`reviewed_paths` 仍仅表示原 Review 路径。不根据全局 `git status`、分支名称、提交时间或文件语义重新判断。后续只使用命令返回的 `committed_paths`、`working_tree_paths` 和 `excluded_preexisting_paths`；既有用户改动自动排除。接受内容变化不等于授权 commit 或 push，仍执行下方提交选择。命令失败或返回 `sealed != true` 时输出 `BLOCKED:lite_artifact_invalid`。
+
+`unrelated_changes` 列出已核实无关的后续变化。这些文件不进入整文件提交清单。若其中某个文件也在 `reviewed_paths` 且仍含待提交的需求改动，单独告知用户并等待拆分该文件后重查。
 
 随后执行只读 Git 状态检查：
 

@@ -508,6 +508,8 @@ def checked_receipt(repo, receipt):
 
 
 def prepare_request(repo, feature, plan, binding, host, output_root, receipt):
+    from .revalidation import settle_unaffected
+    settle_unaffected(repo, feature)
     inputs, lineage = resolve_inputs(repo, feature, plan, binding)
     receipt.update({'request_fingerprint': request_fingerprint(plan, binding, inputs, lineage),
                     'input_sha256': digest(inputs), 'lineage': lineage,
@@ -529,6 +531,9 @@ def protected_material(repo, feature):
     paths = ['docs/specs/active/' + feature + '/' + name for name in ('spec.md', 'tasks.md', 'verify-report.md')]
     paths += ['.helixharness/workflow/' + feature + '/' + name for name in
               ('apply-state.json', 'review-state.json', 'archive-review-acceptance.json')]
+    impact_path = '.helixharness/workflow/' + feature + '/review-impact.json'
+    if safe_path(repo, impact_path).exists():
+        paths.append(impact_path)
     completed = safe_path(repo, 'docs/specs/completed/' + feature)
     if completed.exists():
         paths += [p.relative_to(Path(repo).resolve()).as_posix() for p in sorted(completed.rglob('*')) if p.is_file() or p.is_symlink()]
@@ -882,11 +887,13 @@ def run_slot(repo, feature, slot, host, *, executor=None, retry=False, _manual_b
                     require(stage_gate_receipt(repo, feature, plan, earlier, core) is not None,
                             'required preceding slot incomplete: ' + earlier['id'])
             if not archived and any(s['id'] == 'apply.finalize' for s in steps[:slot_index]):
+                from workflow import ReviewScopeDrift, archive_preflight
                 try:
-                    from workflow import archive_preflight
-                except ImportError:
-                    from scripts.workflow import archive_preflight
-                archive_preflight(Path(repo), feature, plugin_core='apply.finalize', allow_review_acceptance=False)
+                    archive_preflight(Path(repo), feature, plugin_core='apply.finalize', allow_review_acceptance=False)
+                except ReviewScopeDrift as exc:
+                    if exc.finalizing:
+                        raise
+                    return {'enabled': True, **exc.choice, 'action': exc.choice['recommended_action']}
         target = _boundary_target
         if _manual_binding:
             target = _manual_binding if retry else None

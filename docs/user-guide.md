@@ -128,7 +128,7 @@ Once implementation, testing, and review are complete, archive the feature:
 /helix:archive search-empty-state
 ```
 
-Staging, committing, or pushing unchanged reviewed content does not invalidate the review. If content changes after review, Archive summarizes the changes and asks you to review again (recommended) or explicitly archive without another review. The latter records your acceptance and does not mark the changed content as reviewed. Apply still requires current verification and both review approvals. Workspace handles this decision separately for each affected repository.
+Staging, committing, or pushing unchanged reviewed content does not invalidate the review. If content changes after approval, the agent checks the actual diff against the requirement, callers, build inputs and tests. Existing approvals stand when all changes are demonstrably unrelated. For relevant or uncertain changes, Archive summarizes the remaining impact and asks you to review again (recommended) or explicitly archive without another review. The latter records your acceptance and does not mark the changed content as reviewed. Post-test plugin edits use the same impact check. A new delta invalidates the previous assessment. Apply still requires current verification and both review approvals. Workspace handles this decision separately for each affected repository.
 
 To run the stages continuously from the start, use:
 

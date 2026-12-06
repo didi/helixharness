@@ -31,5 +31,6 @@ Router 的 `plugin_execution` 针对当前阶段。`native` 走标准正文。`e
 - `action=execute_skill` 时读取 `request_file`、冻结的 `entry_file`、`inputs_file`、`output_schema_file` 和列出的材料。当前 Agent 依照入口、宿主授权与请求所列能力执行。关联文件从 `resource_root` 读取，临时文件写入 `working_directory`。
 - 按 `result_schema_file` 与 `result_template_file`，将真实检查结果和产物路径写入指定的 `result_file`。依赖缺失或结果未知时按实际状态填写。执行 `submit-result --feature "{feature}" --binding "{binding_id}" --attempt "{attempt_id}" --request-id "{request_id}" --file "{result_file}"` 后，重新调用产生本次交接的同一个边界。
 - `configure_plugin` 表示缺少参数，按回执列出的参数和指引补齐后重新检查。`resume_plugin_boundary` 返回需恢复的原位置。已失效的结果按返回的 `retry_args` 显式重试，保留原始尝试。
+- `assess_relevance` 时按 `reference/review-impact.md` 核查评审后变化并重跑原边界。全部无关且门禁通过时沿用原评审。`action=review` 表示仍有影响当前需求的变化，返回 Apply 完成验证和双轴评审后恢复边界。
 - `revalidate_core` 时读取补验请求，按其中要求用 `verification-run` 重跑真实测试、重新完成双轴评审并封存 Evidence。执行 `revalidation-status`，通过后返回原边界。
 - 手动节点由用户触发。用 `next-steps --feature "{feature}" --host "{current_platform}"` 查看可执行项，再按选择执行 `run-plugin`。每次向用户展示实际完成状态、阻塞项和所需输入。归档后节点为只读，恢复它们时保留已有归档和提交决定。

@@ -230,6 +230,56 @@ class BoundaryTests(unittest.TestCase):
         self.assertFalse((self.repo / '.helixharness/workflow-plugins/features/sibling').exists())
         self.exercise_workflow()
 
+    def test_post_apply_writer_assesses_impact_before_requesting_review(self):
+        state = self.api('state')
+        draft = self.api('template', {'template_id': 'basic', 'replace_personal': True,
+                                      'state_revision': state['state_revision']})
+        bundle = fixture_bundle()
+        plugin, binding = bundle['plugins'][0], bundle['bindings'][0]
+        slot = 'custom.writer'
+        plugin['slots'] = [slot]
+        plugin['permissions']['write_project'] = True
+        binding.update(slot=slot, scope='personal')
+        overlay = draft['overlay']
+        overlay.update(plugins=[plugin], bindings=[binding],
+                       stages=[{'id': slot, 'name': 'Post-Apply writer', 'after': 'apply.finalize'}])
+        self.api('save', {'draft_id': draft['draft_id'], 'state_revision': draft['state_revision'], 'overlay': overlay})
+        code, selected = route(self.repo, command='propose', arguments=self.feature + ' implement')
+        self.assertEqual(code, 0, selected)
+        self.core.write_spec(status='implemented', body='Return the number in sample.txt.')
+        self.core.write_tasks(status='completed', rows='| T-01 | Read sample | AC-01 | — | completed |')
+        self.core.write_evidence()
+        args = ('after-core', '--core', 'apply.finalize', '--host', 'codex')
+        handoff = self.cli(*args)
+        request = json.loads(Path(handoff['request_file']).read_text())
+        (self.repo / 'independent-example.txt').write_text('example')
+        result = json.loads(Path(request['result_template_file']).read_text())
+        result.update(execution_status='completed', check='pass', summary='Added the example.')
+        path = Path(request['result_file'])
+        path.write_text(json.dumps(result))
+        self.assertEqual(self.cli('submit-result', '--binding', handoff['binding_id'], '--attempt',
+                                  handoff['attempt_id'], '--request-id', handoff['request_id'],
+                                  '--file', str(path))['status'], 'passed')
+        self.assertEqual(self.cli(*args)['action'], 'assess_relevance')
+        self.core.assess_impact([])
+        self.assertEqual(self.cli(*args)['action'], 'revalidate_core')
+        self.core.assess_impact(['independent-example.txt'])
+        self.assertTrue(self.cli(*args)['ready'])
+        self.core_command('archive-preflight', '--feature', self.feature)
+        (self.repo / 'sample.txt').write_text('0')
+        self.assertEqual(self.cli('revalidation-status')['action'], 'assess_relevance')
+        self.core.assess_impact(['independent-example.txt'])
+        self.assertEqual(self.cli('revalidation-status')['action'], 'revalidate_core')
+
+        verify = ('verification-run', '--command-json', json.dumps(
+            [sys.executable, '-c', "from pathlib import Path; assert int(Path('sample.txt').read_text()) == 42"]))
+        self.assertNotEqual(self.cli(*verify, expected=2)['exit_code'], 0)
+        (self.repo / 'sample.txt').write_text('042')
+        self.assertEqual(self.cli(*verify)['exit_code'], 0)
+        self.assertEqual(self.cli('revalidation-status')['action'], 'revalidate_core')
+        self.core.write_evidence(body='Both fixture review axes approved the numeric representation change.')
+        self.assertTrue(self.cli('revalidation-status')['ready'])
+
     def test_bundled_check_failure_retry_and_manual_trigger(self):
         state = self.api('state')
         draft = self.api('template', {'template_id': 'basic', 'replace_personal': True,
