@@ -91,10 +91,10 @@ def _archive_ready(
 
 def _plugin_stage(repo: Path, feature: str, stage: str) -> dict[str, Any]:
     from workflow_plugins.runtime import stage_execution
-    from workflow_plugins.storage import frozen_workflow, prepare_feature, repository_path_cache
+    from workflow_plugins.storage import feature_state, frozen_workflow, prepare_feature, repository_path_cache
 
     with repository_path_cache():
-        plan = prepare_feature(repo, feature)
+        plan = prepare_feature(repo, feature) if stage == 'propose' else feature_state(repo, feature, freeze=False)
         mode = stage_execution(plan)[stage]
         if mode == 'native':
             return {'plugin_execution': mode}

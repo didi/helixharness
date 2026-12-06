@@ -22,6 +22,26 @@ from workflow_plugin_fixtures import fixture_bundle
 
 
 class WorkflowPluginLifecycleTests(unittest.TestCase):
+    def test_private_state_respects_existing_gitignore(self):
+        from workflow_plugins.storage import private_root
+
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            subprocess.run(['git', 'init', '--quiet', str(repo)], check=True)
+            exclude = repo / '.git/info/exclude'
+            original = exclude.read_bytes() if exclude.exists() else None
+            with patch.dict(os.environ, {'HELIXHARNESS_WORKFLOW_HOME': str(repo / 'personal-settings')}):
+                (repo / '.gitignore').write_text('.helixharness/\n')
+                self.assertTrue(private_root(repo, create=True).is_dir())
+                self.assertEqual(exclude.read_bytes() if exclude.exists() else None, original)
+                # With no ignore rule, the controller must still protect untracked state.
+                (repo / '.gitignore').write_text('')
+                private_root(repo, create=True)
+                self.assertIn('/.helixharness/workflow-plugins/', exclude.read_text().splitlines())
+                saved = exclude.read_bytes()
+                private_root(repo, create=True)
+                self.assertEqual(exclude.read_bytes(), saved)
+
     def test_retired_template_can_refresh_existing_profiles_but_cannot_create_one(self):
         from workflow_plugins.contract import PluginError
         from workflow_plugins.recommendations import official_base, template_candidate
@@ -230,7 +250,38 @@ class BoundaryTests(unittest.TestCase):
         self.assertFalse((self.repo / '.helixharness/workflow-plugins/features/sibling').exists())
         self.exercise_workflow()
 
-    def test_post_apply_writer_assesses_impact_before_requesting_review(self):
+    def test_native_routes_ignore_settings_changes_after_propose(self):
+        from workflow_plugins.execution_policy import native_path, policy_path, policy_view, set_policy
+
+        original = self.feature
+        set_policy(self.repo, 'native', None, policy_view(self.repo)['state_revision'])
+        code, proposed = route(self.repo, command='propose', arguments=original + ' sample change')
+        self.assertEqual((code, proposed.get('plugin_execution')), (0, 'native'))
+        self.assertTrue(native_path(self.repo, original).exists())
+        policy_path(self.repo).unlink()
+        default = 'checkout-default'
+        code, proposed = route(self.repo, command='propose', arguments=default + ' sample change')
+        self.assertEqual((code, proposed.get('plugin_execution')), (0, 'native'))
+        self.assertFalse(native_path(self.repo, default).exists())
+
+        # A later setting is deliberately unreadable. Both active features keep
+        # their native path, including one started with no configured profile.
+        policy_path(self.repo).write_text('invalid settings')
+        for feature in (original, default):
+            with self.subTest(feature=feature):
+                self.core.feature = feature
+                self.core.write_spec(status='ready')
+                self.core.write_tasks(status='ready', rows='| T-01 | First | AC-01 | — | pending |')
+                code, result = route(self.repo, command='apply', arguments=feature)
+                self.assertEqual((code, result.get('plugin_execution')), (0, 'native'), result)
+                self.core.write_spec(status='implemented')
+                self.core.write_tasks(status='completed', rows='| T-01 | First | AC-01 | — | completed |')
+                self.core.write_evidence()
+                code, result = route(self.repo, command='archive', arguments=feature)
+                self.assertEqual((code, result.get('plugin_execution')), (0, 'native'), result)
+                self.core_command('archive-preflight', '--feature', feature)
+
+    def prepare_post_apply_writer(self):
         state = self.api('state')
         draft = self.api('template', {'template_id': 'basic', 'replace_personal': True,
                                       'state_revision': state['state_revision']})
@@ -260,6 +311,10 @@ class BoundaryTests(unittest.TestCase):
         self.assertEqual(self.cli('submit-result', '--binding', handoff['binding_id'], '--attempt',
                                   handoff['attempt_id'], '--request-id', handoff['request_id'],
                                   '--file', str(path))['status'], 'passed')
+        return args
+
+    def test_post_apply_writer_assesses_impact_before_requesting_review(self):
+        args = self.prepare_post_apply_writer()
         self.assertEqual(self.cli(*args)['action'], 'assess_relevance')
         self.core.assess_impact([])
         self.assertEqual(self.cli(*args)['action'], 'revalidate_core')
@@ -279,6 +334,21 @@ class BoundaryTests(unittest.TestCase):
         self.assertEqual(self.cli('revalidation-status')['action'], 'revalidate_core')
         self.core.write_evidence(body='Both fixture review axes approved the numeric representation change.')
         self.assertTrue(self.cli('revalidation-status')['ready'])
+
+    def test_archived_unrelated_writer_keeps_original_review_status(self):
+        args = self.prepare_post_apply_writer()
+        self.core.assess_impact(['independent-example.txt'])
+        self.assertTrue(self.cli(*args)['ready'])
+        self.core_command('archive-preflight', '--feature', self.feature)
+        review = self.repo / '.helixharness/workflow' / self.feature / 'review-state.json'
+        original_review = review.read_bytes()
+        self.finalize_archive()
+        self.assertEqual(self.cli('revalidation-status'),
+                         {'ready': True, 'revalidation': 'no_review_impact'})
+        self.assertEqual(review.read_bytes(), original_review)
+        self.assertTrue(self.cli('after-core', '--core', 'archive', '--host', 'codex')['ready'])
+        (self.repo / 'sample.txt').write_text('0')
+        self.assertEqual(self.cli('revalidation-status')['action'], 'revalidate_core')
 
     def test_bundled_check_failure_retry_and_manual_trigger(self):
         state = self.api('state')
@@ -375,15 +445,7 @@ class BoundaryTests(unittest.TestCase):
         self.execute('after', 'apply.finalize', 'opencode')
         self.execute('before', 'archive', 'qoder')
         self.core_command('archive-preflight', '--feature', self.feature)
-        self.core_command('authorize-knowledge', '--feature', self.feature, '--paths-json', '[]')
-        for name, before, after in [('spec.md', 'status: implemented', 'status: completed'),
-                                    ('verify-report.md', 'archive: pending', 'archive: completed')]:
-            path = self.core.feature_dir / name
-            path.write_text(path.read_text().replace(before, after))
-        self.core_command('finalize-preflight', '--feature', self.feature)
-        completed = self.repo / 'docs/specs/completed' / self.feature
-        completed.parent.mkdir(parents=True, exist_ok=True)
-        self.core.feature_dir.rename(completed)
+        self.finalize_archive()
         self.execute('after', 'archive')
         view = feature_view(self.repo, self.feature)
         self.assertEqual(view['status'], 'archived')
@@ -393,6 +455,17 @@ class BoundaryTests(unittest.TestCase):
             self.assertEqual(node['status'], 'passed', node)
             self.assertEqual(len(node['attempts']), 1, node)
             self.assertEqual(node['check'], 'pass', node)
+
+    def finalize_archive(self):
+        self.core_command('authorize-knowledge', '--feature', self.feature, '--paths-json', '[]')
+        for name, before, after in [('spec.md', 'status: implemented', 'status: completed'),
+                                    ('verify-report.md', 'archive: pending', 'archive: completed')]:
+            path = self.core.feature_dir / name
+            path.write_text(path.read_text().replace(before, after))
+        self.core_command('finalize-preflight', '--feature', self.feature)
+        completed = self.repo / 'docs/specs/completed' / self.feature
+        completed.parent.mkdir(parents=True, exist_ok=True)
+        self.core.feature_dir.rename(completed)
 
 
     @unittest.skipUnless(os.environ.get('HELIXHARNESS_BROWSER_E2E') == '1', 'opt-in Chromium integration')

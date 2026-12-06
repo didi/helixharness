@@ -83,6 +83,13 @@ def private_root(repo, create=False):
     if create:
         path.mkdir(parents=True, exist_ok=True, mode=0o700)
         # Local source paths and feature inputs must never become repository data.
+        ignored = subprocess.run(
+            ['git', '-C', str(repo), 'check-ignore', '--quiet', '--no-index',
+             '--', '.helixharness/workflow-plugins/'],
+            capture_output=True,
+        )
+        if ignored.returncode == 0:
+            return path
         result = subprocess.run(['git', '-C', str(repo), 'rev-parse', '--git-path', 'info/exclude'], capture_output=True, text=True)
         if result.returncode == 0:
             excluded = Path(result.stdout.strip())
@@ -265,20 +272,19 @@ def feature_state(repo, feature, freeze=True):
     locked = safe_path(state, 'features/' + feature + '/plan.json')
     needs_lock = not locked.exists()
     from .execution_policy import is_native_feature, startup_policy
-    from .scopes import inherits
     native = is_native_feature(repo, feature)
     require(not (native and not needs_lock), 'conflicting native and workflow feature snapshots')
     if native:
         return None
-    policy = startup_policy(repo) if needs_lock else None
-    if needs_lock and (inherits(repo) or policy is not None) and any((Path(repo) / 'docs/specs' / stage / feature).exists()
-                                            for stage in ('active', 'completed')):
-        # A global default must not opt an existing, previously unbound feature in.
+    if needs_lock and any((Path(repo) / 'docs/specs' / stage / feature).exists()
+                          for stage in ('active', 'completed')):
+        # Resume existing native features before consulting settings for new features.
         require(not locked.parent.exists(), 'feature plugin lock is missing; restore its frozen plan')
         return None
     if not needs_lock:
         cache = read_json(locked)
     else:
+        policy = startup_policy(repo)
         if policy is not None:
             if not freeze:
                 if policy['mode'] == 'native':

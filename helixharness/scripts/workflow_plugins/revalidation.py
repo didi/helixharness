@@ -68,7 +68,10 @@ def note_mutation(repo, feature, plan, binding, receipt):
 
 def _review_impact(repo, feature, value):
     """Reuse only the original approvals, and only while the core gate verifies them."""
-    from workflow import ReviewScopeDrift, WorkflowError, archive_preflight
+    from workflow import (
+        ReviewScopeDrift, WorkflowError, archive_preflight, completed_archive_preflight,
+        nested_frontmatter, read_regular,
+    )
 
     if not value.get('can_assess_impact') or value['tests']:
         return None
@@ -77,6 +80,16 @@ def _review_impact(repo, feature, value):
     if not all(evidence.values()) or evidence['review'] != current['review']:
         return None
     try:
+        completed = safe_path(repo, 'docs/specs/completed/' + feature)
+        if completed.exists():
+            # Archive moved the original report. Check its completed contract without
+            # reusing a user's Archive-only acceptance as core approval.
+            completed_archive_preflight(Path(repo), feature)
+            report = nested_frontmatter(read_regular(completed / 'verify-report.md', 'verify-report.md'),
+                                        'verify-report.md')
+            if report.get('archive_review_decision') != 'user_accepted_changes':
+                return {'ready': True, 'revalidation': 'no_review_impact'}
+            return None
         gate = archive_preflight(Path(repo), feature, plugin_core='apply.finalize', allow_review_acceptance=False)
     except ReviewScopeDrift as exc:
         if evidence == current and not exc.finalizing and exc.choice['recommended_action'] == 'assess_relevance':
