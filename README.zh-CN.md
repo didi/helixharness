@@ -129,7 +129,7 @@ Cursor 全部使用 `/helix-<command>`，Codex、Claude Code、OpenCode 与 Qode
 
 在 Propose、Apply 或 Archive 前后添加 Skill，保存并启用。每个新建的单仓需求会冻结自己的流程和 Skill 资源。[工作流插件协议](helixharness/reference/workflow-plugins.md)
 
-编辑器和控制器改编自 OpenHarness。发行包提供一个基础工作流模板和可选的验收检查插件，支持离线配置和接入自己的本机 Skill。 [配置、验证与后台服务设置](docs/user-guide.zh-CN.md#本地工作流插件)
+发行包提供一个基础工作流模板和可选的验收检查插件，支持离线配置和接入自己的本机 Skill。 [配置、验证与后台服务设置](docs/user-guide.zh-CN.md#本地工作流插件)
 
 ## 与 Superpowers、OpenSpec 的侧重点
 

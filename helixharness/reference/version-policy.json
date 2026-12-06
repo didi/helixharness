@@ -13,8 +13,7 @@
       "update_type": "recommended",
       "title": "HelixHarness 工作流插件",
       "changes": [
-        "通过本机编辑器配置个人或项目级工作流，在 Propose、Apply、Archive 前后执行随包插件或本地 Skill，并查看执行记录。",
-        "修复项目作用域、Windows 长路径执行回执、项目执行索引及 Claude Code 启动 hook 超时问题。"
+        "新增工作流插件化能力。"
       ],
       "restart_required": true
     },

@@ -13,8 +13,6 @@
 3. 编辑工作流，在需求确认、实现与验证、归档任一阶段之前或之后添加独立节点，选择插件，配置输入、必需或可选、自动或手动触发以及产物要求。归档后的插件只能读取。
 4. 保存并使用，启动一个新需求，在「执行记录」检查各节点的回执与产物。已保存的方案可以复制、停用或重新启用。
 
-工作流插件控制器与编辑器改编自 OpenHarness，见[第三方声明](../THIRD_PARTY_NOTICES.md#openharness-workflow-plugins)。
-
 ## 验证与关闭配置页
 
 「快速验证」检查已保存方案的流程结构、依赖、Skill 文件和输入路径。检查通过后，选择试跑 Agent 并复制指令。Codex、Claude Code、OpenCode 使用 `/helix:propose`，Cursor 使用 `/helix-propose`，Qoder 调用 `helix:propose` Skill。在所选 Agent 的对话中粘贴指令，在独立测试副本中执行，再到「执行记录」查看实际结果。

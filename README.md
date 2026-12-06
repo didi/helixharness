@@ -131,7 +131,7 @@ From the HelixHarness repository root, run `python3 helixharness/scripts/install
 
 Add a Skill before or after Propose, Apply, or Archive, then save and enable the workflow. Each new single-repository feature pins its workflow and Skill resources. [Workflow plugin protocol](helixharness/reference/workflow-plugins.md)
 
-The editor and controller are adapted from OpenHarness. The distribution includes one basic workflow template and an optional acceptance checker. You can register local Skills and use the editor offline. [Configure, verify and manage the editor](docs/user-guide.md#local-workflow-plugins)
+The distribution includes one basic workflow template and an optional acceptance checker. You can register local Skills and use the editor offline. [Configure, verify and manage the editor](docs/user-guide.md#local-workflow-plugins)
 
 ## How it relates to Superpowers and OpenSpec
 
