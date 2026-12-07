@@ -85,7 +85,7 @@ Cursor users install `helix` from their Cursor marketplace through **Customize �
 
 OpenCode installation was verified with 2.3.2: clone this repository and configure the absolute `helixharness/` subdirectory in `opencode.json(c)`. Follow the [local-directory installation steps](docs/installation.md#opencode-local-directory-installation-verified-with-232); this repository is not installed with native `plugin add`.
 
-**Antigravity CLI / App (Preview)** supports local installation with `agy plugin install ./helixharness` from a clean checkout. Start a new project session and run `/helix-init`. [Antigravity CLI / App (Preview)](helixharness/hosts/antigravity/installer.md)
+**Antigravity CLI / App (Preview)** — Clone the preview branch, or `main` after the merge. From the repository root, run `agy plugin install ./helixharness` once for both clients. Start a new session in your application project and run `/helix-init`. [GitHub installation commands](helixharness/hosts/antigravity/installer.md)
 
 **Qoder:** Qoder's App install tool only consumes a plugin ZIP, so build one locally and install it. Clone the repository, run `python3 scripts/package_qoder_plugin.py` inside `helixharness/` to produce `dist/helix-<version>.zip`, then pick that ZIP in Qoder's **Extensions → Install local plugin** panel (or ask the assistant to call `qoder-settings.install_extension`). Open a new session afterwards — plugin manifests, skills, agents and hooks load at session start. Qoder has no marketplace CLI, so `/helix:update` is `unsupported`; upgrades reinstall a new ZIP. See the [Qoder installer](helixharness/hosts/qoder/installer.md) for packaging details, capability boundaries and acceptance checks.
 

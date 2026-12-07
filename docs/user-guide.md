@@ -279,7 +279,7 @@ Choose a position before or after Propose, Apply or Archive, add a node or stand
 
 #### 5. Check the configuration and start a trial
 
-**Quick check** (快速验证) validates the saved workflow structure, dependencies and local files. When it reports that configuration passed and no Skill ran, select a trial agent, choose **Copy trial instructions** (复制试跑指令), and paste the result into the client session for your test project. Codex, Claude Code and OpenCode use `/helix:propose`, Cursor uses `/helix-propose`, and Qoder invokes the `helix:propose` Skill.
+**Quick check** (快速验证) validates the saved workflow structure, dependencies and local files. When it reports that configuration passed and no Skill ran, select a trial agent, choose **Copy trial instructions** (复制试跑指令), and paste the result into the client session for your test project. Codex, Claude Code and OpenCode use `/helix:propose`, Cursor and Antigravity CLI / App use `/helix-propose`, and Qoder invokes the `helix:propose` Skill.
 
 ![The configuration passes its quick check and the Claude Code trial instructions are ready to copy](assets/workflow-editor/05-validate-and-trial.png)
 

@@ -280,7 +280,7 @@ flowchart LR
 
 #### 5. 快速验证并发起试跑
 
-「快速验证」检查已保存方案的流程结构、依赖和本机文件。看到「配置检查通过 · 未执行 Skill」后，选择试跑 Agent，点「复制试跑指令」，在测试项目对应的客户端会话中粘贴执行。Codex、Claude Code、OpenCode 使用 `/helix:propose`，Cursor 使用 `/helix-propose`，Qoder 调用 `helix:propose` Skill。
+「快速验证」检查已保存方案的流程结构、依赖和本机文件。看到「配置检查通过 · 未执行 Skill」后，选择试跑 Agent，点「复制试跑指令」，在测试项目对应的客户端会话中粘贴执行。Codex、Claude Code、OpenCode 使用 `/helix:propose`，Cursor 和 Antigravity CLI / App 使用 `/helix-propose`，Qoder 调用 `helix:propose` Skill。
 
 ![快速验证显示配置检查通过，已选中 Claude Code 并可复制试跑指令](assets/workflow-editor/05-validate-and-trial.png)
 

@@ -15,7 +15,7 @@
 
 ## 验证与关闭配置页
 
-「快速验证」检查已保存方案的流程结构、依赖、Skill 文件和输入路径。检查通过后，选择试跑 Agent 并复制指令。Codex、Claude Code、OpenCode 使用 `/helix:propose`，Cursor 使用 `/helix-propose`，Qoder 调用 `helix:propose` Skill。在所选 Agent 的对话中粘贴指令，在独立测试副本中执行，再到「执行记录」查看实际结果。
+「快速验证」检查已保存方案的流程结构、依赖、Skill 文件和输入路径。检查通过后，选择试跑 Agent 并复制指令。Codex、Claude Code、OpenCode 使用 `/helix:propose`，Cursor 和 Antigravity CLI / App 使用 `/helix-propose`，Qoder 调用 `helix:propose` Skill。在所选 Agent 的对话中粘贴指令，在独立测试副本中执行，再到「执行记录」查看实际结果。
 
 在「偏好设置 → 后台服务」选择「保持运行」（默认），或选择空闲 5、30、60 分钟后关闭，并点「保存设置」。服务根据各打开页面中的实际操作计算空闲时间，最后 60 秒显示倒计时，点「继续使用」可重新计时。有未保存修改或页面正在处理任务时会暂缓关闭。也可点「关闭后台服务」并确认；已保存的方案与执行记录保留，运行 `helix workflow` 即可再打开。
 

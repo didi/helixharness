@@ -2,6 +2,7 @@
 from datetime import datetime
 from pathlib import Path
 
+from .adapters import HOSTS, command_entry
 from .contract import PluginError
 
 
@@ -16,13 +17,9 @@ def trial_prompts(repo, profile_id, name):
               '选择一个最小且有明确断言的本地测试任务；需要外部凭据、付费调用或业务环境时先说明并等待确认。'
               f'将选定的任务和验收断言写入测试副本根目录的 {requirement}。\n')
     result = {}
-    for host, label, entry in (
-        ('codex', 'Codex', '/helix:propose'),
-        ('claude-code', 'Claude Code', '/helix:propose'),
-        ('opencode', 'OpenCode', '/helix:propose'),
-        ('qoder', 'Qoder', '调用 HelixHarness 的 helix:propose Skill，传入参数：'),
-        ('cursor', 'Cursor', '/helix-propose'),
-    ):
+    for host, label in HOSTS.items():
+        entry = ('调用 HelixHarness 的 helix:propose Skill，传入参数：' if host == 'qoder'
+                 else command_entry(host, 'propose'))
         prompt = (common + f'在测试副本根目录使用 {label} 执行：\n{entry} {args}\n'
                   '按插件要求真实执行，保留失败、重试与产物，不伪造通过记录。完成后将测试项目登记到工作流页面，'
                   '报告每个节点的执行结果、阻塞原因与证据路径。')
