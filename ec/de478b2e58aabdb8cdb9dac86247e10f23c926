@@ -1,0 +1,43 @@
+README.md
+  s_2de5493596fa2a::t_ce42b1f37b849b 88
+README.zh-CN.md
+  s_2de5493596fa2a::t_d169e6a8b4fe85 88
+docs/installation.md
+  s_2de5493596fa2a::t_e3897ad357f78e 33
+docs/user-guide.md
+  s_2de5493596fa2a::t_b574333ebff6f8 282
+docs/user-guide.zh-CN.md
+  s_2de5493596fa2a::t_cb95467dc457b1 283
+helixharness/hosts/antigravity/installer.md
+  s_2de5493596fa2a::t_b359dbc4dd4d15 3-21,29-30
+helixharness/hosts/antigravity/runtime.md
+  s_2de5493596fa2a::t_a9ee9fdff7f1e1 10-11
+helixharness/reference/workflow-editor/executions.js
+  s_2de5493596fa2a::t_79a04a1e86f694 18
+helixharness/reference/workflow-plugins.md
+  s_2de5493596fa2a::t_87bb84bc9727a3 18
+helixharness/scripts/tests/test_workflow_plugin_lifecycle.py
+  s_2de5493596fa2a::t_00f418e5b6c043 408,414-415,433,437-439,442-443,449-450,453,551,558
+helixharness/scripts/workflow_plugins/adapters.py
+  s_2de5493596fa2a::t_4562bc62f0e858 12-20
+helixharness/scripts/workflow_plugins/editor_validation.py
+  s_2de5493596fa2a::t_2a007f6d5090a8 5,20-22
+helixharness/scripts/workflow_plugins/guidance.py
+  s_2de5493596fa2a::t_b923ae4458f9c5 9,229,233,238,245
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2612060142.70",
+  "base_commit_sha": "ecde478b2e58aabdb8cdb9dac86247e10f23c926",
+  "prompts": {},
+  "sessions": {
+    "s_2de5493596fa2a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a248c3-3457-74f3-be43-b740f60ebd3d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "shengbowen <shengbowen@didiglobal.com>"
+    }
+  }
+}
