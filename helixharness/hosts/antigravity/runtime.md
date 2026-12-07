@@ -1,4 +1,4 @@
-# Antigravity CLI / App 运行时
+# Antigravity 运行时
 
 插件入口位于 `hosts/antigravity/skills/helix-{command}/SKILL.md`。从宿主给出的实际 Skill **目录**向上四级得到安装根。保持用户项目为工作目录，资源路径以安装根为准。若客户端未给出 Skill 路径，从 `agy plugin list --json` 读取唯一启用的 `helix` 安装项，再核对入口的实际文件；来源冲突时停止。
 

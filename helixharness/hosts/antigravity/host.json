@@ -4,7 +4,7 @@
   "aliases": [],
   "support": {
     "level": "preview",
-    "display_name": "Antigravity CLI / App",
+    "display_name": "Antigravity",
     "evidence": null,
     "limitations": [
       "本地插件的九个命令通过 /helix-<command> 使用。宿主项目 hooks、统计与自动升级未接入。"

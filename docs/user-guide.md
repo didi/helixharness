@@ -4,7 +4,7 @@
 
 Source version: **HelixHarness 1.2.0 · helixharness-platform 1.0.0**.
 
-**A development workflow for Codex, Claude Code, Cursor, [OpenCode (macOS Stable)](opencode-testing.md), [Qoder](../helixharness/hosts/qoder/installer.md) and [Antigravity CLI / App (Preview)](../helixharness/hosts/antigravity/installer.md), with a companion platform for usage dashboards, version evaluation and evolution.**
+**A development workflow for Codex, Claude Code, Cursor, [OpenCode (macOS Stable)](opencode-testing.md), [Qoder](../helixharness/hosts/qoder/installer.md) and [Antigravity (Preview)](../helixharness/hosts/antigravity/installer.md), with a companion platform for usage dashboards, version evaluation and evolution.**
 
 Take a requirement through to a verified code change: define the scope, break it into tasks, implement, test, review, and archive the result. HelixHarness gives your coding agent a reusable workflow. Requirements and progress stay in the repository so you can inspect them and resume unfinished work.
 
@@ -14,7 +14,7 @@ Propose → Apply → Archive
            └─ Tests + code review + verification evidence
 ```
 
-**9 public commands · 3 core stages · Codex / Claude Code / Cursor / [OpenCode (macOS Stable)](opencode-testing.md) / [Qoder](../helixharness/hosts/qoder/installer.md) / [Antigravity CLI / App (Preview)](../helixharness/hosts/antigravity/installer.md) · Single repo / multi-repo Workspace · Apache-2.0**
+**9 public commands · 3 core stages · Codex / Claude Code / Cursor / [OpenCode (macOS Stable)](opencode-testing.md) / [Qoder](../helixharness/hosts/qoder/installer.md) / [Antigravity (Preview)](../helixharness/hosts/antigravity/installer.md) · Single repo / multi-repo Workspace · Apache-2.0**
 
 Install **HelixHarness** for everyday development. Add **helixharness-platform** to observe usage and evaluate or improve **the HelixHarness framework itself**. Scenario results provide evidence about framework behavior; this is not a general business-code grading service.
 
@@ -49,7 +49,7 @@ Install **HelixHarness** for everyday development. Add **helixharness-platform**
 
 | Use case | Requirements |
 | --- | --- |
-| HelixHarness plugin | Python 3.10+, Git, and a plugin-capable Codex, Claude Code, Cursor, OpenCode installation (macOS, 2.3.2; see the [support matrix](opencode-testing.md)), Qoder Desktop / CLI or Antigravity CLI / App that is signed in or has its model configuration set up and works normally |
+| HelixHarness plugin | Python 3.10+, Git, and a plugin-capable Codex, Claude Code, Cursor, OpenCode installation (macOS, 2.3.2; see the [support matrix](opencode-testing.md)), Qoder Desktop / CLI or Antigravity that is signed in or has its model configuration set up and works normally |
 | Platform demo or usage dashboard | Python 3.10+, Git, and the platform's `server` dependencies |
 | Real version evaluation | Platform dependencies, a working Codex execution environment, model credentials, accessible Git repositories, and the build/test tools required by each Case |
 | Frontend previews and visual verification | Your project's Node.js, package manager, and browser tools; configure design services as needed |
@@ -92,9 +92,9 @@ After installation, open a new agent session in the application repository you w
 
 Install `helix` through **Customize → helix → Install** after the release repository is available in your Cursor marketplace. Use the [marketplace setup and optional installation paths](installation.md#cursor-preview) for administrator setup, fixed-source configuration or managed Local installation. Reload the window and open a new Agent. Cursor's nine `/helix-{command}` Skills use the same arguments and business gates as the `/helix:*` examples below. Statistics require consent and current-session identity and may be partial. Native marketplace updates are managed by Cursor; `/helix-update` supports registered managed-local installations. See [support and verification boundaries](cursor-testing.md).
 
-**Antigravity CLI / App (Preview)**
+**Antigravity (Preview)**
 
-From a clean checkout, run `agy plugin install ./helixharness`. Open the target repository in either client and select `/helix-init` in a new conversation. [Antigravity CLI / App (Preview)](../helixharness/hosts/antigravity/installer.md)
+From a clean checkout, run `agy plugin install ./helixharness`. Open the target repository in Antigravity and select `/helix-init` in a new conversation. [Antigravity (Preview)](../helixharness/hosts/antigravity/installer.md)
 
 **Qoder**
 
@@ -279,7 +279,7 @@ Choose a position before or after Propose, Apply or Archive, add a node or stand
 
 #### 5. Check the configuration and start a trial
 
-**Quick check** (快速验证) validates the saved workflow structure, dependencies and local files. When it reports that configuration passed and no Skill ran, select a trial agent, choose **Copy trial instructions** (复制试跑指令), and paste the result into the client session for your test project. Codex, Claude Code and OpenCode use `/helix:propose`, Cursor and Antigravity CLI / App use `/helix-propose`, and Qoder invokes the `helix:propose` Skill.
+**Quick check** (快速验证) validates the saved workflow structure, dependencies and local files. When it reports that configuration passed and no Skill ran, select a trial agent, choose **Copy trial instructions** (复制试跑指令), and paste the result into the client session for your test project. Codex, Claude Code and OpenCode use `/helix:propose`, Cursor and Antigravity use `/helix-propose`, and Qoder invokes the `helix:propose` Skill.
 
 ![The configuration passes its quick check and the Claude Code trial instructions are ready to copy](assets/workflow-editor/05-validate-and-trial.png)
 

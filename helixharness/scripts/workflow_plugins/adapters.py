@@ -11,7 +11,7 @@ from .contract import relative, require
 MAX_OUTPUT_BYTES = 1024 * 1024
 HOSTS = {
     'codex': 'Codex', 'claude-code': 'Claude Code', 'opencode': 'OpenCode',
-    'qoder': 'Qoder', 'cursor': 'Cursor', 'antigravity': 'Antigravity CLI / App',
+    'qoder': 'Qoder', 'cursor': 'Cursor', 'antigravity': 'Antigravity',
 }
 
 

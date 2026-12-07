@@ -4,7 +4,7 @@
 
 ## Requirements
 
-Python 3.10+, Git and a plugin-capable Codex, Claude Code, Cursor, OpenCode installation (macOS, 2.3.2; see the [support matrix](opencode-testing.md)), Qoder Desktop / CLI or Antigravity CLI / App are required. Make sure the host is signed in or has its model configuration set up and is working normally. The platform is optional. Cursor desktop support follows the release scope and limitations below; Qoder installs through a locally built plugin ZIP because the App has no marketplace CLI.
+Python 3.10+, Git and a plugin-capable Codex, Claude Code, Cursor, OpenCode installation (macOS, 2.3.2; see the [support matrix](opencode-testing.md)), Qoder Desktop / CLI or Antigravity are required. Make sure the host is signed in or has its model configuration set up and is working normally. The platform is optional. Cursor desktop support follows the release scope and limitations below; Qoder installs through a locally built plugin ZIP because the App has no marketplace CLI.
 
 The shared runtime supports macOS, native Windows and Linux; see [platform support and verification](platform-support.md). Windows Codex uses the PowerShell entrypoint, while Claude Code hooks require Git for Windows Bash. Cursor native acceptance currently covers macOS; Windows Cursor is outside this release's verified scope. Qoder's Host Kit contract tests run in the CI matrix, but the Qoder App has no Windows acceptance yet and only the POSIX hook launcher exists.
 
@@ -28,9 +28,9 @@ claude plugin marketplace add https://github.com/didi/helixharness.git
 claude plugin install helix@helixharness-marketplace
 ```
 
-## Antigravity CLI / App (Preview)
+## Antigravity (Preview)
 
-Clone `feature/antigravity-1.2.0` to test the preview, or clone `main` once it contains Antigravity support. From the repository root, run `agy plugin validate ./helixharness`, install with `agy plugin install ./helixharness` and check `agy plugin list --json`. The CLI and desktop App share the installation. Start a new session in your project and invoke `/helix-init`. [GitHub clone commands and Antigravity installation steps](../helixharness/hosts/antigravity/installer.md)
+Clone `feature/antigravity-1.2.0` to test the preview, or clone `main` once it contains Antigravity support. From the repository root, run `agy plugin validate ./helixharness`, install with `agy plugin install ./helixharness` and check `agy plugin list --json`. Start a new session in your project and invoke `/helix-init`. [GitHub clone commands and Antigravity installation steps](../helixharness/hosts/antigravity/installer.md)
 
 ## OpenCode local-directory installation (verified with 2.3.2)
 
