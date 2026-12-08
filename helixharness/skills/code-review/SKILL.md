@@ -21,7 +21,7 @@ description: 为 HelixHarness Apply 评审固定比较点之后的代码变化�
 `apply_baseline_head`、`empty_tree`、`changed_paths`、`excluded_preexisting_paths` 和 `review_scope_sha256`。
 执行前工作区基线缺失、范围重叠或脚本拒绝当前状态时，直接返回脚本的 `DECISION_NEEDED` 或 blocker，
 不自行重建范围。只从 `changed_paths` 构造 staged、unstaged 和本任务新增 untracked 文件的 working-tree delta；
-`excluded_preexisting_paths` 只记录排除事实，不附带内容。
+`excluded_preexisting_paths` 只记录排除事实，不附带内容。复审时如有 `excluded_unrelated_paths`，这部分差异已逐项核实与需求无关；构造两轴的已提交和未提交 diff 时均排除这些路径，在报告中列明。保留原需求实现和可能受影响的调用方、依赖及测试。
 
 - `apply_baseline_head=empty_tree` 时，使用回执中的空树作为 `<fixed-point>`。若 `review_head=empty_tree`，
   当前没有已提交差异或 commit list，不调用依赖 commit 的 `git log` / `git merge-base`。

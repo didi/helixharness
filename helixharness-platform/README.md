@@ -96,7 +96,10 @@ python -m bench.worker_pool --adapter CODEX --poll-seconds 5
 
 ## 验证
 
+修改可选的平台服务时，在 `helixharness-platform/` 目录中激活该项目的虚拟环境，然后执行：
+
 ```bash
+python -m pip install -e '.[server,dev]'
 python -m pytest
 python -m ruff check web_ui eval bench evolution tests
 ```

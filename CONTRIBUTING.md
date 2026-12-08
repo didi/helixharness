@@ -26,6 +26,17 @@ python -m pip install -e './helixharness-platform[server,dev]'
 (cd helixharness-platform && python -m ruff check web_ui eval bench evolution tests)
 ```
 
+To exercise the workflow editor in Chromium, use a Python 3.10+ virtual environment.
+From `helixharness/`, install the test dependency and run the same browser test as CI:
+
+```bash
+python -m pip install playwright
+python -m playwright install chromium
+HELIXHARNESS_BROWSER_E2E=1 PYTHONPATH=scripts:scripts/tests python -m unittest test_workflow_plugin_lifecycle.BoundaryTests.test_editor_saves_runs_and_displays_every_boundary
+```
+
+On PowerShell, set `$env:HELIXHARNESS_BROWSER_E2E = '1'` and `$env:PYTHONPATH = 'scripts;scripts/tests'` before running the unittest command. The test creates its own project and settings, registers a synthetic local Skill, runs it at six boundaries and checks the archived results in the browser.
+
 Tests must use synthetic data and mock paid model calls, external workers and network dependencies. Live agent acceptance requires your own model configuration and a disposable application repository. Do not put runtime output or credentials in a PR.
 
 ## Source boundaries

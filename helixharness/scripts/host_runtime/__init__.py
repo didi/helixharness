@@ -170,7 +170,8 @@ class HostManifest:
         return resolved
 
 
-def _load_manifest(path: Path) -> HostManifest:
+def load_manifest(path: Path) -> HostManifest:
+    """Validate one installed kit when its native entry point already identifies it."""
     try:
         payload = eval_json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError, TypeError) as exc:
@@ -360,7 +361,7 @@ class HostRegistry:
         if not root.is_dir():
             raise HostContractError(f"宿主根路径不是目录: {root}")
         manifests = tuple(
-            _load_manifest(path)
+            load_manifest(path)
             for path in sorted(root.glob("*/host.json"), key=lambda item: item.parent.name)
         )
         return cls(manifests)
@@ -437,4 +438,5 @@ __all__ = [
     "HostContractError",
     "HostManifest",
     "HostRegistry",
+    "load_manifest",
 ]

@@ -134,6 +134,14 @@ You can also run `/helix:propose`, `/helix:apply` and `/helix:archive` separatel
 
 Use `/helix:status` (Cursor: `/helix-status`) to inspect progress and blockers, and `/helix:config` (Cursor: `/helix-config`) to view or change telemetry consent and reporting addresses.
 
+### Workflow plugins
+
+From the HelixHarness repository root, run `python3 helixharness/scripts/install_cli.py` once (Windows: `py -3 helixharness/scripts/install_cli.py`). Put the printed bin directory on your `PATH` and keep this copy of HelixHarness in place. From any directory, run `helix workflow` for personal settings or `helix workflow "/path/to/project"` for a Git project. [Installation paths and PATH setup by OS](docs/installation.md#workflow-editor-terminal-launcher--工作流编辑器终端入口)
+
+Add a Skill before or after Propose, Apply, or Archive, then save and enable the workflow. Each new single-repository feature pins its workflow and Skill resources. [Workflow plugin protocol](helixharness/reference/workflow-plugins.md)
+
+The distribution includes one basic workflow template and an optional acceptance checker. You can register local Skills and use the editor offline. [Configure, verify and manage the editor](docs/user-guide.md#local-workflow-plugins)
+
 ## How it relates to Superpowers and OpenSpec
 
 These projects offer useful, overlapping approaches to agent-assisted development. This comparison highlights their emphasis:
@@ -234,7 +242,7 @@ Report community bugs through [GitHub Issues](https://github.com/didi/helixharne
 Two planned directions will help more teams shape HelixHarness around their development practices:
 
 - **More coding agents.** Extend support to more hosts beyond Codex, Claude Code, Cursor, [OpenCode (macOS Stable)](docs/opencode-testing.md), [Qoder](helixharness/hosts/qoder/installer.md) and Pi so teams can use HelixHarness with more of their preferred tools.
-- **Configurable workflows.** Let teams configure workflow stages and their order to fit their development process.
+- **Core stage ordering.** We plan to support reordering the core development stages. The current editor already supports adding local Skills before and after each of the three core stages.
 
 These are planned capabilities. The source supports Codex, Claude Code, Cursor and Pi, plus [OpenCode within its macOS Stable scope](docs/opencode-testing.md) and [Qoder through local ZIP installation](helixharness/hosts/qoder/installer.md), using the Propose → Apply → Archive workflow. Cursor native-client acceptance is tracked separately from automated contract tests. Share concrete use cases through the [contribution guide](CONTRIBUTING.md) to help shape these directions.
 
@@ -244,7 +252,7 @@ These are planned capabilities. The source supports Codex, Claude Code, Cursor a
 - [Complete user guide](docs/user-guide.md) · [中文指南](docs/user-guide.zh-CN.md)
 - [Development and contribution](CONTRIBUTING.md) · [Code of Conduct](CODE_OF_CONDUCT.md)
 
-Source version: **HelixHarness 1.1.0 · helixharness-platform 1.0.0**. Public repository and release availability are separate from the version embedded in this source copy.
+Source version: **HelixHarness 1.2.0 · helixharness-platform 1.0.0**. Public repository and release availability are separate from the version embedded in this source copy.
 
 ## License
 

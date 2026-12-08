@@ -1,6 +1,6 @@
 # HelixHarness
 
-当前版本：**1.1.0**。
+当前版本：**1.2.0**。
 
 面向 Codex、Claude Code、Cursor、[OpenCode（macOS Stable）](../docs/opencode-testing.md) 与 [Pi Coding Agent（macOS 正式支持）](hosts/pi/installer.md) 的 HelixHarness 研发工作流。通过项目约束、知识库、Spec、任务和验证证据完成研发。
 
@@ -53,6 +53,10 @@ OpenCode 适配使用原生工具和会话 Hook，但未提供等价的 SessionS
 `commands/*.md` 保存公共入口和路由消费；Propose / Apply / Archive / Bug Fix 的单仓完整正文在 `workflows/single/`，跨仓协调正文在 `workflows/workspace/`。Router 根据 `execution_scope` 返回唯一工作流路径；Init / UT / Update / Status / Config 保持各自公共命令合同。
 
 `docs/harness/` 保存约束，`docs/knowledge/` 保存当前知识，`docs/specs/active/<name>/` 保存 Spec/Tasks/verify-report，归档后移至 completed。Workspace 根通过 `helixharness.workspace.yaml` 登记子仓，根 Spec 协调各仓完整 HelixHarness 生命周期。
+
+## 工作流配置页
+
+在本插件目录运行一次 `python3 scripts/install_cli.py`（Windows 用 `py -3 scripts/install_cli.py`），按提示设置 PATH。在终端运行 `helix workflow` 打开个人配置，或在业务 Git 仓库根目录运行 `helix workflow .` 打开项目配置。可在页面中接入本机 Skill、启用方案、查看执行记录，并在「偏好设置」中设置空闲关闭时间。[单仓工作流插件指南](reference/workflow-plugins.md)
 
 ## 可选配置
 
