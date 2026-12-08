@@ -30,7 +30,7 @@ claude plugin install helix@helixharness-marketplace
 
 ## Antigravity (Preview)
 
-Clone `feature/antigravity-1.2.0` to test the preview, or clone `main` once it contains Antigravity support. From the repository root, run `agy plugin validate ./helixharness`, install with `agy plugin install ./helixharness` and check `agy plugin list --json`. Start a new session in your project and invoke `/helix-init`. [GitHub clone commands and Antigravity installation steps](../helixharness/hosts/antigravity/installer.md)
+Clone `feature/antigravity-1.2.0` to test the preview, or clone `main` once it contains Antigravity support. From the repository root, run `python helixharness/hosts/antigravity/install.py` and check `agy plugin list --json`. Start a new session in your project and invoke `/helix-init`. [GitHub clone commands and Antigravity installation steps](../helixharness/hosts/antigravity/installer.md)
 
 ## OpenCode local-directory installation (verified with 2.3.2)
 

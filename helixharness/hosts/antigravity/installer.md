@@ -21,10 +21,13 @@ cd helix-source
 Run the following commands inside the cloned `helix-source` directory. If you already have the desired branch checked out, run them from its repository root. 进入刚克隆的 `helix-source` 目录后执行以下命令。已有对应分支源码时，直接在仓库根目录执行。
 
 ```sh
-agy plugin validate ./helixharness
-agy plugin install ./helixharness
+python helixharness/hosts/antigravity/install.py
 agy plugin list --json
 ```
+
+Use Python 3.10+ (on Linux, use `python3` if needed), Git and `agy` on PATH. The installer prepares a temporary copy with tool declarations for the Antigravity agents, validates it and installs it.
+
+安装器需要 Python 3.10+、Git 和 PATH 中的 `agy`。Linux 可用 `python3`。安装器在临时副本中为 Antigravity 角色生成工具声明，校验后安装。
 
 Verify that `helix` reports `enabled: true`. 确认列表中的 `helix` 已启用。
 

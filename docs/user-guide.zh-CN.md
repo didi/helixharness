@@ -95,7 +95,7 @@ OpenCode 适配使用原生工具和会话 Hook，但未提供等价的 SessionS
 
 **Antigravity（Preview）**
 
-在干净源码副本执行 `agy plugin install ./helixharness`。在 Antigravity 中打开目标仓库，在新会话中选择 `/helix-init`。[Antigravity (Preview)](../helixharness/hosts/antigravity/installer.md)
+在干净源码副本执行 `python helixharness/hosts/antigravity/install.py`。在 Antigravity 中打开目标仓库，在新会话中选择 `/helix-init`。[Antigravity (Preview)](../helixharness/hosts/antigravity/installer.md)
 
 **Qoder**
 

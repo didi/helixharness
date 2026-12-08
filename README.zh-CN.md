@@ -85,7 +85,7 @@ Cursor 用户通过 **Customize → helix → Install** 从市场安装，随后
 
 OpenCode 安装已在 2.3.2 验证：克隆本仓库后，在 `opencode.json(c)` 中配置 `helixharness/` 子目录的绝对路径。详见[本地目录安装步骤](docs/installation.md#opencode-local-directory-installation-verified-with-232)；本仓库不使用原生 `plugin add` 安装。
 
-**Antigravity（Preview）** 克隆预览分支，合入主线后也可克隆 `main`。在仓库根目录执行 `agy plugin install ./helixharness`。进入业务项目新建会话，执行 `/helix-init`。[从 GitHub 安装的完整命令](helixharness/hosts/antigravity/installer.md)
+**Antigravity（Preview）** 克隆预览分支，合入主线后也可克隆 `main`。在仓库根目录执行 `python helixharness/hosts/antigravity/install.py`。进入业务项目新建会话，执行 `/helix-init`。[从 GitHub 安装的完整命令](helixharness/hosts/antigravity/installer.md)
 
 **Qoder：** Qoder 的安装工具只消费插件 ZIP，需要先本地打包再安装。克隆本仓库后，在 `helixharness/` 内运行 `python3 scripts/package_qoder_plugin.py` 生成 `dist/helix-<version>.zip`，在 Qoder **扩展 → 安装本地插件** 面板选择该 ZIP（或让会话调用 `qoder-settings.install_extension`）。安装完成后须新开会话——插件清单、skills、agents 与 hook 都在会话启动时装载。Qoder 没有等价 marketplace CLI，`/helix:update` 声明为 `unsupported`，升级需重装新版 ZIP。打包细节、能力边界与验收清单见 [Qoder 安装说明](helixharness/hosts/qoder/installer.md)。
 

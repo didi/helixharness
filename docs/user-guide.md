@@ -94,7 +94,7 @@ Install `helix` through **Customize → helix → Install** after the release re
 
 **Antigravity (Preview)**
 
-From a clean checkout, run `agy plugin install ./helixharness`. Open the target repository in Antigravity and select `/helix-init` in a new conversation. [Antigravity (Preview)](../helixharness/hosts/antigravity/installer.md)
+From a clean checkout, run `python helixharness/hosts/antigravity/install.py`. Open the target repository in Antigravity and select `/helix-init` in a new conversation. [Antigravity (Preview)](../helixharness/hosts/antigravity/installer.md)
 
 **Qoder**
 
