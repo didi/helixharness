@@ -47,6 +47,22 @@ class PiHostTest(unittest.TestCase):
             cwd=self.repo, env=environment, capture_output=True, text=True, timeout=30,
         )
 
+    def test_pi_workflow_plugin_boundaries_accept_native_host(self):
+        script = "scripts/workflow_plugins_cli.py"
+        for arguments, expected in (
+            (("doctor", "--host", "pi"), "unbound"),
+            (("before-core", "--feature", "synthetic", "--core", "propose", "--host", "pi"), "ready"),
+        ):
+            with self.subTest(arguments=arguments):
+                result = self.run_script(PLUGIN, script, "--repo-root", self.repo, *arguments)
+                payload = json.loads(result.stdout)
+                if arguments[0] == "doctor":
+                    self.assertEqual(payload["host"], "pi")
+                    self.assertEqual(payload["status"], expected)
+                else:
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertTrue(payload[expected])
+
     def test_pi_and_original_hosts_resolve_their_own_resources(self):
         registry = HostRegistry.discover(PLUGIN / "hosts")
         for host in ("pi", "claude-code", "codex", "cursor"):

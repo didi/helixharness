@@ -554,9 +554,19 @@ class PiNativeTest(unittest.TestCase):
             terminal = PtyProcess.spawn(command, cwd=str(self.repo), env=self.environment,
                                         dimensions=(42, 180), backend=str(Backend.ConPTY))
             self.addCleanup(terminal.close, force=True)
-            master = terminal
-            def read():
-                return terminal.read(65536).encode("utf-8")
+            output = queue.Queue()
+            def read_terminal():
+                try:
+                    while True:
+                        chunk = terminal.read(65536)
+                        if not chunk:
+                            break
+                        output.put(chunk.encode("utf-8"))
+                except (OSError, EOFError):
+                    pass
+                finally:
+                    output.put(None)
+            threading.Thread(target=read_terminal, daemon=True).start()
             def write(data):
                 terminal.write(data.decode("utf-8"))
         else:
@@ -592,15 +602,24 @@ class PiNativeTest(unittest.TestCase):
                 text = ANSI.sub("", captured[start:].decode("utf-8", errors="replace"))
                 if expected in text:
                     return text
-                readable, _, _ = select.select([master], [], [], 0.1)
-                if readable:
+                if os.name == "nt":
                     try:
-                        data = read()
+                        data = output.get(timeout=0.1)
+                    except queue.Empty:
+                        continue
+                    if data is None:
+                        break
+                else:
+                    readable, _, _ = select.select([master], [], [], 0.1)
+                    if not readable:
+                        continue
+                    try:
+                        data = os.read(master, 65536)
                     except (OSError, EOFError):
                         break
                     if not data:
                         break
-                    captured.extend(data)
+                captured.extend(data)
             self.fail(f"Pi TUI did not show {expected!r}: {ANSI.sub('', captured[-18000:].decode(errors='replace'))}")
 
         drain_until("extension.ts")
