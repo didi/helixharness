@@ -13,6 +13,7 @@ from unittest import mock
 from pathlib import Path
 from unittest import mock
 
+from env_sandbox import IsolatedSettingsTestCase
 import atomic_files
 import workflow
 import workflow_router
@@ -27,7 +28,7 @@ def write(path: Path, content: str) -> None:
     path.write_text(content, encoding="utf-8")
 
 
-class LiteWorkflowCliTest(unittest.TestCase):
+class LiteWorkflowCliTest(IsolatedSettingsTestCase):
     def setUp(self) -> None:
         self.tempdir = tempfile.TemporaryDirectory()
         self.repo = Path(self.tempdir.name) / "repo"

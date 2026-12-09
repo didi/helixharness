@@ -9,11 +9,12 @@ import tempfile
 import unittest
 from unittest import mock
 
+from env_sandbox import IsolatedSettingsTestCase
 import project_status
 import test_workflow as workflow_fixture
 
 
-class StatusObservationTest(unittest.TestCase):
+class StatusObservationTest(IsolatedSettingsTestCase):
     def setUp(self):
         # The shared fixture creates only a temporary synthetic Git history.
         # Never invoke a developer's global commit hooks from this regression,

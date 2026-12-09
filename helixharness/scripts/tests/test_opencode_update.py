@@ -7,12 +7,13 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from env_sandbox import IsolatedSettingsTestCase
 from update_hosts.base import BoundedCommandRunner, UpdateHostError
 from update_hosts.opencode import OpenCodeUpdateAdapter, plugin_version
 import version_update as updates
 
 
-class OpenCodeUpdateTest(unittest.TestCase):
+class OpenCodeUpdateTest(IsolatedSettingsTestCase):
     def git(self, root, *args):
         return subprocess.check_output(["git", "-c", "core.hooksPath=/dev/null", "-C", str(root), *args], text=True).strip()
 

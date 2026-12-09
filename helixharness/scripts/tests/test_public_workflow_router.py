@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from env_sandbox import IsolatedSettingsTestCase
 from workflow_router import route
 from workflow_target import resolve_workflow_target, WorkflowTargetError
 from workflow import WorkflowError
@@ -12,7 +13,7 @@ from host_runtime import HostRegistry
 
 ROOT = Path(__file__).resolve().parents[2]
 
-class PublicRouterTest(unittest.TestCase):
+class PublicRouterTest(IsolatedSettingsTestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
