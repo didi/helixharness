@@ -1,0 +1,47 @@
+docs/user-guide.md
+  s_2de5493596fa2a::t_393e544f2de5d4 131
+docs/user-guide.zh-CN.md
+  s_2de5493596fa2a::t_b33bc293d22de0 132
+helixharness/reference/review-impact.md
+  s_2de5493596fa2a::t_f8b650f91c281d 1-30
+helixharness/reference/workflow-plugins.md
+  s_2de5493596fa2a::t_cce51cee43c42f 34
+helixharness/scripts/tests/test_workflow.py
+  s_2de5493596fa2a::t_800cd4702ddf8d 1599-1672,1683
+helixharness/scripts/tests/test_workflow_plugin_lifecycle.py
+  s_2de5493596fa2a::t_a27586b231db0d 233-282
+helixharness/scripts/workflow.py
+  s_2de5493596fa2a::t_e3b4220e736aed 70,73,280,953-959,972,1021,1047-1079,1081,1087-1088,1558-1591,1630-1634,1636-1637,1641-1643,1734-1773,1910-1911,1922-1930,1948,2100-2108,2170
+helixharness/scripts/workflow_plugins/guidance.py
+  s_2de5493596fa2a::t_36635d8c037626 32,62-65,182,225-230,251
+helixharness/scripts/workflow_plugins/revalidation.py
+  s_2de5493596fa2a::t_eaa4f7c5b3592d 42,60-61,65,69-102,107-109,163-165
+helixharness/scripts/workflow_plugins/runtime.py
+  s_2de5493596fa2a::t_415e7c62fdabf4 511-512,534-536,890,892-896
+helixharness/scripts/workflow_plugins_cli.py
+  s_2de5493596fa2a::t_e124cd703577bb 126-131,180
+helixharness/skills/code-review/SKILL.md
+  s_2de5493596fa2a::t_8e3b392280bbca 24
+helixharness/workflows/single/apply.md
+  s_2de5493596fa2a::t_633ca576732dfb 86-87,140,195
+helixharness/workflows/single/archive.md
+  s_2de5493596fa2a::t_6443da387d5b9a 76,83,123-124
+helixharness/workflows/workspace/archive.md
+  s_2de5493596fa2a::t_3d2e79fda97a30 22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2612060142.70",
+  "base_commit_sha": "50276f3a3850f8785f51d9589006813fa5d858ee",
+  "prompts": {},
+  "sessions": {
+    "s_2de5493596fa2a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a248c3-3457-74f3-be43-b740f60ebd3d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "shengbowen <shengbowen@didiglobal.com>"
+    }
+  }
+}

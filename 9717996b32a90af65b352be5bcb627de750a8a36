@@ -1,0 +1,37 @@
+helixharness/reference/workflow-editor/app.js
+  s_1f810f14c910e0::t_2a2af0c629ad2c 107-108,192,245,316,319,454,581,630,641
+helixharness/reference/workflow-editor/index.html
+  s_1f810f14c910e0::t_e08c1f28cea886 12
+helixharness/scripts/project_status.py
+  s_1f810f14c910e0::t_9b3ad9f004beaa 110-112
+helixharness/scripts/workflow_plugins/contract.py
+  s_1f810f14c910e0::t_76ee280e9f3778 69-72
+helixharness/scripts/workflow_plugins/editor_controls.py
+  s_1f810f14c910e0::t_822f81bce5dbfc 25
+helixharness/scripts/workflow_plugins/editor_service.py
+  s_1f810f14c910e0::t_2debd5ab28d1c0 30-31,52,78,108-109,152
+helixharness/scripts/workflow_plugins/local_config.py
+  s_1f810f14c910e0::t_d3bf2b659652ea 93
+helixharness/scripts/workflow_plugins/resources.py
+  s_1f810f14c910e0::t_d808f130cd3b8e 97-98
+helixharness/scripts/workflow_plugins/runtime.py
+  s_1f810f14c910e0::t_ae074fb0845d20 200,533
+helixharness/scripts/workflow_plugins/storage.py
+  s_1f810f14c910e0::t_c8d695f76b99f0 43,54,82,258,508-509,511,513
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2612031156.54",
+  "base_commit_sha": "9717996b32a90af65b352be5bcb627de750a8a36",
+  "prompts": {},
+  "sessions": {
+    "s_1f810f14c910e0": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23b30-6593-7df0-92d3-b7a80336942c",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "shengbowen <shengbowen@didiglobal.com>"
+    }
+  }
+}

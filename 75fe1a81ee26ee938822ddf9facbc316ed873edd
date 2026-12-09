@@ -1,0 +1,19 @@
+helixharness/scripts/workflow_plugins/adapters.py
+  s_2de5493596fa2a::t_8c234a7df3bafa 12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2612060142.70",
+  "base_commit_sha": "75fe1a81ee26ee938822ddf9facbc316ed873edd",
+  "prompts": {},
+  "sessions": {
+    "s_2de5493596fa2a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a248c3-3457-74f3-be43-b740f60ebd3d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "shengbowen <shengbowen@didiglobal.com>"
+    }
+  }
+}

@@ -1,0 +1,53 @@
+README.md
+  s_2de5493596fa2a::t_22a508bbbdd2d3 9,13,66,113,120
+README.zh-CN.md
+  s_2de5493596fa2a::t_24316b8c8ac3c5 9,13,66,111,118
+docs/installation.md
+  s_2de5493596fa2a::t_2336ae29a71429 7,13
+docs/user-guide.md
+  s_2de5493596fa2a::t_ecc93ed8defc14 7,17,52,103,174,203,425,637
+docs/user-guide.zh-CN.md
+  s_2de5493596fa2a::t_6ffe4287c75078 7,17,53,104,175,204,426,638
+helixharness/README.md
+  s_2de5493596fa2a::t_32d76c9b27e50a 9,24,41
+helixharness/reference/version-policy.json
+  s_2de5493596fa2a::t_e2794a55f34506 14,17
+helixharness/scripts/tests/test_claude_command_scenarios.py
+  s_2de5493596fa2a::t_2ab9232acea6e6 29
+helixharness/scripts/tests/test_codex_update_scenarios.py
+  s_2de5493596fa2a::t_5339fd66fe7ab0 22
+helixharness/scripts/tests/test_cursor_command_scenarios.py
+  s_2de5493596fa2a::t_674a8df2f4c5fb 29
+helixharness/scripts/tests/test_cursor_telemetry.py
+  s_2de5493596fa2a::t_4c324c3df43b6a 217
+helixharness/scripts/tests/test_host_runtime_registry.py
+  s_2de5493596fa2a::t_7d5b4e06fa1537 350-352
+helixharness/scripts/tests/test_public_workflow_router.py
+  s_2de5493596fa2a::t_4c3d3cc710def7 240
+helixharness/scripts/tests/test_workflow_plugin_lifecycle.py
+  s_2de5493596fa2a::t_538eae6d208406 337
+helixharness/scripts/update_hosts/cursor.py
+  s_2de5493596fa2a::t_ae6d31fced1d35 35
+helixharness/scripts/workflow_plugins/adapters.py
+  s_2de5493596fa2a::t_bff8e9e5616ec9 12
+helixharness/templates/project-entry.md.tpl
+  s_2de5493596fa2a::t_4a500d64f670eb 19,31
+helixharness/templates/workspace-entry.md.tpl
+  s_2de5493596fa2a::t_9206efbf85c9c5 21,31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2612060142.70",
+  "base_commit_sha": "d1a7caf36c159691d4435218f177143deaec3dff",
+  "prompts": {},
+  "sessions": {
+    "s_2de5493596fa2a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a248c3-3457-74f3-be43-b740f60ebd3d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "shengbowen <shengbowen@didiglobal.com>"
+    }
+  }
+}

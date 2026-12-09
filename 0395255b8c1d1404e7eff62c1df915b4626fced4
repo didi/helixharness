@@ -1,0 +1,141 @@
+README.md
+  s_1f810f14c910e0::t_d3f2ad28d8627d 243-246
+README.zh-CN.md
+  s_1f810f14c910e0::t_7327c8f87816fc 241-244
+THIRD_PARTY_NOTICES.md
+  s_1f810f14c910e0::t_1a666fdf2e7cdd 14-17
+helixharness/THIRD_PARTY_NOTICES.md
+  s_1f810f14c910e0::t_3c1fed494850c4 107-110
+helixharness/commands/apply.md
+  s_1f810f14c910e0::t_a07852336fce78 31
+helixharness/commands/archive.md
+  s_1f810f14c910e0::t_b5558d2fd3f5e3 31-32
+helixharness/commands/bug-fix.md
+  s_1f810f14c910e0::t_3a98bb285d1834 31
+helixharness/commands/config.md
+  s_1f810f14c910e0::t_d964398f99d645 28-36
+helixharness/commands/propose.md
+  s_1f810f14c910e0::t_9a7753cba88dc7 39
+helixharness/reference/OpenHarness-LICENSE.txt
+  s_1f810f14c910e0::t_e71c5b66897391 1-31
+helixharness/reference/plugin-result-outputs.json
+  s_1f810f14c910e0::t_b2a20f7823d01c 1-54
+helixharness/reference/workflow-editor/app.js
+  s_1f810f14c910e0::t_37f29aa3b2aa3f 1-708
+helixharness/reference/workflow-editor/editor-tools.js
+  s_1f810f14c910e0::t_b2224046d8efd5 1-109
+helixharness/reference/workflow-editor/executions.js
+  s_1f810f14c910e0::t_2774d37ce02a56 1-195
+helixharness/reference/workflow-editor/index.html
+  s_1f810f14c910e0::t_4ed07906110d54 1-76
+helixharness/reference/workflow-editor/style.css
+  s_1f810f14c910e0::t_b67ebfb626106c 1-588
+helixharness/reference/workflow-plugin-catalog.json
+  s_1f810f14c910e0::t_ab973727506d1e 1-139
+helixharness/reference/workflow-plugins.md
+  s_1f810f14c910e0::t_c53c6f0c5e8f3a 1-18
+helixharness/reference/workflow-templates.json
+  s_1f810f14c910e0::t_58e74a6193061c 1-72
+helixharness/scripts/tests/test_workflow_plugin_addition.py
+  s_1f810f14c910e0::t_15b704d7dd367c 1-80
+helixharness/scripts/tests/test_workflow_plugin_input_dependencies.py
+  s_1f810f14c910e0::t_2aa61737368379 1-94
+helixharness/scripts/tests/test_workflow_plugin_lifecycle.py
+  s_1f810f14c910e0::t_bed4457baa38d9 1-90
+helixharness/scripts/tests/test_workflow_plugin_placements.py
+  s_1f810f14c910e0::t_4fd3f355368867 1-160
+helixharness/scripts/tests/workflow_plugin_fixtures.py
+  s_1f810f14c910e0::t_544e0edd6a733a 1-35
+helixharness/scripts/workflow.py
+  s_1f810f14c910e0::t_931a75f463514c 1579-1589,1592,1594-1595,1669-1670,1887,1973
+helixharness/scripts/workflow_plugins/__init__.py
+  s_1f810f14c910e0::t_74eb01decb62f7 1-3
+helixharness/scripts/workflow_plugins/adapters.py
+  s_1f810f14c910e0::t_68f185d7ad8be1 1-95
+helixharness/scripts/workflow_plugins/attempt_storage.py
+  s_1f810f14c910e0::t_fc1b63bb872182 1-86
+helixharness/scripts/workflow_plugins/catalog.py
+  s_1f810f14c910e0::t_93d2dd49a295b8 1-275
+helixharness/scripts/workflow_plugins/contract.py
+  s_1f810f14c910e0::t_9067db7c99d732 1-344
+helixharness/scripts/workflow_plugins/diagnostics.py
+  s_1f810f14c910e0::t_8cd1526ff77e8a 1-140
+helixharness/scripts/workflow_plugins/directory_picker.py
+  s_1f810f14c910e0::t_4715585e4726b8 1-52
+helixharness/scripts/workflow_plugins/editor_controls.py
+  s_1f810f14c910e0::t_9cc630d3121341 1-88
+helixharness/scripts/workflow_plugins/editor_drafts.py
+  s_1f810f14c910e0::t_13bc35d7f7c909 1-151
+helixharness/scripts/workflow_plugins/editor_service.py
+  s_1f810f14c910e0::t_edc4abadf5f2d5 1-161
+helixharness/scripts/workflow_plugins/editor_validation.py
+  s_1f810f14c910e0::t_3dddec195aa771 1-52
+helixharness/scripts/workflow_plugins/execution_policy.py
+  s_1f810f14c910e0::t_53aedd41d25d5c 1-119
+helixharness/scripts/workflow_plugins/execution_projects.py
+  s_1f810f14c910e0::t_4859d10e40a636 1-87
+helixharness/scripts/workflow_plugins/execution_view.py
+  s_1f810f14c910e0::t_9967fb9633b7d9 1-364
+helixharness/scripts/workflow_plugins/file_lock.py
+  s_1f810f14c910e0::t_07b7a989e6abd4 1-19
+helixharness/scripts/workflow_plugins/guidance.py
+  s_1f810f14c910e0::t_2d7469eaf83877 1-269
+helixharness/scripts/workflow_plugins/installations.py
+  s_1f810f14c910e0::t_74100490e4e3af 1-119
+helixharness/scripts/workflow_plugins/local_config.py
+  s_1f810f14c910e0::t_8b1c3ee71ceb8a 1-430
+helixharness/scripts/workflow_plugins/materials.py
+  s_1f810f14c910e0::t_59719ae84c87e6 1-81
+helixharness/scripts/workflow_plugins/personal.py
+  s_1f810f14c910e0::t_e8858ec68132f8 1-160
+helixharness/scripts/workflow_plugins/placements.py
+  s_1f810f14c910e0::t_8a28948c8f0c81 1-36
+helixharness/scripts/workflow_plugins/plugin_configuration.py
+  s_1f810f14c910e0::t_94b3fa88f361d6 1-53
+helixharness/scripts/workflow_plugins/profiles.py
+  s_1f810f14c910e0::t_40455095329d05 1-226
+helixharness/scripts/workflow_plugins/recommendations.py
+  s_1f810f14c910e0::t_fe1f229bb4b2ad 1-101
+helixharness/scripts/workflow_plugins/resources.py
+  s_1f810f14c910e0::t_17083ade604f37 1-97
+helixharness/scripts/workflow_plugins/result_protocol.py
+  s_1f810f14c910e0::t_25f1a78a919bfd 1-96
+helixharness/scripts/workflow_plugins/revalidation.py
+  s_1f810f14c910e0::t_08252405b655cf 1-144
+helixharness/scripts/workflow_plugins/runtime.py
+  s_1f810f14c910e0::t_a05e7c46286104 1-1095
+helixharness/scripts/workflow_plugins/scopes.py
+  s_1f810f14c910e0::t_5206bb36f2c83d 1-124
+helixharness/scripts/workflow_plugins/skill_metadata.py
+  s_1f810f14c910e0::t_99be05c44e7a6d 1-80
+helixharness/scripts/workflow_plugins/storage.py
+  s_1f810f14c910e0::t_063c1833345672 1-515
+helixharness/scripts/workflow_plugins_cli.py
+  s_1f810f14c910e0::t_b0cbf219a3fccb 1-201
+helixharness/scripts/workflow_router.py
+  s_1f810f14c910e0::t_2a1bebca104dd9 84,92-105,216-224,263-264,285-286,293
+helixharness/workflows/single/apply.md
+  s_1f810f14c910e0::t_c07c3bd55a9fef 47-60,190,197-203
+helixharness/workflows/single/archive.md
+  s_1f810f14c910e0::t_17241e09ae7d33 49-62,193-199
+helixharness/workflows/single/bug-fix.md
+  s_1f810f14c910e0::t_6989d4f5931707 9-10
+helixharness/workflows/single/propose.md
+  s_1f810f14c910e0::t_667d44463f6822 118-131,296-302
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2612031156.54",
+  "base_commit_sha": "0395255b8c1d1404e7eff62c1df915b4626fced4",
+  "prompts": {},
+  "sessions": {
+    "s_1f810f14c910e0": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23b30-6593-7df0-92d3-b7a80336942c",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "shengbowen <shengbowen@didiglobal.com>"
+    }
+  }
+}

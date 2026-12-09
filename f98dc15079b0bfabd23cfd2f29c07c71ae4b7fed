@@ -1,0 +1,39 @@
+README.md
+  s_2de5493596fa2a::t_1a9111dc11d97e 246-248
+README.zh-CN.md
+  s_2de5493596fa2a::t_aa8c42ad3e1e89 244-246
+docs/user-guide.md
+  s_2de5493596fa2a::t_9588e6dd7999d0 720-722
+docs/user-guide.zh-CN.md
+  s_2de5493596fa2a::t_aa0d849b38d3fe 721-723
+helixharness/commands/config.md
+  s_2de5493596fa2a::t_3779d1fb644899 28
+helixharness/reference/workflow-editor/app.js
+  s_2de5493596fa2a::t_c8453015d5f1fc 30
+helixharness/reference/workflow-editor/editor-tools.js
+  s_2de5493596fa2a::t_cb6b61e3f1ffd9 76,88,103
+helixharness/reference/workflow-plugins.md
+  s_2de5493596fa2a::t_12aa40d2eb1585 3-5
+helixharness/scripts/helix_cli.py
+  s_2de5493596fa2a::t_497fa58e5518b0 1-33
+helixharness/scripts/workflow_plugins/diagnostics.py
+  s_2de5493596fa2a::t_10506aff5c0ebb 34
+helixharness/scripts/workflow_plugins/local_config.py
+  s_2de5493596fa2a::t_8b876ec677cef5 175,208
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2612060142.70",
+  "base_commit_sha": "f98dc15079b0bfabd23cfd2f29c07c71ae4b7fed",
+  "prompts": {},
+  "sessions": {
+    "s_2de5493596fa2a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a248c3-3457-74f3-be43-b740f60ebd3d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "shengbowen <shengbowen@didiglobal.com>"
+    }
+  }
+}

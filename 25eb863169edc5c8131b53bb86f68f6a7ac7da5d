@@ -1,0 +1,135 @@
+.claude-plugin/marketplace.json
+  s_2de5493596fa2a::t_1f66a590443eba 14
+.cursor-plugin/marketplace.json
+  s_2de5493596fa2a::t_f7cfda29c18d0a 10
+README.md
+  s_2de5493596fa2a::t_1a9a023afbbb53 9,13,66,88-89,115,122,240
+README.zh-CN.md
+  s_2de5493596fa2a::t_158fab4f4f7bb4 9,13,66,88-89,113,120,238
+docs/installation.md
+  s_2de5493596fa2a::t_a71e94c3553259 7,13,31-34
+docs/platform-support.md
+  s_2de5493596fa2a::t_0586bfce6eb822 12
+docs/user-guide.md
+  s_2de5493596fa2a::t_55511f41bdc94e 5,7,17,52,95-98,107,178,207,429,641
+docs/user-guide.zh-CN.md
+  s_2de5493596fa2a::t_c2655199d6e842 5,7,17,53,96-99,108,179,208,430,642
+helixharness/.antigravity-plugin/plugin.json
+  s_2de5493596fa2a::t_5c59ffc2c740ed 1-13
+helixharness/.claude-plugin/marketplace.json
+  s_2de5493596fa2a::t_044744e78d3908 14
+helixharness/.claude-plugin/plugin.json
+  s_2de5493596fa2a::t_186b0f3ede4f28 8
+helixharness/.codex-plugin/plugin.json
+  s_2de5493596fa2a::t_7493886d6a18a2 3
+helixharness/.cursor-plugin/marketplace.json
+  s_2de5493596fa2a::t_20509532893fd3 10
+helixharness/.cursor-plugin/plugin.json
+  s_2de5493596fa2a::t_460798ae8596bf 3
+helixharness/.qoder-plugin/plugin.json
+  s_2de5493596fa2a::t_fd78707a8cf2ce 3
+helixharness/README.md
+  s_2de5493596fa2a::t_339a61cbc755f4 3,9,24,41
+helixharness/agents/init-frontend-bootstrap.md
+  s_2de5493596fa2a::t_9ac5b5cd1cc4d6 2
+helixharness/agents/init-service-bootstrap.md
+  s_2de5493596fa2a::t_d446449fd35876 2
+helixharness/agents/init-workspace-bootstrap.md
+  s_2de5493596fa2a::t_8788e4b5f40595 2
+helixharness/agents/scan-api.md
+  s_2de5493596fa2a::t_66078f7f17840a 2
+helixharness/agents/scan-boundary.md
+  s_2de5493596fa2a::t_17f719b215ecc0 2
+helixharness/agents/scan-db.md
+  s_2de5493596fa2a::t_3df77a4daa78d6 2
+helixharness/agents/scan-frontend-api.md
+  s_2de5493596fa2a::t_616847e9efc0b3 2
+helixharness/agents/scan-frontend-components.md
+  s_2de5493596fa2a::t_78f2f6dc452c7d 2
+helixharness/agents/scan-frontend-meta.md
+  s_2de5493596fa2a::t_1ac199b3a99415 2
+helixharness/agents/scan-frontend-routes.md
+  s_2de5493596fa2a::t_35e1adb7af4df0 2
+helixharness/agents/scan-frontend-state.md
+  s_2de5493596fa2a::t_9fde9a679bf43d 2
+helixharness/agents/scan-frontend-tracking.md
+  s_2de5493596fa2a::t_279279705204de 2
+helixharness/agents/scan-service-meta.md
+  s_2de5493596fa2a::t_f74e47d5172fa0 2
+helixharness/agents/scan-service.md
+  s_2de5493596fa2a::t_58ca224552e010 2
+helixharness/agents/scan-tech.md
+  s_2de5493596fa2a::t_47a5edd5540df8 2
+helixharness/agents/unit-test-worker.md
+  s_2de5493596fa2a::t_3b95d816a7442b 2
+helixharness/hosts/antigravity/command-projection.json
+  s_2de5493596fa2a::t_1a7a0b9ebc15ef 1-42
+helixharness/hosts/antigravity/lifecycle.md
+  s_2de5493596fa2a::t_282d9bdc767f0b 1-3
+helixharness/hosts/antigravity/project-hooks.json
+  s_2de5493596fa2a::t_af4b7ec22f4f6b 1-8
+helixharness/hosts/antigravity/project.json
+  s_2de5493596fa2a::t_d40d27875be3e1 1-6
+helixharness/hosts/antigravity/skills/helix-apply/SKILL.md
+  s_2de5493596fa2a::t_2ff59f2fe60963 1-6
+helixharness/hosts/antigravity/skills/helix-archive/SKILL.md
+  s_2de5493596fa2a::t_06648b7e2bc2e1 1-6
+helixharness/hosts/antigravity/skills/helix-bug-fix/SKILL.md
+  s_2de5493596fa2a::t_3b07cc316510a9 1-6
+helixharness/hosts/antigravity/skills/helix-config/SKILL.md
+  s_2de5493596fa2a::t_d351c36a8d6b85 1-6
+helixharness/hosts/antigravity/skills/helix-init/SKILL.md
+  s_2de5493596fa2a::t_b9ba27339e35c9 1-6
+helixharness/hosts/antigravity/skills/helix-propose/SKILL.md
+  s_2de5493596fa2a::t_3e2f925fcd6b0e 1-6
+helixharness/hosts/antigravity/skills/helix-status/SKILL.md
+  s_2de5493596fa2a::t_d1312613316b74 1-6
+helixharness/hosts/antigravity/skills/helix-update/SKILL.md
+  s_2de5493596fa2a::t_31dc4018f2b47f 1-6
+helixharness/hosts/antigravity/skills/helix-ut/SKILL.md
+  s_2de5493596fa2a::t_818fd04149e947 1-6
+helixharness/hosts/antigravity/subagent.md
+  s_2de5493596fa2a::t_41ca21302448cb 1-13
+helixharness/hosts/antigravity/ut.md
+  s_2de5493596fa2a::t_6b9f076e33b01c 1-11
+helixharness/hosts/antigravity/workflow-transition.md
+  s_2de5493596fa2a::t_9af71e1ef6688a 1-3
+helixharness/package.json
+  s_2de5493596fa2a::t_064102aa6c145b 3
+helixharness/reference/version-policy.json
+  s_2de5493596fa2a::t_de119a9785d4fc 5,10-20
+helixharness/scripts/tests/test_claude_command_scenarios.py
+  s_2de5493596fa2a::t_7aa139def47805 29
+helixharness/scripts/tests/test_codex_update_scenarios.py
+  s_2de5493596fa2a::t_6742dd4c3ad649 22
+helixharness/scripts/tests/test_cursor_command_scenarios.py
+  s_2de5493596fa2a::t_4ac84fa668b0f9 29
+helixharness/scripts/tests/test_cursor_telemetry.py
+  s_2de5493596fa2a::t_4ebd42c8be45a2 217
+helixharness/scripts/tests/test_host_runtime_registry.py
+  s_2de5493596fa2a::t_300056c0326894 11,351-370
+helixharness/scripts/tests/test_public_workflow_router.py
+  s_2de5493596fa2a::t_aca0cf9f5fa5f2 240
+helixharness/scripts/update_hosts/cursor.py
+  s_2de5493596fa2a::t_2abd4cab3ae131 35
+helixharness/templates/project-entry.md.tpl
+  s_2de5493596fa2a::t_d26801750b195f 19,31
+helixharness/templates/workspace-entry.md.tpl
+  s_2de5493596fa2a::t_cb18637173c943 21,31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2612031156.54",
+  "base_commit_sha": "25eb863169edc5c8131b53bb86f68f6a7ac7da5d",
+  "prompts": {},
+  "sessions": {
+    "s_2de5493596fa2a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a248c3-3457-74f3-be43-b740f60ebd3d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "shengbowen <shengbowen@didiglobal.com>"
+    }
+  }
+}
