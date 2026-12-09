@@ -6,11 +6,11 @@
 >
 > Your team's engineering DNA, carried into AI development.
 
-**HelixHarness helps your team build its own AI coding harness on Codex, Claude Code, Cursor, [OpenCode (macOS Stable)](docs/opencode-testing.md) and [Qoder](helixharness/hosts/qoder/installer.md).** It brings your business knowledge, engineering rules and development workflow into the agent's work—from requirements through implementation, tests, review and archive. Verified lessons stay with the project, ready for the next feature.
+**HelixHarness helps your team build its own AI coding harness on Codex, Claude Code, Cursor, [OpenCode (macOS Stable)](docs/opencode-testing.md), [Qoder](helixharness/hosts/qoder/installer.md) and [Pi Coding Agent (macOS Stable)](helixharness/hosts/pi/installer.md).** It brings your business knowledge, engineering rules and development workflow into the agent's work—from requirements through implementation, tests, review and archive. Verified lessons stay with the project, ready for the next feature.
 
 Start with the plugin. When you want to improve the harness itself, the optional **helixharness-platform** lets maintainers observe usage, compare framework versions and evaluate candidate improvements before adopting them.
 
-**9 commands · Codex / Claude Code / Cursor / [OpenCode (macOS Stable)](docs/opencode-testing.md) / [Qoder](helixharness/hosts/qoder/installer.md) · Single repo / multi-repo Workspace · Apache-2.0**
+**9 commands · Codex / Claude Code / Cursor / [OpenCode (macOS Stable)](docs/opencode-testing.md) / [Qoder](helixharness/hosts/qoder/installer.md) / [Pi](helixharness/hosts/pi/installer.md) · Single repo / multi-repo Workspace · Apache-2.0**
 
 [Quick start](#quick-start) · [The name](#the-story-behind-the-name) · [Why HelixHarness](#why-helixharness) · [Framework iteration platform](#a-platform-for-iterating-on-helixharness) · [User guide](docs/user-guide.md)
 
@@ -63,7 +63,16 @@ Knowledge accumulates as **reviewable repository documents**. You control what b
 
 ### 1. Install the plugin
 
-Requirements: Python 3.10+, Git and a plugin-capable Codex, Claude Code, Cursor, OpenCode installation (macOS, 2.3.2; see the [support matrix](docs/opencode-testing.md)) or Qoder Desktop / CLI. Make sure the host is signed in or has its model configuration set up and is working normally.
+Requirements: Python 3.10+, Git and a plugin-capable Codex, Claude Code, Cursor, OpenCode installation (macOS, 2.3.2; see the [support matrix](docs/opencode-testing.md)), Qoder Desktop / CLI or Pi Coding Agent. Make sure the host is signed in or has its model configuration set up and is working normally.
+
+HelixHarness supports Pi Coding Agent 1.7.0 on macOS. Install Pi’s required Node.js runtime, Python 3.10+ and Git. From the source `helixharness/` directory, build the Pi bundle into a new directory outside the checkout and install it.
+
+```sh
+python3.12 hosts/pi/build_package.py --output /absolute/path/to/helixharness-pi-bundle
+pi install /absolute/path/to/helixharness-pi-bundle
+```
+
+For project scope, run `pi install -l /absolute/path/to/helixharness-pi-bundle` in the application repository. Keep the bundle directory, approve project trust and open a new session or run `/reload`. Enter `/helix:` to see all nine commands. `/helix:status` runs without a model. Windows terminal and real-model workflows still await native acceptance. When Pi and another host report telemetry under the same OS account, pending reports from the other host can be lost. Use separate OS accounts if both must report. See [Pi installation and limits](helixharness/hosts/pi/installer.md).
 
 For macOS and native Windows setup, interpreter detection and host-specific requirements, see [platform support](docs/platform-support.md). Windows Codex uses PowerShell; Windows Claude Code uses Git for Windows Bash. Cursor native acceptance currently covers macOS; Windows Cursor is outside this release's verified scope. Qoder's Host Kit contract tests run in the CI matrix, but the Qoder App has no Windows acceptance yet and only the POSIX hook launcher exists.
 
@@ -103,7 +112,7 @@ The product name is **HelixHarness**; its plugin ID and command namespace are **
 
 Open a new agent session in the **application repository** you want to develop. On Claude Code, Codex, Cursor and Qoder, review the plugin hooks through the host's native interface; OpenCode registers its surfaces from the plugin package. Then enter the commands for your host in the conversation.
 
-Codex / Claude Code / OpenCode / Qoder:
+Codex / Claude Code / OpenCode / Qoder / Pi:
 
 ```text
 /helix:init
@@ -117,7 +126,7 @@ Cursor:
 /helix-propose task-filter ./requirements/task-filter.md --loop
 ```
 
-Cursor uses `/helix-<command>` throughout; Codex, Claude Code, OpenCode and Qoder use `/helix:<command>`. On Qoder the nine entries come from the plugin's `hosts/qoder/skills/` thin entries rather than a native command surface, but the invocation text and arguments are the same.
+Cursor uses `/helix-<command>` throughout; Codex, Claude Code, OpenCode, Qoder and Pi use `/helix:<command>`. On Qoder the nine entries come from the plugin's `hosts/qoder/skills/` thin entries rather than a native command surface, but the invocation text and arguments are the same.
 
 Use the [self-contained task-filter example](examples/README.md) to get a starter project, requirement and acceptance check. `--loop` runs Propose → Apply → Archive, pausing for decisions or blockers. It does not publish or deploy your code.
 
@@ -232,10 +241,10 @@ Report community bugs through [GitHub Issues](https://github.com/didi/helixharne
 
 Two planned directions will help more teams shape HelixHarness around their development practices:
 
-- **More coding agents.** Extend support to more hosts beyond Codex, Claude Code, Cursor, [OpenCode (macOS Stable)](docs/opencode-testing.md) and [Qoder](helixharness/hosts/qoder/installer.md) so teams can use HelixHarness with more of their preferred tools.
+- **More coding agents.** Extend support to more hosts beyond Codex, Claude Code, Cursor, [OpenCode (macOS Stable)](docs/opencode-testing.md), [Qoder](helixharness/hosts/qoder/installer.md) and Pi so teams can use HelixHarness with more of their preferred tools.
 - **Core stage ordering.** We plan to support reordering the core development stages. The current editor already supports adding local Skills before and after each of the three core stages.
 
-These are planned capabilities. The source supports Codex, Claude Code and Cursor, plus [OpenCode within its macOS Stable scope](docs/opencode-testing.md) and [Qoder through local ZIP installation](helixharness/hosts/qoder/installer.md), using the Propose → Apply → Archive workflow. Cursor native-client acceptance is tracked separately from automated contract tests. Share concrete use cases through the [contribution guide](CONTRIBUTING.md) to help shape these directions.
+These are planned capabilities. The source supports Codex, Claude Code, Cursor and Pi, plus [OpenCode within its macOS Stable scope](docs/opencode-testing.md) and [Qoder through local ZIP installation](helixharness/hosts/qoder/installer.md), using the Propose → Apply → Archive workflow. Cursor native-client acceptance is tracked separately from automated contract tests. Share concrete use cases through the [contribution guide](CONTRIBUTING.md) to help shape these directions.
 
 ## Documentation and contribution
 

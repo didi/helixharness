@@ -6,11 +6,11 @@
 >
 > 为适配而生，为进化而设计。让团队的工程 DNA，融入 AI 研发。
 
-**HelixHarness 帮助团队在 Codex、Claude Code、Cursor、[OpenCode（macOS Stable）](docs/opencode-testing.md) 与 [Qoder](helixharness/hosts/qoder/installer.md) 上构建专属的 AI Coding Harness。** 将你的业务知识、工程规范与研发工作流带入 Agent 的工作过程，从需求分析、实现、测试、评审到归档，让 AI 按团队的方式开展研发，并将经验证的经验留在项目中，供下一个需求复用。
+**HelixHarness 帮助团队在 Codex、Claude Code、Cursor、[OpenCode（macOS Stable）](docs/opencode-testing.md)、[Qoder](helixharness/hosts/qoder/installer.md) 与 [Pi Coding Agent（macOS 正式支持）](helixharness/hosts/pi/installer.md) 上构建专属的 AI Coding Harness。** 将你的业务知识、工程规范与研发工作流带入 Agent 的工作过程，从需求分析、实现、测试、评审到归档，让 AI 按团队的方式开展研发，并将经验证的经验留在项目中，供下一个需求复用。
 
 从插件开始即可。当你希望改进 Harness 本身时，可选的 **helixharness-platform** 帮助框架维护者观测使用过程、对比框架版本，并在采纳候选改进前验证效果。
 
-**9 个命令 · Codex / Claude Code / Cursor / [OpenCode（macOS Stable）](docs/opencode-testing.md) / [Qoder](helixharness/hosts/qoder/installer.md) · 单仓 / 多仓 Workspace · Apache-2.0**
+**9 个命令 · Codex / Claude Code / Cursor / [OpenCode（macOS Stable）](docs/opencode-testing.md) / [Qoder](helixharness/hosts/qoder/installer.md) / [Pi](helixharness/hosts/pi/installer.md) · 单仓 / 多仓 Workspace · Apache-2.0**
 
 [快速开始](#快速开始) · [命名故事](#名字背后的故事) · [框架亮点](#框架亮点) · [框架迭代平台](#围绕-helixharness-框架的迭代平台) · [使用指南](docs/user-guide.zh-CN.md)
 
@@ -63,7 +63,16 @@ Knowledge 与 Harness 通过索引引导上下文加载，Specs 保存每个需�
 
 ### 1. 安装插件
 
-需要 Python 3.10+、Git，以及支持插件的 Codex、Claude Code、Cursor、OpenCode（macOS、2.3.2；见[支持矩阵](docs/opencode-testing.md)）或 Qoder Desktop / CLI。先确保宿主已完成登录或模型配置，能够正常使用。
+需要 Python 3.10+、Git，以及支持插件的 Codex、Claude Code、Cursor、OpenCode（macOS、2.3.2；见[支持矩阵](docs/opencode-testing.md)）、Qoder Desktop / CLI 或 Pi Coding Agent。先确保宿主已完成登录或模型配置，能够正常使用。
+
+HelixHarness 正式支持 macOS 上的 Pi Coding Agent 1.7.0。准备好 Pi 所需的 Node.js、Python 3.10+ 和 Git 后，从源码的 `helixharness/` 子目录构建独立包到源码以外的新目录，再安装。
+
+```sh
+python3.12 hosts/pi/build_package.py --output /absolute/path/to/helixharness-pi-bundle
+pi install /absolute/path/to/helixharness-pi-bundle
+```
+
+仅在当前项目使用时，在业务仓库运行 `pi install -l /absolute/path/to/helixharness-pi-bundle`。保留包目录，确认项目信任后新开会话或执行 `/reload`。输入 `/helix:` 可补全九个命令，`/helix:status` 无需调用模型。Windows 交互终端与真实模型工作流仍待实机验收。在同一系统账户混用 Pi 和其他宿主的统计时，Pi 可能导致其他宿主尚未上报的记录丢失。需要两边都上报时，请使用不同的系统账户。详见 [Pi 安装与能力边界](helixharness/hosts/pi/installer.md)。
 
 macOS 与原生 Windows 的依赖、解释器探测及宿主要求见[跨平台说明](docs/platform-support.md)。Windows Codex 使用 PowerShell；Windows Claude Code 使用 Git for Windows Bash。Cursor 实机验收目前覆盖 macOS，Windows Cursor 不在本期已验证范围。Qoder 的 Host Kit 契约测试已进入 CI 矩阵，但 Qoder App 尚未完成 Windows 实机验收，且只提供 POSIX hook 启动器。
 
@@ -101,7 +110,7 @@ OpenCode 适配使用原生工具和会话 Hook，但未提供等价的 SessionS
 
 在要开发的**业务仓库**新开 Agent 会话，Claude Code、Codex、Cursor 与 Qoder 通过宿主原生界面审阅插件 hooks；OpenCode 由插件包注册入口。然后在对话中输入对应宿主的命令。
 
-Codex / Claude Code / OpenCode / Qoder：
+Codex / Claude Code / OpenCode / Qoder / Pi：
 
 ```text
 /helix:init
@@ -115,7 +124,7 @@ Cursor：
 /helix-propose task-filter ./requirements/task-filter.md --loop
 ```
 
-Cursor 全部使用 `/helix-<command>`，Codex、Claude Code、OpenCode 与 Qoder 使用 `/helix:<command>`；命令参数和工作流相同。Qoder 的九个入口来自插件 `hosts/qoder/skills/` 下的薄入口，而不是宿主原生命令面，但输入形式和参数一致。
+Cursor 全部使用 `/helix-<command>`，Codex、Claude Code、OpenCode、Qoder 与 Pi 使用 `/helix:<command>`；命令参数和工作流相同。Qoder 的九个入口来自插件 `hosts/qoder/skills/` 下的薄入口，而不是宿主原生命令面，但输入形式和参数一致。
 
 [任务筛选示例](examples/README.md)提供起始项目、需求和独立验收脚本，可直接跟着操作。`--loop` 串联 Propose → Apply → Archive，遇到需要决策的问题或阻断时暂停，不包含代码发布或部署。
 
@@ -230,10 +239,10 @@ python -m web_ui.demo --port 7860
 
 接下来计划围绕两个方向，让更多团队按自己的研发方式使用 HelixHarness：
 
-- **支持更多 Coding Agent**：在 Codex、Claude Code、Cursor、[OpenCode（macOS Stable）](docs/opencode-testing.md) 与 [Qoder](helixharness/hosts/qoder/installer.md) 的基础上继续扩展宿主适配，让团队能在更多熟悉的工具中使用 HelixHarness。
+- **支持更多 Coding Agent**：在 Codex、Claude Code、Cursor、[OpenCode（macOS Stable）](docs/opencode-testing.md)、[Qoder](helixharness/hosts/qoder/installer.md) 与 Pi 的基础上继续扩展宿主适配，让团队能在更多熟悉的工具中使用 HelixHarness。
 - **扩展阶段编排**：计划支持调整核心研发阶段的顺序。当前版本已支持在三个核心阶段前后添加本机 Skill。
 
-以上为规划方向。当前源码支持 Codex、Claude Code 和 Cursor，另提供 [OpenCode macOS Stable 支持](docs/opencode-testing.md) 与 [Qoder 本地 ZIP 安装](helixharness/hosts/qoder/installer.md)，采用 Propose → Apply → Archive 工作流。Cursor 原生客户端验收与自动化合同测试分别记录。欢迎通过[贡献指南](CONTRIBUTING.md)分享具体使用场景，帮助完善这些方向。
+以上为规划方向。当前源码支持 Codex、Claude Code、Cursor 和 Pi，另提供 [OpenCode macOS Stable 支持](docs/opencode-testing.md) 与 [Qoder 本地 ZIP 安装](helixharness/hosts/qoder/installer.md)，采用 Propose → Apply → Archive 工作流。Cursor 原生客户端验收与自动化合同测试分别记录。欢迎通过[贡献指南](CONTRIBUTING.md)分享具体使用场景，帮助完善这些方向。
 
 ## 文档与贡献
 

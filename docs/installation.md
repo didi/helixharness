@@ -4,7 +4,9 @@
 
 ## Requirements
 
-Python 3.10+, Git and a plugin-capable Codex, Claude Code, Cursor, OpenCode installation (macOS, 2.3.2; see the [support matrix](opencode-testing.md)) or Qoder Desktop / CLI are required. Make sure the host is signed in or has its model configuration set up and is working normally. The platform is optional. Cursor desktop support follows the release scope and limitations below; Qoder installs through a locally built plugin ZIP because the App has no marketplace CLI.
+Python 3.10+, Git and a plugin-capable Codex, Claude Code, Cursor, OpenCode installation (macOS, 2.3.2; see the [support matrix](opencode-testing.md)), Qoder Desktop / CLI or Pi Coding Agent are required. Make sure the host is signed in or has its model configuration set up and is working normally. The platform is optional. Cursor desktop support follows the release scope and limitations below; Qoder installs through a locally built plugin ZIP because the App has no marketplace CLI.
+
+HelixHarness supports Pi Coding Agent 1.7.0 on macOS. Install Pi’s required Node.js runtime and the [dedicated local package](#pi-coding-agent).
 
 The shared runtime supports macOS, native Windows and Linux; see [platform support and verification](platform-support.md). Windows Codex uses the PowerShell entrypoint, while Claude Code hooks require Git for Windows Bash. Cursor native acceptance currently covers macOS; Windows Cursor is outside this release's verified scope. Qoder's Host Kit contract tests run in the CI matrix, but the Qoder App has no Windows acceptance yet and only the POSIX hook launcher exists.
 
@@ -27,6 +29,27 @@ codex plugin add helix@helixharness-marketplace
 claude plugin marketplace add https://github.com/didi/helixharness.git
 claude plugin install helix@helixharness-marketplace
 ```
+
+<a id="pi-preview"></a>
+
+## Pi Coding Agent
+
+From a downloaded source checkout's `helixharness/` subdirectory, build into a new absolute directory outside the checkout, then install the dedicated Pi package:
+
+```sh
+python3.12 hosts/pi/build_package.py --output /absolute/path/to/helixharness-pi-bundle
+pi install /absolute/path/to/helixharness-pi-bundle
+```
+
+For project scope, run `pi install -l /absolute/path/to/helixharness-pi-bundle` from the application repository instead. Pi loads local packages in place, so retain the bundle directory. Resolve project trust normally and start a new interactive session or run `/reload`. Enter `/helix:` and select `/helix:status`; this deterministic command performs formal runtime preflight without a model turn. All nine command names retain `/helix:xxx`. This path does not install or alter Claude Code, Codex or Cursor. No published npm package is claimed.
+
+Pi uses the shared workflows, isolated RPC jobs, read-only reviewers and the `helix_skill` tool. Telemetry records consented stage facts. Native token and tool totals, session-end cleanup, automatic Helix upgrades and full D2C are unavailable. When Pi and another host report telemetry under the same OS account, pending reports from the other host can be lost. Use separate OS accounts if both must report. The [Pi installer](../helixharness/hosts/pi/installer.md) includes Windows PowerShell commands. Windows terminal interaction and real-model workflows still await native acceptance.
+
+`/helix:update` does not install or consume approval. Rebuild a new local bundle, use `pi remove <old-source>` and `pi install <new-source>` at the same scope, then reload and verify the actual root. Add `-l` to both commands for project scope. Removing the package retains business artifacts. Bare `pi update` updates Pi itself; local bundles do not acquire new Helix source that way. See the [Pi installer](../helixharness/hosts/pi/installer.md) for scope, checks and upstream package documentation.
+
+HelixHarness 正式支持 macOS 上的 Pi Coding Agent 1.7.0，需要 Pi 对应的 Node.js、Python 3.10+ 和 Git。从已下载源码的 `helixharness/` 子目录执行上述构建与安装命令；构建目录须位于源码外且尚不存在。项目作用域改在业务仓库执行 `pi install -l`，保留本地包目录，完成项目信任后新会话或 `/reload`。输入 `/helix:` 补全选择 `/helix:status`，确认正式预检、实际安装路径与只读结果；Status 不调用模型，九个命令均保持 `/helix:xxx`。
+
+Pi 提供公共工作流、独立 RPC 子任务和只读评审，通过 `helix_skill` 加载方法。授权统计仅记录阶段事实。原生 token 和工具调用总数、退出统计清理、自动升级和完整 D2C 尚不支持。在同一系统账户混用 Pi 和其他宿主的统计时，Pi 可能导致其他宿主尚未上报的记录丢失。需要两边都上报时，请使用不同的系统账户。Windows 可通过 PowerShell 和 Git for Windows Bash 运行，交互终端与真实模型工作流仍待实机验收。同一安装作用域的手动升级和回退步骤见 [Pi 安装说明](../helixharness/hosts/pi/installer.md)。
 
 ## OpenCode local-directory installation (verified with 2.3.2)
 
@@ -205,7 +228,7 @@ Use the host's plugin management to uninstall `helix@helixharness-marketplace`; 
 
 ## 中文说明
 
-需要 Python 3.10+、Git，以及支持插件的 Codex、Claude Code、Cursor、OpenCode（macOS、2.3.2；见[支持矩阵](opencode-testing.md)）或 Qoder。Cursor 使用上面的 [Cursor 独立安装流程](#cursor-preview)，Qoder 使用上面的 [Qoder 本地 ZIP 安装流程](#qoder)。先确保宿主已完成登录或模型配置，能够正常使用。平台不是安装插件的前置条件。共享运行时的 Windows 支持不代表 Windows Cursor 已完成验收；Cursor 实机验收目前覆盖 macOS。Qoder 的 Host Kit 契约测试已进入 CI 矩阵，但 Qoder App 尚未完成 Windows 实机验收，且只提供 POSIX hook 启动器。
+需要 Python 3.10+、Git，以及支持插件的 Codex、Claude Code、Cursor、OpenCode（macOS、2.3.2；见[支持矩阵](opencode-testing.md)）、Qoder 或 [Pi Coding Agent](#pi-coding-agent)。Cursor 使用上面的 [Cursor 独立安装流程](#cursor-preview)，Qoder 使用上面的 [Qoder 本地 ZIP 安装流程](#qoder)。先确保宿主已完成登录或模型配置，能够正常使用。平台不是安装插件的前置条件。共享运行时的 Windows 支持不代表 Windows Cursor 已完成验收；Cursor 实机验收目前覆盖 macOS。Qoder 的 Host Kit 契约测试已进入 CI 矩阵，但 Qoder App 尚未完成 Windows 实机验收，且只提供 POSIX hook 启动器。
 
 **OpenCode Stable 支持（macOS、2.3.2）：** 当前源码候选的支持范围与边界见[支持矩阵](opencode-testing.md)。OpenCode 2.2.2、2.3.0 仅有自动化兼容覆盖。
 

@@ -20,6 +20,7 @@ def trial_prompts(repo, profile_id, name):
         ('codex', 'Codex', '/helix:propose'),
         ('claude-code', 'Claude Code', '/helix:propose'),
         ('opencode', 'OpenCode', '/helix:propose'),
+        ('pi', 'Pi', '/helix:propose'),
         ('qoder', 'Qoder', '调用 HelixHarness 的 helix:propose Skill，传入参数：'),
         ('cursor', 'Cursor', '/helix-propose'),
     ):

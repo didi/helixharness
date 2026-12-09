@@ -1,0 +1,63 @@
+name: Pi adapter
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  pi:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      GIT_CONFIG_NOSYSTEM: '1'
+      HELIXHARNESS_PI_E2E: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.3.14'
+      - name: Install isolated Pi test runtime
+        shell: pwsh
+        run: |
+          $runtime = Join-Path $env:RUNNER_TEMP 'helix-pi-runtime'
+          npm install --prefix $runtime --ignore-scripts --no-audit --no-fund '@earendil-works/pi-coding-agent@1.7.0' 'typescript@5.9.3' '@types/node@22.20.7'
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $modules = Join-Path $runtime 'node_modules'
+          $linkType = if ($IsWindows) { 'Junction' } else { 'SymbolicLink' }
+          New-Item -ItemType $linkType -Path 'node_modules' -Target $modules | Out-Null
+          $cli = Join-Path $modules '@earendil-works/pi-coding-agent/dist/bundle/cli.js'
+          $gitConfig = Join-Path $runtime 'empty-git-config'
+          $emptyHooks = Join-Path $runtime 'empty-hooks'
+          New-Item -ItemType File -Path $gitConfig | Out-Null
+          New-Item -ItemType Directory -Path $emptyHooks | Out-Null
+          @("HELIXHARNESS_PI_CLI=$cli", "PI_TEST_MODULES=$modules", "GIT_CONFIG_GLOBAL=$gitConfig",
+            "GIT_CONFIG_COUNT=1", "GIT_CONFIG_KEY_0=core.hooksPath", "GIT_CONFIG_VALUE_0=$emptyHooks") >> $env:GITHUB_ENV
+      - name: Install Windows terminal test support and expose Git Bash
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          python -m pip install --only-binary=:all: pywinpty==2.0.15
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          "C:\Program Files\Git\bin" >> $env:GITHUB_PATH
+      - name: Type check Pi adapter
+        working-directory: helixharness
+        shell: pwsh
+        run: |
+          node (Join-Path $env:PI_TEST_MODULES 'typescript/bin/tsc') --noEmit --skipLibCheck --strict --target ES2022 --module NodeNext --moduleResolution NodeNext --allowImportingTsExtensions --types node --typeRoots (Join-Path $env:PI_TEST_MODULES '@types') hosts/pi/core.ts hosts/pi/extension.ts hosts/pi/guards.ts hosts/pi/jobs.ts hosts/pi/runtime_scope.ts
+      - name: Pi native installation, terminal completion, commands and synthetic telemetry
+        working-directory: helixharness
+        run: python -m unittest discover -s scripts/tests -p test_pi_native.py -v
+      - name: Pi scope guards and native isolated jobs
+        working-directory: helixharness
+        run: bun test --timeout 30000 scripts/tests/pi
