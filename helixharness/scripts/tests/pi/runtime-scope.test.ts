@@ -8,7 +8,7 @@ import type { JobScope } from "../../../hosts/pi/jobs.ts";
 const roots: string[] = [];
 afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); });
 function fixture() {
-  const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), "helix-pi-runtime-scope-")));
+  const root = (process.platform === "win32" ? realpathSync.native : realpathSync)(mkdtempSync(path.join(os.tmpdir(), "helix-pi-runtime-scope-")));
   roots.push(root);
   const repo = path.join(root, "repo");
   const plugin = path.join(root, "plugin");

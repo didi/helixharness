@@ -8,11 +8,11 @@ import { guardUtWrite, projectChecks, readonlyGit } from "../../../hosts/pi/guar
 import helix from "../../../hosts/pi/extension.ts";
 import { JobManager } from "../../../hosts/pi/jobs.ts";
 
-const plugin = realpathSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../.."));
+const plugin = (process.platform === "win32" ? realpathSync.native : realpathSync)(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../.."));
 const temporary: string[] = [];
 const SESSION = "60000000-0000-4000-8000-000000000001";
 function fixture() {
-  const repo = realpathSync(mkdtempSync(path.join(os.tmpdir(), "pi-core-synthetic-")));
+  const repo = (process.platform === "win32" ? realpathSync.native : realpathSync)(mkdtempSync(path.join(os.tmpdir(), "pi-core-synthetic-")));
   temporary.push(repo);
   const ctx: any = { cwd: repo, sessionManager: { getSessionId: () => SESSION }, isIdle: () => true, hasUI: true,
     ui: { select: async () => undefined, input: async () => undefined } };
