@@ -1,0 +1,43 @@
+helixharness/scripts/tests/test_public_workflow_router.py
+  s_93f176e1b19f57::t_a3125baba9b416 138-140,143-152
+helixharness/scripts/tests/test_workflow.py
+  s_93f176e1b19f57::t_4dfb33652ebf36 1204-1221
+docs/user-guide.md
+  s_93f176e1b19f57::t_7fe44c83fcc3d1 229-230
+docs/user-guide.zh-CN.md
+  s_93f176e1b19f57::t_59be3cbc9542ff 230-231
+helixharness/PLUGIN_USAGE.md
+  s_93f176e1b19f57::t_ea10f99c334e31 14
+helixharness/README.md
+  s_93f176e1b19f57::t_861bf99dc1b5a0 16
+helixharness/commands/bug-fix.md
+  s_93f176e1b19f57::t_79df8fecea88b8 32
+helixharness/reference/eval-protocol.md
+  s_93f176e1b19f57::t_f79610e339f0d9 113
+helixharness/reference/eval-supplement-protocol.md
+  s_93f176e1b19f57::t_fe422203ef909f 26
+helixharness/scripts/workflow_router.py
+  s_93f176e1b19f57::t_e0997d6b4c00ce 266,269
+helixharness/workflows/single/apply.md
+  s_93f176e1b19f57::t_f3eda15e602fe3 212
+helixharness/workflows/single/archive.md
+  s_93f176e1b19f57::t_ab0ef2c2e5b2c4 7,30,41,46,203
+helixharness/workflows/single/bug-fix.md
+  s_93f176e1b19f57::t_99e3cad4337032 2,9,25,38,88,92
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2612082032.91",
+  "base_commit_sha": "d53c5420d8548b5b1584aa176769c605f80a6157",
+  "prompts": {},
+  "sessions": {
+    "s_93f176e1b19f57": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25890-5234-7bb2-ac0d-5d4625cf79af",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "shengbowen <shengbowen@didiglobal.com>"
+    }
+  }
+}
