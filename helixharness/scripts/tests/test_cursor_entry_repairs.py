@@ -20,6 +20,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from env_sandbox import IsolatedSettingsTestCase
 from host_runtime import HostRegistry
 from lifecycle_service import startup_context_text
 
@@ -188,7 +189,7 @@ class StartupPreflightGateTests(unittest.TestCase):
                 self.assertEqual(str(ROOT), resolved["plugin_root"])
 
 
-class CursorMultilineInputTests(unittest.TestCase):
+class CursorMultilineInputTests(IsolatedSettingsTestCase):
     def test_one_router_process_keeps_entire_message_and_does_not_execute_shell_text(self):
         with tempfile.TemporaryDirectory(prefix="cursor-router-input-") as directory:
             repo = Path(directory)

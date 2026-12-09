@@ -1,0 +1,42 @@
+{
+  "projection_version": "1.0",
+  "surface": "skill",
+  "entrypoints": {
+    "apply": [
+      "hosts/antigravity/skills/helix-apply/SKILL.md",
+      "commands/apply.md"
+    ],
+    "archive": [
+      "hosts/antigravity/skills/helix-archive/SKILL.md",
+      "commands/archive.md"
+    ],
+    "bug-fix": [
+      "hosts/antigravity/skills/helix-bug-fix/SKILL.md",
+      "commands/bug-fix.md"
+    ],
+    "config": [
+      "hosts/antigravity/skills/helix-config/SKILL.md",
+      "commands/config.md"
+    ],
+    "init": [
+      "hosts/antigravity/skills/helix-init/SKILL.md",
+      "commands/init.md"
+    ],
+    "propose": [
+      "hosts/antigravity/skills/helix-propose/SKILL.md",
+      "commands/propose.md"
+    ],
+    "status": [
+      "hosts/antigravity/skills/helix-status/SKILL.md",
+      "commands/status.md"
+    ],
+    "update": [
+      "hosts/antigravity/skills/helix-update/SKILL.md",
+      "commands/update.md"
+    ],
+    "ut": [
+      "hosts/antigravity/skills/helix-ut/SKILL.md",
+      "commands/ut.md"
+    ]
+  }
+}

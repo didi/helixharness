@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 import json
+import runpy
+import shutil
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
 from host_runtime import HostContractError, HostRegistry
+from host_runtime.command_projection import WORKFLOW_COMMANDS, load_command_projection
 
 PLUGIN_ROOT = Path(__file__).resolve().parents[2]
 
@@ -347,9 +351,45 @@ class HostRuntimeRegistryTest(unittest.TestCase):
             HostRegistry.discover(self.hosts_root)
 
 
+class AntigravityHostTest(unittest.TestCase):
+    def test_install_projects_role_tools_into_distribution(self):
+        prepare = runpy.run_path(str(PLUGIN_ROOT / "hosts/antigravity/install.py"))["prepare_plugin"]
+        with tempfile.TemporaryDirectory() as directory:
+            checkout = Path(directory) / "checkout"
+            roles = checkout / "helixharness/agents"
+            shutil.copytree(PLUGIN_ROOT / "agents", roles)
+            subprocess.run(["git", "init", "-q"], cwd=checkout, check=True)
+            subprocess.run(["git", "add", "helixharness/agents"], cwd=checkout, check=True)
+            plugin = prepare(checkout, Path(directory) / "staging")
+            for role in roles.glob("*.md"):
+                with self.subTest(role=role.stem):
+                    shared = role.read_text(encoding="utf-8")
+                    projected = (plugin / "agents" / role.name).read_text(encoding="utf-8")
+                    tools = "tools:\n  - read_file\n  - write_file\n  - edit_file\n  - run_command\n"
+                    if role.stem.startswith("init-"):
+                        tools += "  - invoke_subagent\n"
+                    self.assertIn(tools, projected.split("---", 2)[1])
+                    self.assertEqual(projected.replace(tools, "", 1), shared)
 
-
-
+    def test_plugin_declares_discoverable_workflow_entries_and_agents(self):
+        host = HostRegistry.discover(PLUGIN_ROOT / "hosts").require("antigravity")
+        plugin = json.loads(host.resolve_resource_adapter("distribution").read_text(encoding="utf-8"))
+        canonical = json.loads((PLUGIN_ROOT / ".claude-plugin/plugin.json").read_text(encoding="utf-8"))
+        self.assertEqual((plugin["name"], plugin["version"]), (canonical["name"], canonical["version"]))
+        self.assertEqual(plugin["skills"], ["./hosts/antigravity/skills"])
+        projection = load_command_projection(host)
+        self.assertEqual(set(projection.entrypoints), WORKFLOW_COMMANDS)
+        for command, (entry, contract) in projection.entrypoints.items():
+            with self.subTest(command=command):
+                folder = PLUGIN_ROOT / plugin["skills"][0] / f"helix-{command}"
+                self.assertEqual(PLUGIN_ROOT / entry, folder / "SKILL.md")
+                self.assertEqual(folder.parents[3], PLUGIN_ROOT)
+                body = (PLUGIN_ROOT / entry).read_text(encoding="utf-8")
+                self.assertIn(f"name: helix-{command}\n", body.split("---", 2)[1])
+                self.assertIn(contract, body)
+        for role in (PLUGIN_ROOT / "agents").glob("*.md"):
+            with self.subTest(role=role.stem):
+                self.assertIn(f"name: {role.stem}\n", role.read_text(encoding="utf-8").split("---", 2)[1])
 
 
 if __name__ == "__main__":

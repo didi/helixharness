@@ -6,7 +6,7 @@ import shlex
 import sys
 from pathlib import Path
 
-from .adapters import HOSTS
+from .adapters import HOSTS, command_entry
 from .contract import require
 from .storage import feature_state, private_root, safe_path
 
@@ -226,23 +226,23 @@ def next_steps(repo, feature: str, host: str = 'codex', *, archive=False) -> dic
         if validation.get('action') == 'assess_relevance':
             primary = {'kind': 'assess_relevance', 'label': '先判断评审后变更是否影响本需求',
                        'reason': '对照实际差异、验收条件及依赖检查影响范围。',
-                       'command': f'/helix:apply {feature}'}
+                       'command': f"{command_entry(host, 'apply')} {feature}"}
         elif not validation['ready']:
             primary = {'kind': 'revalidate', 'label': '先完成最终测试和独立评审补验',
                        'reason': '插件修改过代码，旧验证结论不能直接用于归档。',
-                       'command': f'/helix:apply {feature}'}
+                       'command': f"{command_entry(host, 'apply')} {feature}"}
         else:
             error = _probe(cache, 'propose', lambda: validate_tasks(Path(repo), feature, 'apply'))
             if error:
                 primary = {'kind': 'propose', 'label': '先补齐需求和任务', 'reason': error,
-                           'command': f'/helix:propose {feature}'}
+                           'command': f"{command_entry(host, 'propose')} {feature}"}
             else:
                 error = _probe(cache, 'apply', lambda: archive_preflight(Path(repo), feature,
                                plugin_core='apply.finalize', allow_review_acceptance=False))
                 primary = {'kind': 'apply' if error else 'archive',
                            'label': '继续实现、测试与评审' if error else '下一步：归档',
                            'reason': ('Apply 完成证据尚未就绪：' + error) if error else 'Apply 的完成证据已通过核对；手动插件不影响继续。',
-                           'command': f'/helix:{"apply" if error else "archive"} {feature}'}
+                           'command': f"{command_entry(host, 'apply' if error else 'archive')} {feature}"}
         # A completed core may still have unfinished automatic extensions.
         pending = [p for p in plugins if p['trigger'] == 'auto' and p['status'] != 'passed'
                    and (p['required'] or p['status'] in {'not_triggered', 'stale', 'awaiting_agent'})

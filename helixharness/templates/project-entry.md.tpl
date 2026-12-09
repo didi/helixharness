@@ -16,7 +16,7 @@
 
 按当前宿主选择入口；同一项目可由多个宿主使用，保留两组指引。
 
-| 命令 | Cursor | Claude Code / Codex |
+| 命令 | Cursor / Antigravity | Claude Code / Codex |
 | --- | --- | --- |
 | 初始化 | `/helix-init` | `/helix:init` |
 | 需求规划 | `/helix-propose` | `/helix:propose` |
@@ -28,7 +28,7 @@
 | 查看状态 | `/helix-status` | `/helix:status` |
 | 用户配置 | `/helix-config` | `/helix:config` |
 
-Cursor 使用 `/helix-propose <feature> <requirement-or-path> --loop`；Claude Code / Codex 使用
+Cursor / Antigravity 使用 `/helix-propose <feature> <requirement-or-path> --loop`；Claude Code / Codex 使用
 `/helix:propose <feature> <requirement-or-path> --loop`，按顺序执行 Propose → Apply → Archive。
 仅入口写法不同；参数、路径、引号与命令适用范围保持一致。`bug-fix` 仅用于未归档的单仓需求。
 <!-- helix:commands:end -->
