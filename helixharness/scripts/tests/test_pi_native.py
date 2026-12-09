@@ -37,6 +37,11 @@ ISOLATION_FLAGS = [
 ANSI = re.compile(r"\x1b\][^\x07]*(?:\x07|\x1b\\)|\x1b\[[0-?]*[ -/]*[@-~]|\x1b[()][A-Za-z0-9]")
 
 
+# A Windows command may spend 30s in preflight and 20s in its Python CLI.
+# The harness must allow both bounded operations plus startup/IPC overhead.
+COMMAND_TIMEOUT = 75 if os.name == "nt" else 30
+
+
 def isolated_environment(profile: Path) -> dict[str, str]:
     # Deliberately do not inherit model credentials or profile overrides.
     allowed = {"PATH", "LANG", "LC_ALL", "SHELL"}
@@ -44,10 +49,12 @@ def isolated_environment(profile: Path) -> dict[str, str]:
         allowed.update({"SYSTEMROOT", "WINDIR", "COMSPEC", "PATHEXT", "PROGRAMFILES", "PROGRAMFILES(X86)"})
     environment = {key: value for key, value in os.environ.items() if key.upper() in allowed}
     temp = profile / "temp"
-    temp.mkdir(parents=True, exist_ok=True)
+    for directory in (temp, profile / "roaming", profile / "local", profile / "powershell-cache"):
+        directory.mkdir(parents=True, exist_ok=True)
     environment.update({
         "HOME": str(profile), "USERPROFILE": str(profile),
         "APPDATA": str(profile / "roaming"), "LOCALAPPDATA": str(profile / "local"),
+        "PSModuleAnalysisCachePath": str((profile / "powershell-cache" / "ModuleAnalysisCache").resolve()),
         "TEMP": str(temp), "TMP": str(temp), "TMPDIR": str(temp), "PYTHONUTF8": "1",
         "PI_CODING_AGENT_DIR": str(profile), "PI_OFFLINE": "1",
         "HELIXHARNESS_PI_HOME": str(profile),
@@ -82,6 +89,8 @@ class RpcSession:
         self.errors = bytearray()
         self.incoming = queue.Queue()
         self.sequence = 0
+        self.wait_started = time.monotonic()
+        self.wait_operation = "startup"
         self.closed = False
         self.readers = [threading.Thread(target=self._stdout, daemon=True),
                         threading.Thread(target=self._stderr, daemon=True)]
@@ -103,22 +112,32 @@ class RpcSession:
             if len(self.errors) > 32000:
                 del self.errors[:-32000]
 
+    def timeout_diagnostic(self):
+        return (f"operation={self.wait_operation}; elapsed={time.monotonic() - self.wait_started:.2f}s; "
+                f"pid={self.process.pid}; exit_code={self.process.poll()}; "
+                f"recent_events={[event.get('type', 'unknown') for event in self.events[-12:]]}; "
+                f"stderr={self.errors[-8000:].decode(errors='replace')}")
+
     def _next(self, deadline):
         remaining = deadline - time.monotonic()
         if remaining <= 0:
-            raise AssertionError(f"Pi RPC timed out; stderr={self.errors.decode(errors='replace')}")
+            raise AssertionError(f"Pi RPC timed out; {self.timeout_diagnostic()}")
         try:
             event = self.incoming.get(timeout=remaining)
         except queue.Empty:
-            raise AssertionError(f"Pi RPC timed out; stderr={self.errors.decode(errors='replace')}") from None
+            raise AssertionError(f"Pi RPC timed out; {self.timeout_diagnostic()}") from None
         if "invalid_stdout" in event or event.get("process_eof"):
             raise AssertionError(f"Invalid Pi RPC stream: {event}; stderr={self.errors.decode(errors='replace')}")
         self.events.append(event)
         return event
 
-    def request(self, kind, timeout=30, **fields):
+    def request(self, kind, timeout=None, **fields):
+        timeout = (COMMAND_TIMEOUT if kind == "prompt" else 30) if timeout is None else timeout
+        self.wait_started = time.monotonic()
+        self.wait_operation = kind
         self.sequence += 1
         request_id = f"synthetic-{self.sequence}"
+        self.wait_operation = f"{kind}/{request_id}"
         self.process.stdin.write((json.dumps({"id": request_id, "type": kind, **fields}) + "\n").encode())
         self.process.stdin.flush()
         deadline = time.monotonic() + timeout
@@ -129,7 +148,9 @@ class RpcSession:
                     raise AssertionError(f"Pi RPC rejected {kind}: {event}")
                 return event.get("data", {})
 
-    def wait_settled(self, start, timeout=30):
+    def wait_settled(self, start, timeout=COMMAND_TIMEOUT):
+        self.wait_started = time.monotonic()
+        self.wait_operation = "agent_settled"
         deadline = time.monotonic() + timeout
         while True:
             for event in self.events[start:]:
@@ -254,8 +275,39 @@ def prompt_text(request):
     return "\n".join(texts)
 
 
+class PiNativeHarnessTest(unittest.TestCase):
+    def test_profile_directories_and_powershell_cache_are_outside_repository(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary).resolve()
+            repo = root / "repo"
+            repo.mkdir()
+            before = snapshot(repo)
+            environment = isolated_environment(root / "profile")
+            for key in ("APPDATA", "LOCALAPPDATA", "TEMP"):
+                self.assertTrue(Path(environment[key]).is_dir(), key)
+            cache = Path(environment["PSModuleAnalysisCachePath"])
+            self.assertTrue(cache.is_absolute())
+            self.assertTrue(cache.parent.is_dir())
+            self.assertFalse(cache.is_relative_to(repo))
+            cache.write_text("synthetic cache", encoding="utf-8")
+            self.assertEqual(before, snapshot(repo))
+
+    def test_rpc_timeout_reports_operation_process_and_recent_events(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            session = RpcSession([sys.executable, "-c", "import time; time.sleep(10)"],
+                                 root, isolated_environment(root / "profile"))
+            try:
+                with self.assertRaisesRegex(AssertionError, "operation=get_state/synthetic-1; elapsed=.*exit_code="):
+                    session.request("get_state", timeout=0.05)
+            finally:
+                session.close()
+
+
 @unittest.skipUnless(os.environ.get("HELIXHARNESS_PI_E2E") == "1", "native Pi acceptance is opt-in")
 class PiNativeTest(unittest.TestCase):
+    maxDiff = None  # Keep every unexpected repository file visible in CI failures.
+
     @classmethod
     def setUpClass(cls):
         configured = os.environ.get("HELIXHARNESS_PI_CLI", "")
@@ -597,7 +649,8 @@ class PiNativeTest(unittest.TestCase):
         captured = bytearray()
 
         def drain_until(expected, start=0, timeout=20):
-            deadline = time.monotonic() + timeout
+            wait_started = time.monotonic()
+            deadline = wait_started + timeout
             while time.monotonic() < deadline:
                 text = ANSI.sub("", captured[start:].decode("utf-8", errors="replace"))
                 if expected in text:
@@ -620,7 +673,10 @@ class PiNativeTest(unittest.TestCase):
                     if not data:
                         break
                 captured.extend(data)
-            self.fail(f"Pi TUI did not show {expected!r}: {ANSI.sub('', captured[-18000:].decode(errors='replace'))}")
+            self.fail(f"Pi TUI did not show {expected!r}; elapsed={time.monotonic() - wait_started:.2f}s; "
+                      f"budget={timeout}s; platform={sys.platform}; captured_bytes={len(captured)}; "
+                      f"cache_path={self.environment['PSModuleAnalysisCachePath']}; "
+                      f"output={ANSI.sub('', captured[-18000:].decode(errors='replace'))}")
 
         drain_until("extension.ts")
         for index, prefix in enumerate(("/helix", "/helix:")):
@@ -640,7 +696,7 @@ class PiNativeTest(unittest.TestCase):
             drain_until("只读查看需求阶段", narrowed)
             write(b"\t\r")
             # This name was never typed and cannot be a stale redraw.
-            drain_until(feature, start)
+            drain_until(feature, start, timeout=COMMAND_TIMEOUT)
             drain_until("planning", start)
             self.assertEqual(before, snapshot(self.repo))
         reload_start = len(captured)
@@ -651,7 +707,7 @@ class PiNativeTest(unittest.TestCase):
         before = snapshot(self.repo)
         start = len(captured)
         write(b"/helix:status\r")
-        drain_until("after-reload-demo", start)
+        drain_until("after-reload-demo", start, timeout=COMMAND_TIMEOUT)
         drain_until("planning", start)
         self.assertEqual(before, snapshot(self.repo))
 
