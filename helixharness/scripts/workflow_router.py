@@ -178,6 +178,9 @@ def route(repo: Path, *, command: str, feature: str | None = None,
             else:
                 if not positionals:
                     first_positional_quoted = quoted[index]
+                # Once the bug description starts, flags belong to its reproduction steps.
+                if command == 'bug-fix' and (positionals or (feature is not None and token != feature)):
+                    literal = True
                 positionals.append(token)
             index += 1
         argument_feature = marked_feature

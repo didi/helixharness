@@ -83,6 +83,20 @@ class PublicRouterTest(unittest.TestCase):
         path=self.repo/'docs/specs/completed/demo';path.mkdir(parents=True)
         self.assertEqual(self.run_route('demo --loop')[1]['reason'],'feature_already_archived')
 
+    def test_bug_fix_preserves_command_arguments_in_reproduction_steps(self):
+        self.feature('ready')
+        description = '用 node --test -- "case with spaces.js" 复现'
+        for feature, arguments in (
+            (None, f'demo {description}'),
+            ('demo', description),
+            ('demo', f'demo {description}'),
+            (None, f'demo -- {description}'),
+        ):
+            with self.subTest(feature=feature, arguments=arguments):
+                code, result = route(self.repo, command='bug-fix', feature=feature, arguments=arguments)
+                self.assertEqual((code, result['action']), (0, 'repair_feature'))
+                self.assertEqual(shlex.split(result['workflow_arguments']), ['demo', *shlex.split(description)])
+
     def test_explicit_workspace_revision_routes_to_propose_without_writes(self):
         (self.repo / 'helixharness.workspace.yaml').write_text('repos: []\n')
         for status in ('planning', 'ready', 'applying', 'implemented'):
