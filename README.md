@@ -6,11 +6,11 @@
 >
 > Your team's engineering DNA, carried into AI development.
 
-**HelixHarness helps your team build its own AI coding harness on Codex, Claude Code, Cursor, [OpenCode (macOS Stable)](docs/opencode-testing.md), [Qoder](helixharness/hosts/qoder/installer.md) and [Pi Coding Agent (macOS Stable)](helixharness/hosts/pi/installer.md).** It brings your business knowledge, engineering rules and development workflow into the agent's work—from requirements through implementation, tests, review and archive. Verified lessons stay with the project, ready for the next feature.
+**HelixHarness helps your team build its own AI coding harness on Codex, Claude Code, Cursor, [OpenCode (macOS Stable)](docs/opencode-testing.md), [Qoder](helixharness/hosts/qoder/installer.md) [Pi Coding Agent (macOS Stable)](helixharness/hosts/pi/installer.md) and [Antigravity (Preview)](helixharness/hosts/antigravity/installer.md).** It brings your business knowledge, engineering rules and development workflow into the agent's work—from requirements through implementation, tests, review and archive. Verified lessons stay with the project, ready for the next feature.
 
 Start with the plugin. When you want to improve the harness itself, the optional **helixharness-platform** lets maintainers observe usage, compare framework versions and evaluate candidate improvements before adopting them.
 
-**9 commands · Codex / Claude Code / Cursor / [OpenCode (macOS Stable)](docs/opencode-testing.md) / [Qoder](helixharness/hosts/qoder/installer.md) / [Pi](helixharness/hosts/pi/installer.md) · Single repo / multi-repo Workspace · Apache-2.0**
+**9 commands · Codex / Claude Code / Cursor / [OpenCode (macOS Stable)](docs/opencode-testing.md) / [Qoder](helixharness/hosts/qoder/installer.md) / [Pi](helixharness/hosts/pi/installer.md) / [Antigravity (Preview)](helixharness/hosts/antigravity/installer.md) · Single repo / multi-repo Workspace · Apache-2.0**
 
 [Quick start](#quick-start) · [The name](#the-story-behind-the-name) · [Why HelixHarness](#why-helixharness) · [Framework iteration platform](#a-platform-for-iterating-on-helixharness) · [User guide](docs/user-guide.md)
 
@@ -63,7 +63,7 @@ Knowledge accumulates as **reviewable repository documents**. You control what b
 
 ### 1. Install the plugin
 
-Requirements: Python 3.10+, Git and a plugin-capable Codex, Claude Code, Cursor, OpenCode installation (macOS, 2.3.2; see the [support matrix](docs/opencode-testing.md)), Qoder Desktop / CLI or Pi Coding Agent. Make sure the host is signed in or has its model configuration set up and is working normally.
+Requirements: Python 3.10+, Git and a plugin-capable Codex, Claude Code, Cursor, OpenCode installation (macOS, 2.3.2; see the [support matrix](docs/opencode-testing.md)), Qoder Desktop / CLI, Pi Coding Agent or Antigravity. Make sure the host is signed in or has its model configuration set up and is working normally.
 
 HelixHarness supports Pi Coding Agent 1.7.0 on macOS. Install Pi’s required Node.js runtime, Python 3.10+ and Git. From the source `helixharness/` directory, build the Pi bundle into a new directory outside the checkout and install it.
 
@@ -94,6 +94,8 @@ Cursor users install `helix` from their Cursor marketplace through **Customize �
 
 OpenCode installation was verified with 2.3.2: clone this repository and configure the absolute `helixharness/` subdirectory in `opencode.json(c)`. Follow the [local-directory installation steps](docs/installation.md#opencode-local-directory-installation-verified-with-232); this repository is not installed with native `plugin add`.
 
+**Antigravity (Preview)** — Clone the preview branch, or `main` after the merge. From the repository root, run `python helixharness/hosts/antigravity/install.py`. Start a new session in your application project and run `/helix-init`. [GitHub installation commands](helixharness/hosts/antigravity/installer.md)
+
 **Qoder:** Qoder's App install tool only consumes a plugin ZIP, so build one locally and install it. Clone the repository, run `python3 scripts/package_qoder_plugin.py` inside `helixharness/` to produce `dist/helix-<version>.zip`, then pick that ZIP in Qoder's **Extensions → Install local plugin** panel (or ask the assistant to call `qoder-settings.install_extension`). Open a new session afterwards — plugin manifests, skills, agents and hooks load at session start. Qoder has no marketplace CLI, so `/helix:update` is `unsupported`; upgrades reinstall a new ZIP. See the [Qoder installer](helixharness/hosts/qoder/installer.md) for packaging details, capability boundaries and acceptance checks.
 
 **OpenCode Stable support (macOS, 2.3.2):** See the [support matrix](docs/opencode-testing.md) for the current source candidate’s scope and boundaries. OpenCode 2.2.2 and 2.3.0 have automated compatibility coverage only.
@@ -119,14 +121,14 @@ Codex / Claude Code / OpenCode / Qoder / Pi:
 /helix:propose task-filter ./requirements/task-filter.md --loop
 ```
 
-Cursor:
+Cursor / Antigravity:
 
 ```text
 /helix-init
 /helix-propose task-filter ./requirements/task-filter.md --loop
 ```
 
-Cursor uses `/helix-<command>` throughout; Codex, Claude Code, OpenCode, Qoder and Pi use `/helix:<command>`. On Qoder the nine entries come from the plugin's `hosts/qoder/skills/` thin entries rather than a native command surface, but the invocation text and arguments are the same.
+Cursor and Antigravity use `/helix-<command>` throughout; Codex, Claude Code, OpenCode, Qoder and Pi use `/helix:<command>`. On Qoder the nine entries come from the plugin's `hosts/qoder/skills/` thin entries rather than a native command surface, but the invocation text and arguments are the same.
 
 Use the [self-contained task-filter example](examples/README.md) to get a starter project, requirement and acceptance check. `--loop` runs Propose → Apply → Archive, pausing for decisions or blockers. It does not publish or deploy your code.
 

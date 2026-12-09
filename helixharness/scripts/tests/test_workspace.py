@@ -8,6 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from env_sandbox import IsolatedSettingsTestCase
 import workflow
 import workspace
 import workflow_router
@@ -16,7 +17,7 @@ import workflow_router
 PLUGIN_ROOT = Path(__file__).resolve().parents[2]
 
 
-class LiteWorkspaceOverviewContractTest(unittest.TestCase):
+class LiteWorkspaceOverviewContractTest(IsolatedSettingsTestCase):
     def setUp(self) -> None:
         self.temp_dir = tempfile.TemporaryDirectory()
         self.workspace = Path(self.temp_dir.name)

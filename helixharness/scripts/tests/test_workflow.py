@@ -13,6 +13,7 @@ from unittest import mock
 from pathlib import Path
 from unittest import mock
 
+from env_sandbox import IsolatedSettingsTestCase
 import atomic_files
 import workflow
 import workflow_router
@@ -27,7 +28,7 @@ def write(path: Path, content: str) -> None:
     path.write_text(content, encoding="utf-8")
 
 
-class LiteWorkflowCliTest(unittest.TestCase):
+class LiteWorkflowCliTest(IsolatedSettingsTestCase):
     def setUp(self) -> None:
         self.tempdir = tempfile.TemporaryDirectory()
         self.repo = Path(self.tempdir.name) / "repo"
@@ -1199,6 +1200,24 @@ must_fix_rounds: {must_fix_rounds}
         stale_approve = self.run_cli("archive-preflight", "--feature", self.feature, check=False)
         self.assertNotEqual(0, stale_approve.returncode)
         self.assertIn("invalid spec_receipt_sha256", stale_approve.stderr)
+
+        self.write_evidence(body="R-01 repair and review completed.")
+        for command, arguments in (
+            ("bug-fix", self.feature),
+            ("archive", self.feature),
+            ("propose", f"{self.feature} --loop"),
+        ):
+            with self.subTest(command=command):
+                code, routed = workflow_router.route(self.repo, command=command, arguments=arguments)
+                self.assertEqual(code, 0, routed)
+                if command == "bug-fix":
+                    self.assertEqual(routed["action"], "repair_feature")
+                    self.assertNotIn("archive", routed["plugin_stages"])
+                    self.assertEqual(routed["recommendation"], f"/helix:archive {self.feature}")
+                else:
+                    self.assertEqual(routed["stage"], "archive")
+                self.assertTrue(self.feature_dir.is_dir())
+                self.assertIn("  archive: pending", evidence.read_text())
 
     def test_repair_revision_is_a_critical_frontmatter_field(self) -> None:
         self.write_spec(status="applying")

@@ -4,7 +4,7 @@
 
 Source version: **HelixHarness 1.2.0 · helixharness-platform 1.0.0**.
 
-**A development workflow for Codex, Claude Code, Cursor, [OpenCode (macOS Stable)](opencode-testing.md) and [Qoder](../helixharness/hosts/qoder/installer.md), with a companion platform for usage dashboards, version evaluation and evolution.**
+**A development workflow for Codex, Claude Code, Cursor, [OpenCode (macOS Stable)](opencode-testing.md), [Qoder](../helixharness/hosts/qoder/installer.md) and [Antigravity (Preview)](../helixharness/hosts/antigravity/installer.md), with a companion platform for usage dashboards, version evaluation and evolution.**
 
 Take a requirement through to a verified code change: define the scope, break it into tasks, implement, test, review, and archive the result. HelixHarness gives your coding agent a reusable workflow. Requirements and progress stay in the repository so you can inspect them and resume unfinished work.
 
@@ -14,7 +14,7 @@ Propose → Apply → Archive
            └─ Tests + code review + verification evidence
 ```
 
-**9 public commands · 3 core stages · Codex / Claude Code / Cursor / [OpenCode (macOS Stable)](opencode-testing.md) / [Qoder](../helixharness/hosts/qoder/installer.md) · Single repo / multi-repo Workspace · Apache-2.0**
+**9 public commands · 3 core stages · Codex / Claude Code / Cursor / [OpenCode (macOS Stable)](opencode-testing.md) / [Qoder](../helixharness/hosts/qoder/installer.md) / [Antigravity (Preview)](../helixharness/hosts/antigravity/installer.md) · Single repo / multi-repo Workspace · Apache-2.0**
 
 Install **HelixHarness** for everyday development. Add **helixharness-platform** to observe usage and evaluate or improve **the HelixHarness framework itself**. Scenario results provide evidence about framework behavior; this is not a general business-code grading service.
 
@@ -49,7 +49,7 @@ Install **HelixHarness** for everyday development. Add **helixharness-platform**
 
 | Use case | Requirements |
 | --- | --- |
-| HelixHarness plugin | Python 3.10+, Git, and a plugin-capable Codex, Claude Code, Cursor, OpenCode installation (macOS, 2.3.2; see the [support matrix](opencode-testing.md)) or Qoder Desktop / CLI that is signed in or has its model configuration set up and works normally |
+| HelixHarness plugin | Python 3.10+, Git, and a plugin-capable Codex, Claude Code, Cursor, OpenCode installation (macOS, 2.3.2; see the [support matrix](opencode-testing.md)), Qoder Desktop / CLI or Antigravity that is signed in or has its model configuration set up and works normally |
 | Platform demo or usage dashboard | Python 3.10+, Git, and the platform's `server` dependencies |
 | Real version evaluation | Platform dependencies, a working Codex execution environment, model credentials, accessible Git repositories, and the build/test tools required by each Case |
 | Frontend previews and visual verification | Your project's Node.js, package manager, and browser tools; configure design services as needed |
@@ -92,6 +92,10 @@ After installation, open a new agent session in the application repository you w
 
 Install `helix` through **Customize → helix → Install** after the release repository is available in your Cursor marketplace. Use the [marketplace setup and optional installation paths](installation.md#cursor-preview) for administrator setup, fixed-source configuration or managed Local installation. Reload the window and open a new Agent. Cursor's nine `/helix-{command}` Skills use the same arguments and business gates as the `/helix:*` examples below. Statistics require consent and current-session identity and may be partial. Native marketplace updates are managed by Cursor; `/helix-update` supports registered managed-local installations. See [support and verification boundaries](cursor-testing.md).
 
+**Antigravity (Preview)**
+
+From a clean checkout, run `python helixharness/hosts/antigravity/install.py`. Open the target repository in Antigravity and select `/helix-init` in a new conversation. [Antigravity (Preview)](../helixharness/hosts/antigravity/installer.md)
+
 **Qoder**
 
 Build the plugin ZIP from a checkout: run `python3 scripts/package_qoder_plugin.py` in the plugin directory, then use **Extensions → Install local plugin** in the App and pick `dist/helix-<version>.zip`, or ask the assistant to install that absolute path with the App installation tool. Packaging scope and the two install entries are described in [Qoder](installation.md#qoder); the full capability boundaries are in the [Qoder install contract](../helixharness/hosts/qoder/installer.md).
@@ -100,7 +104,7 @@ Review and trust the plugin hooks in the App, then open a new session: the manif
 
 ### 2. Build Your First Feature
 
-Enter commands **in your coding agent's conversation**, not in a terminal shell. The examples below use the Codex / Claude Code / OpenCode prefix `/helix:`. In Cursor, replace that prefix with `/helix-`, keeping the command name and arguments unchanged; for example, `/helix:init` becomes `/helix-init`, and `/helix:bug-fix` becomes `/helix-bug-fix`. In Qoder, keep the name unchanged but invoke it through the `helix:<command>` skill entry rather than the slash-command menu.
+Enter commands **in your coding agent's conversation**, not in a terminal shell. The examples below use the Codex / Claude Code / OpenCode prefix `/helix:`. In Cursor and Antigravity, replace that prefix with `/helix-`, keeping the command name and arguments unchanged; for example, `/helix:init` becomes `/helix-init`, and `/helix:bug-fix` becomes `/helix-bug-fix`. In Qoder, keep the name unchanged but invoke it through the `helix:<command>` skill entry rather than the slash-command menu.
 
 Initialize your application repository:
 
@@ -171,7 +175,7 @@ python -m web_ui.demo --port 7860 --data-dir /path/to/demo-runtime
 
 | Project | Who it is for | What it does | Where it runs |
 | --- | --- | --- | --- |
-| [`helixharness/`](../helixharness/README.md) | Developers using AI coding agents | Project initialization, requirements, implementation, testing, review, and archiving | Codex / Claude Code / Cursor / [OpenCode (macOS Stable)](opencode-testing.md) / Qoder sessions and application repositories |
+| [`helixharness/`](../helixharness/README.md) | Developers using AI coding agents | Project initialization, requirements, implementation, testing, review, and archiving | Codex / Claude Code / Cursor / [OpenCode (macOS Stable)](opencode-testing.md) / Qoder / Antigravity sessions and application repositories |
 | [`helixharness-platform/`](../helixharness-platform/README.md) | Maintainers observing and improving the HelixHarness framework | Usage dashboards, version evaluation and evolution | A separate Python web service and evaluation Workers |
 
 ```mermaid
@@ -200,7 +204,7 @@ Keep three directories distinct: **HelixHarness plugin source**, **application r
 
 ## Commands
 
-There are nine public commands. `--loop` is an option on `propose`. The examples use `/helix:` for Codex / Claude Code / OpenCode; in Cursor, use the `/helix-` prefix with the same arguments; in Qoder, use the same names as the `helix:<command>` skill entries.
+There are nine public commands. `--loop` is an option on `propose`. The examples use `/helix:` for Codex / Claude Code / OpenCode; in Cursor and Antigravity, use the `/helix-` prefix with the same arguments; in Qoder, use the same names as the `helix:<command>` skill entries.
 
 | Command | Purpose | Example |
 | --- | --- | --- |
@@ -221,6 +225,8 @@ There are nine public commands. `--loop` is an option on `propose`. The examples
 ```text
 /helix:ut --packages com.example.service,com.example.controller --concurrency 2
 ```
+
+After a successful Apply and review, `bug-fix` leaves the feature active and prompts you to run `/helix:archive <feature>` manually. Only `propose` accepts the `--loop` option.
 
 `bug-fix` does not reopen an archived feature; create a new feature for subsequent changes. Coordinate Workspace revisions through the root requirement.
 
@@ -275,7 +281,7 @@ Choose a position before or after Propose, Apply or Archive, add a node or stand
 
 #### 5. Check the configuration and start a trial
 
-**Quick check** (快速验证) validates the saved workflow structure, dependencies and local files. When it reports that configuration passed and no Skill ran, select a trial agent, choose **Copy trial instructions** (复制试跑指令), and paste the result into the client session for your test project. Codex, Claude Code and OpenCode use `/helix:propose`, Cursor uses `/helix-propose`, and Qoder invokes the `helix:propose` Skill.
+**Quick check** (快速验证) validates the saved workflow structure, dependencies and local files. When it reports that configuration passed and no Skill ran, select a trial agent, choose **Copy trial instructions** (复制试跑指令), and paste the result into the client session for your test project. Codex, Claude Code and OpenCode use `/helix:propose`, Cursor and Antigravity use `/helix-propose`, and Qoder invokes the `helix:propose` Skill.
 
 ![The configuration passes its quick check and the Claude Code trial instructions are ready to copy](assets/workflow-editor/05-validate-and-trial.png)
 
@@ -470,7 +476,7 @@ Paths below are relative to your platform's base URL:
 
 ### Model Configuration
 
-For everyday plugin use, configure models in Codex / Claude Code / Cursor / [OpenCode (macOS Stable)](opencode-testing.md) or Qoder. The platform's own model configuration applies to evaluation, analysis, and other jobs it starts.
+For everyday plugin use, configure models in Codex / Claude Code / Cursor / [OpenCode (macOS Stable)](opencode-testing.md), Qoder or Antigravity. The platform's own model configuration applies to evaluation, analysis, and other jobs it starts.
 
 See [`helixharness-platform/.env.example`](../helixharness-platform/.env.example) for the template. The service reads **process environment variables and does not automatically load `.env.example`**. Inject real values into the environments running both the web service and Workers.
 
@@ -682,7 +688,7 @@ The repository contains two independently installable projects:
 ├── helixharness/
 │   ├── commands/       # Nine public command entrypoints
 │   ├── workflows/      # single/ execution and workspace/ coordination
-│   ├── hosts/          # Codex / Claude Code / Cursor / OpenCode (macOS Stable) / Qoder adapters
+│   ├── hosts/          # Codex / Claude Code / Cursor / OpenCode (macOS Stable) / Qoder / Antigravity adapters
 │   ├── skills/         # Reusable workflow methods
 │   └── scripts/        # Routing, artifact validation, and telemetry
 └── helixharness-platform/

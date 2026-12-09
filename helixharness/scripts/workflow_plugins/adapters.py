@@ -9,7 +9,15 @@ import stat
 from .contract import relative, require
 
 MAX_OUTPUT_BYTES = 1024 * 1024
-HOSTS = ('codex', 'claude-code', 'cursor', 'qoder', 'opencode', 'pi')
+HOSTS = {
+    'codex': 'Codex', 'claude-code': 'Claude Code', 'opencode': 'OpenCode',
+    'qoder': 'Qoder', 'cursor': 'Cursor', 'antigravity': 'Antigravity', 'pi': 'Pi',
+}
+
+
+def command_entry(host, command):
+    prefix = '/helix-' if host in ('cursor', 'antigravity') else '/helix:'
+    return prefix + command
 
 
 def validate_requirements(plugin):

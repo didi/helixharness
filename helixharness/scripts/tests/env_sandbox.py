@@ -11,13 +11,40 @@ directory for `Path.home()` to fall back on.
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 import os
 import shutil
 import sys
+import tempfile
+import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 # Required by the Windows C runtime to load a freshly started interpreter.
 BOOT_VARS = ("SystemRoot", "COMSPEC", "PATHEXT")
+
+
+@contextmanager
+def isolated_settings():
+    """Keep Git integrations and personal workflow settings out of synthetic repositories."""
+    with tempfile.TemporaryDirectory(prefix="helix-test-settings-") as settings, patch.dict(os.environ, {
+        "HELIXHARNESS_WORKFLOW_HOME": settings,
+        # A developer's hooks or trace2 listener may write into .git after Git exits.
+        "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_CONFIG_SYSTEM": os.devnull,
+        "GIT_CONFIG_COUNT": "0",
+        "GIT_TRACE2_EVENT": "0",
+    }):
+        os.environ.pop("GIT_CONFIG_PARAMETERS", None)
+        yield
+
+
+class IsolatedSettingsTestCase(unittest.TestCase):
+    """Use the same isolation when a fixture runs outside the bundled test runner."""
+
+    def run(self, result=None):
+        with isolated_settings():
+            return super().run(result)
 
 
 def boot_vars() -> dict[str, str]:

@@ -45,6 +45,7 @@ class CodexCommandScenariosTest(unittest.TestCase):
             "CLAUDE_CONFIG_DIR": str(self.root / "claude"),
             "HELIXHARNESS_CURSOR_HOME": str(self.root / "cursor"),
             "HELIXHARNESS_TELEMETRY_HOME": str(self.root / "telemetry"),
+            "HELIXHARNESS_WORKFLOW_HOME": str(self.root / "workflows"),
             "HELIXHARNESS_FEEDBACK_HOME": str(self.root / "feedback"),
             "HELIXHARNESS_BOUND_PLUGIN_ROOT": str(PLUGIN),
             "GIT_CONFIG_GLOBAL": os.devnull,

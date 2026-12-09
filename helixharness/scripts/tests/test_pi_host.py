@@ -63,9 +63,20 @@ class PiHostTest(unittest.TestCase):
                     self.assertEqual(result.returncode, 0, result.stderr)
                     self.assertTrue(payload[expected])
 
+    def test_pi_and_antigravity_workflow_entries_coexist(self):
+        from workflow_plugins.adapters import HOSTS, command_entry
+        from workflow_plugins.editor_validation import trial_prompts
+
+        prompts = trial_prompts(self.repo, "synthetic", "Synthetic")
+        for host, expected in (("pi", "/helix:propose"), ("antigravity", "/helix-propose")):
+            with self.subTest(host=host):
+                self.assertIn(host, HOSTS)
+                self.assertEqual(command_entry(host, "propose"), expected)
+                self.assertIn(expected, str(prompts[host]))
+
     def test_pi_and_original_hosts_resolve_their_own_resources(self):
         registry = HostRegistry.discover(PLUGIN / "hosts")
-        for host in ("pi", "claude-code", "codex", "cursor"):
+        for host in ("pi", "antigravity", "claude-code", "codex", "cursor"):
             with self.subTest(host=host):
                 manifest = registry.require(host)
                 projection = load_command_projection(manifest)

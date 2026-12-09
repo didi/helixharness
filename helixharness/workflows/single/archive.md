@@ -4,7 +4,7 @@ description: "Single Archive：校验 spec/tasks/evidence，按确认沉淀知�
 
 # Single Archive · Finalize
 
-仅当公共 Archive Router 或 Propose `--loop` 已定位当前单仓 feature 的 Archive 阶段，或 Bug Fix 已完成 Apply 后执行本工作流。内部阶段调用保留 `trigger=loop|bug-fix`，执行相同归档门禁。
+仅当公共 Archive Router 或 Propose `--loop` 已定位当前单仓 feature 的 Archive 阶段时执行本工作流。Bug Fix 完成后由用户手动调用 Archive，使用 `trigger=user_command`。
 
 Router 返回 `reason=lite_archive_telemetry_recovery` 时，业务归档已经完成；仍先读取本轮统计授权状态，然后跳过新的 Stage start、业务 preflight、知识交互和 move，直接执行第 4 节的“统计收口恢复”。
 
@@ -27,8 +27,7 @@ HelixHarness 只复用统一 consent 的当前结果，只使用当前 HelixHarn
 调用 `start` 前，先按实际入口确定唯一的 `metrics_trigger`：
 
 - 用户直接执行当前公共命令时固定为 `user_command`；
-- 由 Propose --loop 进入当前阶段时固定为 `loop`；
-- 由 Bug Fix 进入当前阶段时固定为 `bug-fix`。
+- 由 Propose --loop 进入当前阶段时固定为 `loop`。
 
 Workspace RepoJob 沿用父 Coordinator 显式传入的 `metrics_trigger`（根入口为 --loop 时为
 `loop`，直接执行 Workspace 命令时为 `user_command`）。`invocation_trigger=agent_workflow`
@@ -39,12 +38,12 @@ Workspace RepoJob 沿用父 Coordinator 显式传入的 `metrics_trigger`（根�
 在定位 feature 后、进入归档门禁前，执行：
 
 ```bash
-{helix_python} "{plugin_root}/scripts/metrics.py" --repo-root "{repo_root}" --platform "{current_platform}" start --feature "{feature}" --stage archive --trigger "{metrics_trigger}" --route-reason "{router_reason|loop_orchestrated|bug_fix_active}"
+{helix_python} "{plugin_root}/scripts/metrics.py" --repo-root "{repo_root}" --platform "{current_platform}" start --feature "{feature}" --stage archive --trigger "{metrics_trigger}" --route-reason "{router_reason|loop_orchestrated}"
 ```
 
 `reason=lite_archive_telemetry_recovery` 时不执行本节的 `start`，按第 4 节恢复既有 Archive Stage。
 
-`router_reason` 取公共 Router 本轮返回的受控 `reason`；Propose --loop 固定为 `loop_orchestrated`，Bug Fix 固定为 `bug_fix_active`。同步 recorder 按上一步解析后的有效 consent 写 HelixHarness Ledger 和私有 Workflow Trace；阶段结束后由独立 Runtime 异步补充宿主数据，不得阻塞 Archive。知识更新等用户确认只暂停业务交互，保持同一个 Stage Entry 与 `attempt`，不得 `finish` 或重新 `start`；用户回答和 Agent 回复由异步 Supplement 按顺序聚合。只有用户明确重新执行入口命令才创建新 Entry 并递增 `attempt`。门禁失败使用 `blocked + prerequisite_missing`，其他失败使用对应受控 failure code。
+`router_reason` 取公共 Router 本轮返回的受控 `reason`；Propose --loop 固定为 `loop_orchestrated`。同步 recorder 按上一步解析后的有效 consent 写 HelixHarness Ledger 和私有 Workflow Trace；阶段结束后由独立 Runtime 异步补充宿主数据，不得阻塞 Archive。知识更新等用户确认只暂停业务交互，保持同一个 Stage Entry 与 `attempt`，不得 `finish` 或重新 `start`；用户回答和 Agent 回复由异步 Supplement 按顺序聚合。只有用户明确重新执行入口命令才创建新 Entry 并递增 `attempt`。门禁失败使用 `blocked + prerequisite_missing`，其他失败使用对应受控 failure code。
 
 <!-- helixharness:lifecycle-boundaries -->
 <!-- helixharness:plugin-execution:resource-agent -->
@@ -201,7 +200,7 @@ Workspace RepoJob 沿用父 Coordinator 显式传入的 `metrics_trigger`（根�
 
 ### 最终交付选择
 
-业务归档成功后必须进入本选择门，不以 telemetry consent、finish 的 `recorded|skipped|失败` 或 eval-log 是否已提交决定是否询问推送。统计状态只决定本轮是否允许提交 Ledger。该规则统一适用于普通 Archive、Propose `--loop`、Bug Fix 及 Workspace 子仓的 Single Archive。
+业务归档成功后必须进入本选择门，不以 telemetry consent、finish 的 `recorded|skipped|失败` 或 eval-log 是否已提交决定是否询问推送。统计状态只决定本轮是否允许提交 Ledger。该规则统一适用于普通 Archive、Propose `--loop` 及 Workspace 子仓的 Single Archive。
 
 先通过 `archive-code-scope --feature "{feature}" --completed` 和 `archive-git-state` 重新校验本次封存范围及 Git 状态。范围无法验证、发生漂移、分支变化或存在 Git operation 时停止交付并报告真实原因，不回滚业务归档。以最新的 `working_tree_paths` 判断是否有待提交代码，不依赖此前是否保存了 deferred 标记。
 

@@ -4,7 +4,7 @@
 
 ## Requirements
 
-Python 3.10+, Git and a plugin-capable Codex, Claude Code, Cursor, OpenCode installation (macOS, 2.3.2; see the [support matrix](opencode-testing.md)), Qoder Desktop / CLI or Pi Coding Agent are required. Make sure the host is signed in or has its model configuration set up and is working normally. The platform is optional. Cursor desktop support follows the release scope and limitations below; Qoder installs through a locally built plugin ZIP because the App has no marketplace CLI.
+Python 3.10+, Git and a plugin-capable Codex, Claude Code, Cursor, OpenCode installation (macOS, 2.3.2; see the [support matrix](opencode-testing.md)), Qoder Desktop / CLI, Pi Coding Agent or Antigravity are required. Make sure the host is signed in or has its model configuration set up and is working normally. The platform is optional. Cursor desktop support follows the release scope and limitations below; Qoder installs through a locally built plugin ZIP because the App has no marketplace CLI.
 
 HelixHarness supports Pi Coding Agent 1.7.0 on macOS. Install Pi’s required Node.js runtime and the [dedicated local package](#pi-coding-agent).
 
@@ -12,7 +12,7 @@ The shared runtime supports macOS, native Windows and Linux; see [platform suppo
 
 Unless marked PowerShell, the examples use Bash/Zsh. `didi/helixharness` is the planned public repository; remote commands become usable after its publication. For testing before publication or modifying the plugin, use [developer installation](#developer-installation).
 
-This edition uses only the HelixHarness identifiers: `helix@helixharness-marketplace`, logical `/helix:*` commands (Cursor: `/helix-{command}`), `.helixharness/`, `helixharness.workspace.yaml`, and `HELIXHARNESS_*` environment variables. It does not recognize or migrate identifiers, configuration or runtime data from previous branding. Initialize a fresh application copy when validating this edition.
+This edition uses only the HelixHarness identifiers: `helix@helixharness-marketplace`, logical `/helix:*` commands (Cursor and Antigravity use `/helix-{command}`), `.helixharness/`, `helixharness.workspace.yaml`, and `HELIXHARNESS_*` environment variables. It does not recognize or migrate identifiers, configuration or runtime data from previous branding. Initialize a fresh application copy when validating this edition.
 
 ## Install from GitHub after publication
 
@@ -50,6 +50,10 @@ Pi uses the shared workflows, isolated RPC jobs, read-only reviewers and the `he
 HelixHarness 正式支持 macOS 上的 Pi Coding Agent 1.7.0，需要 Pi 对应的 Node.js、Python 3.10+ 和 Git。从已下载源码的 `helixharness/` 子目录执行上述构建与安装命令；构建目录须位于源码外且尚不存在。项目作用域改在业务仓库执行 `pi install -l`，保留本地包目录，完成项目信任后新会话或 `/reload`。输入 `/helix:` 补全选择 `/helix:status`，确认正式预检、实际安装路径与只读结果；Status 不调用模型，九个命令均保持 `/helix:xxx`。
 
 Pi 提供公共工作流、独立 RPC 子任务和只读评审，通过 `helix_skill` 加载方法。授权统计仅记录阶段事实。原生 token 和工具调用总数、退出统计清理、自动升级和完整 D2C 尚不支持。在同一系统账户混用 Pi 和其他宿主的统计时，Pi 可能导致其他宿主尚未上报的记录丢失。需要两边都上报时，请使用不同的系统账户。Windows 可通过 PowerShell 和 Git for Windows Bash 运行，交互终端与真实模型工作流仍待实机验收。同一安装作用域的手动升级和回退步骤见 [Pi 安装说明](../helixharness/hosts/pi/installer.md)。
+
+## Antigravity (Preview)
+
+Clone `feature/antigravity-1.2.0` to test the preview, or clone `main` once it contains Antigravity support. From the repository root, run `python helixharness/hosts/antigravity/install.py` and check `agy plugin list --json`. Start a new session in your project and invoke `/helix-init`. [GitHub clone commands and Antigravity installation steps](../helixharness/hosts/antigravity/installer.md)
 
 ## OpenCode local-directory installation (verified with 2.3.2)
 

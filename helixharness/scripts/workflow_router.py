@@ -178,6 +178,9 @@ def route(repo: Path, *, command: str, feature: str | None = None,
             else:
                 if not positionals:
                     first_positional_quoted = quoted[index]
+                # Once the bug description starts, flags belong to its reproduction steps.
+                if command == 'bug-fix' and (positionals or (feature is not None and token != feature)):
+                    literal = True
                 positionals.append(token)
             index += 1
         argument_feature = marked_feature
@@ -260,9 +263,10 @@ def route(repo: Path, *, command: str, feature: str | None = None,
                 raise RouterError('bug_fix_stage_invalid')
             # The workflow's repair-preflight decides whether to resume persisted
             # repair state or request a source. Missing source is not a route error.
-            stages = {stage: _plugin_stage(repo, feature, stage) for stage in ('propose', 'apply', 'archive')}
+            stages = {stage: _plugin_stage(repo, feature, stage) for stage in ('propose', 'apply')}
             return 0, {**base, 'action': 'repair_feature', 'reason': 'bug_fix_active', 'plugin_stages': stages,
                        'execution_scope': 'single', 'workflow': 'workflows/single/bug-fix.md',
+                       'recommendation': f'/helix:archive {shlex.quote(feature)}',
                        'workflow_arguments': shlex.join([feature, *positionals])}
         else:
             if status == 'planning':

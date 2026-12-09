@@ -405,12 +405,14 @@ class BoundaryTests(unittest.TestCase):
         self.assertEqual(result.returncode, expected, result.stdout + result.stderr)
         return json.loads(result.stdout)
 
-    def execute(self, side, core, host='codex'):
+    def execute(self, side, core, host):
         args = (side + '-core', '--core', core, '--host', host)
         handoff = self.cli(*args)
         self.assertEqual(handoff.get('action'), 'execute_skill', handoff)
         self.assertEqual(self.cli(*args)['request_id'], handoff['request_id'])
         request = json.loads(Path(handoff['request_file']).read_text(encoding='utf-8'))
+        execution_request = Path(handoff['request_file']).with_name('request.json')
+        self.assertEqual(json.loads(execution_request.read_text(encoding='utf-8'))['host'], host)
         self.assertEqual(Path(request['repo_root']).resolve(), self.repo.resolve())
         self.assertIn('verify.py', Path(request['entry_file']).read_text())
         checked = subprocess.run([sys.executable, str(Path(request['resource_root']) / 'verify.py')],
@@ -428,25 +430,27 @@ class BoundaryTests(unittest.TestCase):
         result = self.core.run_cli(*args, check=False)
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
 
-    def exercise_workflow(self):
+    def exercise_workflow(self, host=None):
         code, selected = route(self.repo, command='propose', arguments=self.feature + ' implement')
         self.assertEqual(code, 0, selected)
         self.assertEqual(selected['plugin_execution'], 'enabled')
-        self.execute('before', 'propose')
+        guidance = self.cli('next-steps', '--host', 'antigravity')['guidance']
+        self.assertEqual(guidance['primary']['command'], '/helix-propose ' + self.feature)
+        self.execute('before', 'propose', host or 'codex')
         self.core.write_spec(status='ready')
         self.core.write_tasks(status='ready', rows='| T-01 | Check sample | AC-01 | — | pending |')
-        self.execute('after', 'propose', 'claude-code')
-        self.execute('before', 'apply.implementation', 'cursor')
+        self.execute('after', 'propose', host or 'claude-code')
+        self.execute('before', 'apply.implementation', host or 'cursor')
         self.core_command('bind-apply', '--feature', self.feature)
         self.core.write_spec(status='implemented')
         tasks = self.core.feature_dir / 'tasks.md'
         tasks.write_text(tasks.read_text().replace('status: ready', 'status: completed').replace('| pending |', '| completed |'))
         self.core.write_evidence()
-        self.execute('after', 'apply.finalize', 'opencode')
-        self.execute('before', 'archive', 'qoder')
+        self.execute('after', 'apply.finalize', host or 'opencode')
+        self.execute('before', 'archive', host or 'qoder')
         self.core_command('archive-preflight', '--feature', self.feature)
         self.finalize_archive()
-        self.execute('after', 'archive')
+        self.execute('after', 'archive', host or 'antigravity')
         view = feature_view(self.repo, self.feature)
         self.assertEqual(view['status'], 'archived')
         plugins = [node for node in view['nodes'] if node['kind'] == 'plugin']
@@ -544,14 +548,14 @@ class BoundaryTests(unittest.TestCase):
                 if host == 'qoder':
                     self.assertEqual(entry, '调用 HelixHarness 的 helix:propose Skill，传入参数：')
                 else:
-                    self.assertEqual(entry, '/helix-propose' if host == 'cursor' else '/helix:propose')
+                    self.assertEqual(entry, '/helix-propose' if host in ('cursor', 'antigravity') else '/helix:propose')
                 self.assertRegex(feature, r'^workflow-check-\d{8}-\d{6}$')
                 self.assertEqual(requirement, feature + '-requirement.md')
                 copy_button.click()
                 expect(copy_button).to_have_text('已复制，可粘贴到 AI 对话')
                 self.assertEqual(page.evaluate('navigator.clipboard.readText()'), prompt)
             page.locator('#workflowCheckDialog button[data-close]').last.click()
-            self.exercise_workflow()
+            self.exercise_workflow(host='antigravity')
             page.locator('#executionsNav').click()
             expect(page.locator('#executionRuns')).to_contain_text(self.feature)
             expect(page.locator('#executionDetail .is-plugin .execution-passed')).to_have_count(6)
