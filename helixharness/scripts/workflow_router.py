@@ -263,9 +263,10 @@ def route(repo: Path, *, command: str, feature: str | None = None,
                 raise RouterError('bug_fix_stage_invalid')
             # The workflow's repair-preflight decides whether to resume persisted
             # repair state or request a source. Missing source is not a route error.
-            stages = {stage: _plugin_stage(repo, feature, stage) for stage in ('propose', 'apply', 'archive')}
+            stages = {stage: _plugin_stage(repo, feature, stage) for stage in ('propose', 'apply')}
             return 0, {**base, 'action': 'repair_feature', 'reason': 'bug_fix_active', 'plugin_stages': stages,
                        'execution_scope': 'single', 'workflow': 'workflows/single/bug-fix.md',
+                       'recommendation': f'/helix:archive {shlex.quote(feature)}',
                        'workflow_arguments': shlex.join([feature, *positionals])}
         else:
             if status == 'planning':

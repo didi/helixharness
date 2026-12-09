@@ -110,7 +110,7 @@ WARN:telemetry_user_scope_disabled
 
 - 单仓 Init 在展示开启选项前展示下方固定说明；Workspace Init 不处理子仓授权，不创建根 Ledger。
 - Propose 的用户直接入口、`propose --loop` 实际进入 Propose，或 Bug Fix 因契约修订进入 Propose 时，只有 `prompt_due=true` 才展示说明及有序 `allowed_actions[]`。有效缓存直接复用。
-- Apply/Archive 只读取 resolver 返回的 `effective_mode`，不因无缓存或提醒到期补问、不调用 choose。Loop/Bug Fix 从 Apply/Archive 续跑也不补问；已有有效 enabled 继续有效，disabled 继续关闭。
+- Apply/Archive 只读取 resolver 返回的 `effective_mode`，不因无缓存或提醒到期补问、不调用 choose。Propose --loop 从 Apply/Archive 续跑、Bug Fix 从 Apply 续跑时也不补问；已有有效 enabled 继续有效，disabled 继续关闭。
 - 其他自动 Agent 调用不代替用户确认，不弹授权/安装交互；未注册宿主不询问。
 - 统计授权单选使用宿主支持的结构化单选能力；只有宿主不支持时才用编号文本。逐项保留 resolver 的 label、description 和顺序，调用 `choose --action {id} --user-confirmed`，不得猜测 scope/mode。推荐或默认选项不是授权。此要求不扩展到业务需求交互。
 - Python 不可用时遵循 `reference/runtime-preflight.md`，暂不展示统计问询，也不手写缓存。恢复运行依赖并复检后重新调用 resolve，按返回的授权状态和提醒周期决定是否询问，地址诊断不阻止问询；安装 Python 不代表授权统计。

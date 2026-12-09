@@ -135,7 +135,21 @@ class PublicRouterTest(IsolatedSettingsTestCase):
                 self.assertEqual((code, result['action']), (0, 'repair_feature'))
                 self.assertEqual(result['workflow_arguments'], 'demo')
                 self.assertEqual(result['workflow'], 'workflows/single/bug-fix.md')
+                self.assertEqual(set(result['plugin_stages']), {'propose', 'apply'})
+                self.assertEqual(result['recommendation'], '/helix:archive demo')
+                self.assertFalse(result['loop_requested'])
                 self.assertEqual(before, {str(p): p.read_bytes() for p in self.repo.rglob('*') if p.is_file()})
+
+    def test_loop_option_is_exclusive_to_propose(self):
+        self.feature('ready')
+        for command in ('bug-fix', 'apply', 'archive'):
+            with self.subTest(command=command):
+                code, result = self.run_route('demo --loop', command)
+                self.assertEqual((code, result['reason']), (2, 'option_not_supported'))
+        code, result = self.run_route('demo reproduce with tool --loop', 'bug-fix')
+        self.assertEqual(code, 0)
+        self.assertFalse(result['loop_requested'])
+        self.assertEqual(result['workflow_arguments'], 'demo reproduce with tool --loop')
 
     def test_bug_fix_target_only_preserves_workspace_and_finalizing_guards(self):
         self.feature('completed')

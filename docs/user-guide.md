@@ -226,6 +226,8 @@ There are nine public commands. `--loop` is an option on `propose`. The examples
 /helix:ut --packages com.example.service,com.example.controller --concurrency 2
 ```
 
+After a successful Apply and review, `bug-fix` leaves the feature active and prompts you to run `/helix:archive <feature>` manually. Only `propose` accepts the `--loop` option.
+
 `bug-fix` does not reopen an archived feature; create a new feature for subsequent changes. Coordinate Workspace revisions through the root requirement.
 
 ### Inspect Progress and Change Settings

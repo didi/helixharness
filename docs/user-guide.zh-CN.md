@@ -227,6 +227,8 @@ flowchart LR
 /helix:ut --packages com.example.service,com.example.controller --concurrency 2
 ```
 
+`bug-fix` 在 Apply 和评审通过后保留活跃需求，提示手动执行 `/helix:archive <feature>`。只有 `propose` 支持 `--loop` 选项。
+
 已归档需求不会被 `bug-fix` 重新打开；后续变更应新建需求。Workspace 的修订应通过根需求协调参与仓库。
 
 ### 查看进度与修改配置

@@ -1,12 +1,12 @@
 ---
-description: "Active Single Bug Fix：加载问题来源，追加 Repair Revision，重做 Apply/Review 并继续 Archive。"
+description: "Active Single Bug Fix：加载问题来源，追加 Repair Revision，重做 Apply/Review，完成后提示手动归档。"
 ---
 
 # Single Bug Fix · Active Repair
 
 仅当公共 `/helix:bug-fix` 的确定性 Router 返回 `action=repair_feature`、`reason=bug_fix_active` 且 workflow 指向本文件时执行。只修改原 `docs/specs/active/{feature}/`；不创建新 feature，不支持 completed、Archive finalizing、其他流程或旧 description-only Bug Fix。
 
-进入单仓 Propose、Apply 或 Archive 子阶段时，从 Router 的 `plugin_stages` 传递对应阶段的 `plugin_execution`。若为 `enabled`，读取该项的 `plugin_runtime` 与 `workflow` 并执行对应边界，保留 Bug Fix 的原需求和修订身份；其余阶段沿用下文正文。
+进入单仓 Propose 或 Apply 子阶段时，从 Router 的 `plugin_stages` 传递对应阶段的 `plugin_execution`。若为 `enabled`，读取该项的 `plugin_runtime` 与 `workflow` 并执行对应边界，保留 Bug Fix 的原需求和修订身份；其余阶段沿用下文正文。
 
 ## 1. Repair preflight
 
@@ -22,7 +22,7 @@ Git operation、正在执行的 task、不同修订的未完成 Repair state 或
 
 - `repair_state=null`：请求问题来源并暂停；保留 target，收到来源后继续第 2 节，不从旧聊天、locator 或文件语义猜测，也不创建空修订。
 - `repair_state.status=in_progress`：复用原 `repair_key`、`source_sha256`、`repair_kind` 与 `repair_revision`。跳过第 2 节重新加载 source 和第 3 节重新选择 kind，检查已保存的 Spec/Tasks 修订事实，然后继续第 4 节同一修订的编辑与 rebind；不得重复追加已有 revision/task。若中断前尚未保存必要业务事实，只请求缺少的事实，不以哈希推测内容。
-- `repair_state.status=bound`：修订已绑定，跳过第 2～4 节，不再次 begin/rebind、追加 revision 或重写旧任务。Spec 为 `ready|applying` 时直接进入第 5 节 Apply；Spec 为 `implemented` 时先运行 `archive-preflight`，通过则直接进入 Archive，未通过则按既有 Apply 恢复合同补齐测试/Review/Evidence，不把旧 APPROVE 当作最新验证。
+- `repair_state.status=bound`：修订已绑定，跳过第 2～4 节，不再次 begin/rebind、追加 revision 或重写旧任务。Spec 为 `ready|applying` 时直接进入第 5 节 Apply；Spec 为 `implemented` 时先运行 Apply 收尾的 `archive-preflight --plugin-core apply.finalize`，通过后继续 Apply 的收尾（包括已启用的 `after-core apply.finalize` 边界），再执行第 5 节的完成提示并停止，未通过则按既有 Apply 恢复合同补齐测试/Review/Evidence，不把旧 APPROVE 当作最新验证。
 
 恢复中必须校验 Spec/Tasks 身份；`bound` 的修订号必须与当前 Repair state 一致，`in_progress` 允许修订尚未完整写入并由原 rebind 门禁校验。损坏、冲突或前置失败时停止，不手工重建私有状态。显式提供 source 时仍按第 2 节计算身份，相同 key 复用原修订，不同 key 遵循原并发门禁。
 
@@ -35,7 +35,7 @@ source_sha256 = SHA-256(canonical content)
 repair_key = SHA-256(feature + "\n" + canonical content)
 ```
 
-绝对本机路径不得写入 Spec、Tasks、Evidence 或 telemetry；只允许在本轮诊断中展示安全的 repo-relative locator 或 URL origin/path。相同 `repair_key` 且 Repair state 未完成时按第 1 节相同的状态分支恢复原 revision；不同 key 只能在上一 revision 已完成时创建下一 revision。已经完成的相同修订只报告已处理；再次发生必须提供新的复现事实形成新的 canonical content，不提供 `--new-occurrence` 旁路。
+绝对本机路径不得写入 Spec、Tasks、Evidence 或 telemetry；只允许在本轮诊断中展示安全的 repo-relative locator 或 URL origin/path。相同 `repair_key` 且 Repair state 未完成时按第 1 节相同的状态分支恢复原 revision；不同 key 只能在上一 revision 已完成时创建下一 revision。已经完成的相同修订按第 5 节提示手动归档并停止；再次发生必须提供新的复现事实形成新的 canonical content，不提供 `--new-occurrence` 旁路。
 
 ## 3. 调查并选择修订分支
 
@@ -85,11 +85,11 @@ repair_key = SHA-256(feature + "\n" + canonical content)
 
 该命令执行 CAS、业务锁、revision 连续性和旧任务保护：planning/ready 回到 `ready`；applying/implemented 回到 `applying`，只更新 Apply Spec receipt，保留最初 `apply_baseline_head` 与 baseline manifest，并使旧 Review state 失效。drift、并发或 row 不匹配一律停止，不用 Agent 手工改私有状态。
 
-## 5. 继续 Apply 与 Archive
+## 5. 完成 Apply 并提示手动归档
 
 直接完整读取 `workflows/single/apply.md`，以 `trigger=bug-fix`、`route_reason=bug_fix_active` 从新增 pending task 继续。最终 Review Scope 必须覆盖首次 Apply baseline 到修复后最终 HEAD，而不是只审 repair delta；重新运行最新完整测试和两个隔离 Review 轴，再原子替换 `verify-report.md`。
 
-Apply 成功后直接完整读取 `workflows/single/archive.md` 完成 Finalize。不得嵌套调用公共 Propose/Apply/Archive，也不创建 wrapper Entry；进入的每个阶段各记录一个 `trigger=bug-fix` Stage Entry。任一阶段 failed/blocked 后立即停止，再次执行同 target（可不重复 source）从 Repair state 和第一个未完成阶段继续。
+Apply 的门禁与收尾全部完成后，保留 `docs/specs/active/{feature}/` 和 Evidence 的 `archive: pending`。将 Router 的 `recommendation`（`/helix:archive {feature}`）按当前宿主入口展示为手动下一步，然后结束本次 Bug Fix。不得嵌套调用公共 Propose/Apply/Archive，也不创建 wrapper Entry；进入的每个阶段各记录一个 `trigger=bug-fix` Stage Entry。任一阶段 failed/blocked 后立即停止，再次执行同 target（可不重复 source）从 Repair state 和第一个未完成阶段继续。
 
 ## 不变量
 

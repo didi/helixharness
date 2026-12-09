@@ -1201,6 +1201,24 @@ must_fix_rounds: {must_fix_rounds}
         self.assertNotEqual(0, stale_approve.returncode)
         self.assertIn("invalid spec_receipt_sha256", stale_approve.stderr)
 
+        self.write_evidence(body="R-01 repair and review completed.")
+        for command, arguments in (
+            ("bug-fix", self.feature),
+            ("archive", self.feature),
+            ("propose", f"{self.feature} --loop"),
+        ):
+            with self.subTest(command=command):
+                code, routed = workflow_router.route(self.repo, command=command, arguments=arguments)
+                self.assertEqual(code, 0, routed)
+                if command == "bug-fix":
+                    self.assertEqual(routed["action"], "repair_feature")
+                    self.assertNotIn("archive", routed["plugin_stages"])
+                    self.assertEqual(routed["recommendation"], f"/helix:archive {self.feature}")
+                else:
+                    self.assertEqual(routed["stage"], "archive")
+                self.assertTrue(self.feature_dir.is_dir())
+                self.assertIn("  archive: pending", evidence.read_text())
+
     def test_repair_revision_is_a_critical_frontmatter_field(self) -> None:
         self.write_spec(status="applying")
         self.write_tasks(status="applying")

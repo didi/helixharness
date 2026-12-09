@@ -13,7 +13,7 @@
 - `/helix:propose <name> <requirement-or-path> --loop`：自动串联 Propose → Apply → Archive；同名 `propose <name> --loop` 续跑。
 - `/helix:apply <name>`：逐项实现、测试和代码评审。
 - `/helix:archive <name>`：核验收据、更新知识并归档。
-- `/helix:bug-fix <name> <description>`：修订尚未归档的单仓需求。
+- `/helix:bug-fix <name> <description>`：修订尚未归档的单仓需求，Apply 通过后提示手动执行 Archive。
 - `/helix:ut`：扫描后选择包与并发，生成和维护单测；也支持显式参数。
 - `/helix:update`：检查并更新当前宿主已配置的插件源。
 - `/helix:status [name]`：只读查看需求进度、阻塞原因与建议命令；`--completed` 查已归档需求。
