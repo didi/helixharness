@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from env_sandbox import IsolatedSettingsTestCase
 from workflow_router import route
 from workflow_target import resolve_workflow_target, WorkflowTargetError
 from workflow import WorkflowError
@@ -12,7 +13,7 @@ from host_runtime import HostRegistry
 
 ROOT = Path(__file__).resolve().parents[2]
 
-class PublicRouterTest(unittest.TestCase):
+class PublicRouterTest(IsolatedSettingsTestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
@@ -83,6 +84,20 @@ class PublicRouterTest(unittest.TestCase):
         path=self.repo/'docs/specs/completed/demo';path.mkdir(parents=True)
         self.assertEqual(self.run_route('demo --loop')[1]['reason'],'feature_already_archived')
 
+    def test_bug_fix_preserves_command_arguments_in_reproduction_steps(self):
+        self.feature('ready')
+        description = '用 node --test -- "case with spaces.js" 复现'
+        for feature, arguments in (
+            (None, f'demo {description}'),
+            ('demo', description),
+            ('demo', f'demo {description}'),
+            (None, f'demo -- {description}'),
+        ):
+            with self.subTest(feature=feature, arguments=arguments):
+                code, result = route(self.repo, command='bug-fix', feature=feature, arguments=arguments)
+                self.assertEqual((code, result['action']), (0, 'repair_feature'))
+                self.assertEqual(shlex.split(result['workflow_arguments']), ['demo', *shlex.split(description)])
+
     def test_explicit_workspace_revision_routes_to_propose_without_writes(self):
         (self.repo / 'helixharness.workspace.yaml').write_text('repos: []\n')
         for status in ('planning', 'ready', 'applying', 'implemented'):
@@ -120,7 +135,21 @@ class PublicRouterTest(unittest.TestCase):
                 self.assertEqual((code, result['action']), (0, 'repair_feature'))
                 self.assertEqual(result['workflow_arguments'], 'demo')
                 self.assertEqual(result['workflow'], 'workflows/single/bug-fix.md')
+                self.assertEqual(set(result['plugin_stages']), {'propose', 'apply'})
+                self.assertEqual(result['recommendation'], '/helix:archive demo')
+                self.assertFalse(result['loop_requested'])
                 self.assertEqual(before, {str(p): p.read_bytes() for p in self.repo.rglob('*') if p.is_file()})
+
+    def test_loop_option_is_exclusive_to_propose(self):
+        self.feature('ready')
+        for command in ('bug-fix', 'apply', 'archive'):
+            with self.subTest(command=command):
+                code, result = self.run_route('demo --loop', command)
+                self.assertEqual((code, result['reason']), (2, 'option_not_supported'))
+        code, result = self.run_route('demo reproduce with tool --loop', 'bug-fix')
+        self.assertEqual(code, 0)
+        self.assertFalse(result['loop_requested'])
+        self.assertEqual(result['workflow_arguments'], 'demo reproduce with tool --loop')
 
     def test_bug_fix_target_only_preserves_workspace_and_finalizing_guards(self):
         self.feature('completed')
@@ -237,4 +266,4 @@ class PublicRouterTest(unittest.TestCase):
             for key in host.adapters:
                 if host.adapter_reference(key).kind=='python':
                     host.load_python_adapter(key)
-        self.assertEqual(set(registry.supported_ids()),{'codex','claude-code','cursor','opencode','qoder'})
+        self.assertEqual(set(registry.supported_ids()),{'codex','claude-code','cursor','opencode','qoder','pi','antigravity'})

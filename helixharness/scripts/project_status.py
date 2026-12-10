@@ -107,7 +107,9 @@ def inspect_feature(repo: Path, feature: str, state: str = 'active', *,
                 check = workspace_completed_preflight if state == 'completed' else workspace_archive_preflight
             else:
                 check = completed_archive_preflight if state == 'completed' else archive_preflight
-            check(repo, feature)
+            from workflow_plugins.runtime import inspection
+            with inspection():
+                check(repo, feature)
             result['archive_check'] = 'passed'
             if state == 'completed':
                 result['status'] = 'archived'

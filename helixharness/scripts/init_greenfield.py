@@ -27,6 +27,7 @@ INIT_FILES = {
     *CLAUDE_LINTER_RUNTIME,
     STATE_PATH, '.codex/hooks.json', '.claude/settings.json',
     '.cursor/hooks.json', '.cursor/settings.json',
+    '.pi/settings.json',
     'docs/harness/linters/invariant-check.py', 'docs/harness/linters/invariant-check.sh',
     'docs/harness/linters/spec-sync-check.py', 'docs/harness/linters/spec-sync-check.sh',
 }

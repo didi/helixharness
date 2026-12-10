@@ -2,9 +2,9 @@
 
 [English](user-guide.md) | **简体中文**
 
-当前版本：**HelixHarness 1.1.0 · helixharness-platform 1.0.0**。
+当前版本：**HelixHarness 1.2.0 · helixharness-platform 1.0.0**。
 
-**面向 Codex、Claude Code、Cursor、[OpenCode（macOS Stable）](opencode-testing.md) 与 [Qoder](../helixharness/hosts/qoder/installer.md) 的研发工作流，以及提供数据看板、版本评测与自进化的配套平台。**
+**面向 Codex、Claude Code、Cursor、[OpenCode（macOS Stable）](opencode-testing.md)、[Qoder](../helixharness/hosts/qoder/installer.md) 与 [Antigravity (Preview)](../helixharness/hosts/antigravity/installer.md) 的研发工作流，以及提供数据看板、版本评测与自进化的配套平台。**
 
 从一个需求到有验证依据的代码变更：明确边界、拆分任务、实现、测试、评审，再把结果归档到项目中。HelixHarness 将这些步骤作为可复用的工作流交给编码助手，需求和执行进度保存在仓库里，便于检查和续跑。
 
@@ -14,7 +14,7 @@ Propose → Apply → Archive
            └─ 测试 + 代码评审 + 验证依据
 ```
 
-**9 个公开命令 · 3 个核心阶段 · Codex / Claude Code / Cursor / [OpenCode（macOS Stable）](opencode-testing.md) / [Qoder](../helixharness/hosts/qoder/installer.md) · 单仓 / 多仓 Workspace · Apache-2.0**
+**9 个公开命令 · 3 个核心阶段 · Codex / Claude Code / Cursor / [OpenCode（macOS Stable）](opencode-testing.md) / [Qoder](../helixharness/hosts/qoder/installer.md) / [Antigravity (Preview)](../helixharness/hosts/antigravity/installer.md) · 单仓 / 多仓 Workspace · Apache-2.0**
 
 只做日常开发，安装 **HelixHarness** 即可。需要观测使用情况、评测和改进 **HelixHarness 框架本身**，再运行 **helixharness-platform**。开发场景的结果用于判断框架行为，平台不是通用的业务代码评分服务。
 
@@ -36,7 +36,7 @@ Propose → Apply → Archive
 
 - [快速开始](#快速开始)
 - [两个项目的关系](#两个项目的关系)
-- [命令参考与工作流](#命令参考)
+- [命令参考与工作流](#命令参考) · [本地工作流插件](#本地工作流插件)
 - [多仓 Workspace](#多仓-workspace) · [前端开发](#前端开发)
 - [接入使用数据](#接入使用数据) · [问题反馈](#问题反馈)
 - [模型配置](#模型配置) · [版本评测](#版本评测) · [自进化](#自进化)
@@ -50,7 +50,7 @@ Propose → Apply → Archive
 
 | 用途 | 要求 |
 | --- | --- |
-| 使用 HelixHarness | Python 3.10+、Git，以及支持插件的 Codex、Claude Code、Cursor、OpenCode（macOS、2.3.2；见[支持矩阵](opencode-testing.md)）或 Qoder Desktop / CLI；宿主已完成登录或模型配置，能够正常使用 |
+| 使用 HelixHarness | Python 3.10+、Git，以及支持插件的 Codex、Claude Code、Cursor、OpenCode（macOS、2.3.2；见[支持矩阵](opencode-testing.md)）、Qoder Desktop / CLI 或 Antigravity；宿主已完成登录或模型配置，能够正常使用 |
 | 运行平台 Demo / 使用看板 | Python 3.10+、Git；安装平台 `server` 依赖 |
 | 真实版本评测 | 平台依赖、可用的 Codex 执行环境、模型凭据、可访问的 Git 仓库，以及 Case 所需的构建与测试工具 |
 | 前端预览与视觉验证 | 项目自身的 Node.js、包管理器及浏览器工具；设计服务按实际使用情况配置 |
@@ -93,6 +93,10 @@ OpenCode 适配使用原生工具和会话 Hook，但未提供等价的 SessionS
 
 发行仓库已加入可访问的 Cursor 市场后，通过 **Customize → helix → Install** 安装。管理员配置、高级固定来源配置及托管 Local 安装见[市场安装与可选路径](installation.md#cursor-preview)。安装后重载窗口并新建 Agent。Cursor 的九个 `/helix-{command}` Skill 与下文 `/helix:*` 示例使用相同参数和业务门禁。统计需授权及本次会话身份，数据可能为 partial。原生市场更新由 Cursor 管理，`/helix-update` 支持已登记的托管 Local。详见[支持与验证边界](cursor-testing.md)。
 
+**Antigravity（Preview）**
+
+在干净源码副本执行 `python helixharness/hosts/antigravity/install.py`。在 Antigravity 中打开目标仓库，在新会话中选择 `/helix-init`。[Antigravity (Preview)](../helixharness/hosts/antigravity/installer.md)
+
 **Qoder**
 
 Qoder 通过源码副本构建的插件 ZIP 安装：在插件目录执行 `python3 scripts/package_qoder_plugin.py`，然后在 App 内选择 **扩展 → 安装本地插件** 并指定 `dist/helix-<version>.zip`，或让助手用 App 安装工具按该绝对路径安装。打包范围与两种安装入口见 [Qoder 安装流程](installation.md#qoder)，完整能力边界见 [Qoder 安装合同](../helixharness/hosts/qoder/installer.md)。
@@ -101,7 +105,7 @@ Qoder 通过源码副本构建的插件 ZIP 安装：在插件目录执行 `pyth
 
 ### 2. 完成第一个需求
 
-命令应**输入到编码助手会话中**，不是终端 Shell 命令。以下示例使用 Codex / Claude Code / OpenCode 的 `/helix:` 前缀；在 Cursor 中将该前缀替换为 `/helix-`，命令名和参数保持不变。例如 `/helix:init` 对应 `/helix-init`，`/helix:bug-fix` 对应 `/helix-bug-fix`。在 Qoder 中命令名不变，但通过 `helix:<command>` 形态的 Skill 入口调用，不依赖斜杠命令菜单。
+命令应**输入到编码助手会话中**，不是终端 Shell 命令。以下示例使用 Codex / Claude Code / OpenCode 的 `/helix:` 前缀；在 Cursor 与 Antigravity 中将该前缀替换为 `/helix-`，命令名和参数保持不变。例如 `/helix:init` 对应 `/helix-init`，`/helix:bug-fix` 对应 `/helix-bug-fix`。在 Qoder 中命令名不变，但通过 `helix:<command>` 形态的 Skill 入口调用，不依赖斜杠命令菜单。
 
 先在业务仓库初始化项目：
 
@@ -129,7 +133,7 @@ Claude Code、Codex、Cursor 和 Qoder 初始化会写入项目文档和宿主�
 /helix:archive search-empty-state
 ```
 
-评审后原样暂存、提交或推送，不会使评审失效。若内容发生变化，Archive 会简要说明变化，并让你选择重新评审（推荐）或明确确认后直接归档；直接归档会记录用户确认，不会把变化后的内容标记为已评审。Apply 仍要求最新验证和双轴评审通过。Workspace 按受影响的子仓分别处理这一选择。
+评审后原样暂存、提交或推送，不会使评审失效。若内容发生变化，Agent 先对照本次需求、实际差异、调用关系及构建和测试依赖判断影响。全部变化可证实无关时沿用已有评审。仍有相关或影响未明的变化时，Archive 会说明这些变化，并让你选择重新评审（推荐）或明确确认后直接归档；直接归档会记录用户确认，不会把变化后的内容标记为已评审。插件在最终测试后修改代码也使用同一判断。新的差异会使旧判断失效。Apply 仍要求最新验证和双轴评审通过。Workspace 按受影响的子仓分别处理这一选择。
 
 也可以从创建需求开始连续执行：
 
@@ -172,7 +176,7 @@ python -m web_ui.demo --port 7860 --data-dir /path/to/demo-runtime
 
 | 项目 | 面向谁 | 负责什么 | 运行位置 |
 | --- | --- | --- | --- |
-| [`helixharness/`](../helixharness/README.md) | 日常使用 AI 编码的开发者 | 初始化项目、收敛需求、实现、测试、评审、归档 | Codex / Claude Code / Cursor / [OpenCode（macOS Stable）](opencode-testing.md) / Qoder 会话及业务仓库 |
+| [`helixharness/`](../helixharness/README.md) | 日常使用 AI 编码的开发者 | 初始化项目、收敛需求、实现、测试、评审、归档 | Codex / Claude Code / Cursor / [OpenCode（macOS Stable）](opencode-testing.md) / Qoder / Antigravity 会话及业务仓库 |
 | [`helixharness-platform/`](../helixharness-platform/README.md) | 观测和改进 HelixHarness 框架的维护者 | 数据看板、版本评测、自进化 | 独立 Python Web 服务与评测 Worker |
 
 ```mermaid
@@ -201,7 +205,7 @@ flowchart LR
 
 ## 命令参考
 
-公开命令共九个，`--loop` 是 `propose` 的参数。表中示例使用 Codex / Claude Code / OpenCode 的 `/helix:`；在 Cursor 中使用 `/helix-` 前缀，参数相同；在 Qoder 中使用同名 Skill 入口 `helix:<command>`。
+公开命令共九个，`--loop` 是 `propose` 的参数。表中示例使用 Codex / Claude Code / OpenCode 的 `/helix:`；在 Cursor 与 Antigravity 中使用 `/helix-` 前缀，参数相同；在 Qoder 中使用同名 Skill 入口 `helix:<command>`。
 
 | 命令 | 用途 | 示例 |
 | --- | --- | --- |
@@ -222,6 +226,8 @@ flowchart LR
 ```text
 /helix:ut --packages com.example.service,com.example.controller --concurrency 2
 ```
+
+`bug-fix` 在 Apply 和评审通过后保留活跃需求，提示手动执行 `/helix:archive <feature>`。只有 `propose` 支持 `--loop` 选项。
 
 已归档需求不会被 `bug-fix` 重新打开；后续变更应新建需求。Workspace 的修订应通过根需求协调参与仓库。
 
@@ -245,6 +251,54 @@ flowchart LR
 明确开启请求在同一次交互内完成：Agent 先通过用户可见的进度消息展示完整说明，再沿用原请求继续执行，不等待再次回复“继续”或重新选择授权。直接调用 CLI 时，首次只返回只读的 `request_complete=false` 说明回执；调用方必须先展示说明，再按 `continuation` 沿用原授权与范围续执行。`request_complete=true` 只表示本次脚本请求已处理结束，不代表修改成功；仍须检查 `change.updated`、warning 和实际有效配置。
 
 模型、密钥、业务配置和平台部署不在此入口范围内。完整合同见 [status](../helixharness/commands/status.md) 和 [config](../helixharness/commands/config.md)。
+
+### 本地工作流插件
+
+以下操作使用插件自带的本地服务。截图中的目录、方案和需求均为测试样例，请使用自己的项目和 Skill 路径。
+
+#### 1. 打开配置页
+
+在目标 Git 仓库根目录运行 `helix workflow .` 打开项目配置。在任意目录运行 `helix workflow` 可以打开个人默认配置。首次使用先[安装终端入口并设置 PATH](installation.md#workflow-editor-terminal-launcher--工作流编辑器终端入口)。
+
+![本地配置页显示我的工作流和基础研发流程模板](assets/workflow-editor/01-workflows.png)
+
+#### 2. 从基础研发流程新建方案
+
+在「工作流」中点「新增工作流」，选择「基础研发流程」。项目专用方案选择「指定目录」并核对项目路径。个人方案可设为默认值，供项目继承。
+
+![从基础研发流程新建工作流，并选择指定目录作用范围](assets/workflow-editor/02-create-from-basic.png)
+
+#### 3. 关联本机 Skill
+
+在「插件库」可以选择随包的验收标准检查，也可以点「接入自己的 Skill」。填写本机目录和入口文件（默认 `SKILL.md`），勾选允许使用的位置，再保存关联。图中用 `media-contract-check` 演示如何开放「需求确认后」这个位置。
+
+![关联本机 Skill 时，填写目录和入口文件，并勾选适用位置](assets/workflow-editor/03-link-skill.png)
+
+#### 4. 添加节点并启用
+
+在 Propose、Apply 或 Archive 前后选定位置，添加节点或独立阶段，从允许放在该位置的 Skill 中选择一个。下图使用已关联的 `media-boundary-check`，在「实现与验证」前添加阶段。按需设定触发方式、输入和必需产物，最后点「保存并使用」。新建单仓需求会固定使用启动时的方案和 Skill。归档后的节点只读。
+
+![在实现与验证前添加独立阶段，并选择已关联的 Skill](assets/workflow-editor/04-place-node.png)
+
+#### 5. 快速验证并发起试跑
+
+「快速验证」检查已保存方案的流程结构、依赖和本机文件。看到「配置检查通过 · 未执行 Skill」后，选择试跑 Agent，点「复制试跑指令」，在测试项目对应的客户端会话中粘贴执行。Codex、Claude Code、OpenCode 使用 `/helix:propose`，Cursor 和 Antigravity 使用 `/helix-propose`，Qoder 调用 `helix:propose` Skill。
+
+![快速验证显示配置检查通过，已选中 Claude Code 并可复制试跑指令](assets/workflow-editor/05-validate-and-trial.png)
+
+#### 6. 查看执行结果
+
+试跑后打开「执行记录」，按项目或工作流筛选，选择对应需求查看各阶段的状态。下图取自 Windows Claude Code 的实际验收归档，显示自动步骤 `8/8`、插件检查 `2/2`、产物 `3/3`，共记录 `5` 次执行尝试。
+
+![执行记录概览显示归档状态、自动步骤、插件检查、产物和尝试总数](assets/workflow-editor/06-executions-overview.png)
+
+#### 7. 展开节点回执和重试记录
+
+在「实现与验证」中打开前置插件节点，展开回执，查看每次尝试的结果和产物。下图的节点记录了四次尝试，最近一次检查通过。排查重试时，可从同一节点回看前几次尝试。
+
+![展开插件节点，查看四次执行尝试及最近一次通过的回执](assets/workflow-editor/07-node-attempts.png)
+
+**后台服务。** 在「偏好设置 → 后台服务」中，默认是「保持运行」。选择空闲 5、30 或 60 分钟后关闭，再点「保存设置」。最后 60 秒页面会显示倒计时，点「继续使用」重新计时；有未保存的修改或页面正在处理任务时会暂缓关闭。手动停止请点「关闭后台服务」并确认。已保存的工作流和执行记录会保留，正在执行的 AI 工作流可以继续。下次运行 `helix workflow` 即可重新打开。[单仓工作流插件协议](../helixharness/reference/workflow-plugins.md)
 
 ### 工作流产物
 
@@ -423,7 +477,7 @@ DEFAULT_FEEDBACK_ENDPOINT = ""
 
 ### 模型配置
 
-日常使用插件时，模型由 Codex / Claude Code / Cursor / [OpenCode（macOS Stable）](opencode-testing.md) 或 Qoder 宿主配置。平台自身的模型配置用于平台发起的评测、分析等任务。
+日常使用插件时，模型由 Codex / Claude Code / Cursor / [OpenCode（macOS Stable）](opencode-testing.md)、Qoder 或 Antigravity 宿主配置。平台自身的模型配置用于平台发起的评测、分析等任务。
 
 配置模板见 [`helixharness-platform/.env.example`](../helixharness-platform/.env.example)。服务读取**进程环境变量，不会自动加载 `.env.example`**；将真实值注入启动 Web 和 Worker 的环境。
 
@@ -635,7 +689,7 @@ Candidate 生成在普通用户（包括 macOS 本地用户）下默认使用 Co
 ├── helixharness/
 │   ├── commands/       # 九个公共命令入口和路由
 │   ├── workflows/      # single/ 单仓执行，workspace/ 多仓协调
-│   ├── hosts/          # Codex / Claude Code / Cursor / OpenCode（macOS Stable） / Qoder 适配
+│   ├── hosts/          # Codex / Claude Code / Cursor / OpenCode（macOS Stable） / Qoder / Antigravity 适配
 │   ├── skills/         # 工作流复用的方法
 │   └── scripts/        # 路由、工件校验与遥测
 └── helixharness-platform/
@@ -687,15 +741,7 @@ bun test opencode/tests
 bun run typecheck
 ```
 
-平台验证，在 `helixharness-platform/` 的虚拟环境中执行：
-
-```bash
-python -m pip install -e '.[server,dev]'
-python -m pytest
-python -m ruff check web_ui eval bench evolution tests
-```
-
-测试应使用合成数据并 Mock 外部模型与执行器。真实 API 调用、业务 Case 校准和部署在使用者明确配置的环境中执行。
+测试应使用合成数据并 Mock 外部模型与执行器。可选平台服务的开发验证见[平台开发文档](../helixharness-platform/README.md#验证)。
 
 
 ## 许可证

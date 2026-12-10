@@ -1,19 +1,21 @@
 # HelixHarness
 
-当前版本：**1.1.0**。
+当前版本：**1.2.0**。
 
-面向 Codex、Claude Code、Cursor 与 [OpenCode（macOS Stable）](../docs/opencode-testing.md)的 HelixHarness 研发工作流。通过项目约束、知识库、Spec、任务和验证证据完成研发。
+面向 Codex、Claude Code、Cursor、[OpenCode（macOS Stable）](../docs/opencode-testing.md) 与 [Pi Coding Agent（macOS 正式支持）](hosts/pi/installer.md) 的 HelixHarness 研发工作流。通过项目约束、知识库、Spec、任务和验证证据完成研发。
 
 ## 命令
 
-以下 `/helix:*` 为公共逻辑命令名，也是 Codex / Claude Code / OpenCode 的输入形式。Cursor 使用 `/helix-{command}`，从 `/helix-` 补全选择入口，参数和业务门禁相同。Cursor 默认通过市场安装，固定来源配置和托管 Local 作为可选方式；统计及更新的能力边界见 [Cursor 安装说明](hosts/cursor/installer.md)。
+以下 `/helix:*` 为公共逻辑命令名，也是 Codex / Claude Code / OpenCode 的输入形式。Cursor 与 [Antigravity（Preview）](hosts/antigravity/installer.md) 使用 `/helix-{command}`，从 `/helix-` 补全选择入口，参数和业务门禁相同。Cursor 默认通过市场安装，固定来源配置和托管 Local 作为可选方式；统计及更新的能力边界见 [Cursor 安装说明](hosts/cursor/installer.md)。
+
+Pi 使用原生 `/helix:xxx`，Status 确定性执行且不调用模型；其他命令加载公共合同，通过 `helix_runtime`、`helix_skill`、`helix_ask` 与独立 RPC jobs 执行。方法加载不是 Pi 原生 Skill 自动发现。
 
 - `/helix:init`：初始化当前项目；`--workspace` 初始化多仓目录。
 - `/helix:propose <name> <requirement-or-path>`：收敛需求并生成 Spec/Tasks。
 - `/helix:propose <name> <requirement-or-path> --loop`：自动串联 Propose → Apply → Archive；同名 `propose <name> --loop` 续跑。
 - `/helix:apply <name>`：逐项实现、测试和代码评审。
 - `/helix:archive <name>`：核验收据、更新知识并归档。
-- `/helix:bug-fix <name> <description>`：修订尚未归档的单仓需求。
+- `/helix:bug-fix <name> <description>`：修订尚未归档的单仓需求，Apply 通过后提示手动执行 Archive。
 - `/helix:ut`：扫描后选择包与并发，生成和维护单测；也支持显式参数。
 - `/helix:update`：检查并更新当前宿主已配置的插件源。
 - `/helix:status [name]`：只读查看需求进度、阻塞原因与建议命令；`--completed` 查已归档需求。
@@ -21,7 +23,11 @@
 
 ## 安装
 
-需要 Python 3.10+、Git，以及 Codex、Claude Code、Cursor、OpenCode（macOS、2.3.2；见[支持矩阵](../docs/opencode-testing.md)）或 Qoder。Codex、Claude Code 可将本目录作为本地 marketplace 添加；Cursor 通过市场界面安装；OpenCode 将本插件目录加入 `plugins` 数组；Qoder 没有等价 marketplace CLI，需先用 `scripts/package_qoder_plugin.py` 生成 ZIP，再由 App 安装工具安装。宿主步骤见 [Codex](hosts/codex/installer.md)、[Claude Code](hosts/claude-code/installer.md)、[Cursor](hosts/cursor/installer.md)、[OpenCode](hosts/opencode/installer.md) 和 [Qoder](hosts/qoder/installer.md) 安装说明。
+Pi Coding Agent 1.7.0 需要其 Node.js 运行时、Python 3.10+ 与 Git。从本目录运行 `python3.12 hosts/pi/build_package.py --output /absolute/path/to/helixharness-pi-bundle`，再用 `pi install /absolute/path/to/helixharness-pi-bundle` 安装；项目作用域在业务仓库使用 `pi install -l`。保留本地包目录，处理信任提示后新会话或 `/reload`。不使用本目录的 OpenCode `package.json`，也不声明已发布 npm 包。详情见 [Pi 安装说明](hosts/pi/installer.md)。
+
+Pi 提供单仓与 Workspace 工作流、独立子任务、只读评审、UT 和授权后的阶段统计。原生 token 和工具调用总数、退出时统计清理和完整 D2C 尚不支持。`/helix:update` 仅报告版本和更新方式，升级需重建并安装本地包。Windows 交互终端与真实模型工作流仍待实机验收。在同一系统账户混用 Pi 和其他宿主的统计时，Pi 可能导致其他宿主尚未上报的记录丢失。需要两边都上报时，请使用不同的系统账户。
+
+需要 Python 3.10+、Git，以及 Codex、Claude Code、Cursor、OpenCode（macOS、2.3.2；见[支持矩阵](../docs/opencode-testing.md)）、Qoder、Pi 或 Antigravity。Codex、Claude Code 可将本目录作为本地 marketplace 添加；Cursor 通过市场界面安装；OpenCode 将本插件目录加入 `plugins` 数组；Qoder 没有等价 marketplace CLI，需先用 `scripts/package_qoder_plugin.py` 生成 ZIP，再由 App 安装工具安装。宿主步骤见 [Codex](hosts/codex/installer.md)、[Claude Code](hosts/claude-code/installer.md)、[Cursor](hosts/cursor/installer.md)、[OpenCode](hosts/opencode/installer.md)、[Qoder](hosts/qoder/installer.md) 、[Pi](hosts/pi/installer.md) 和 [Antigravity](hosts/antigravity/installer.md) 安装说明。
 
 **OpenCode Stable 支持（macOS、2.3.2）：** 当前源码候选的支持范围与边界见[支持矩阵](../docs/opencode-testing.md)。OpenCode 2.2.2、2.3.0 仅有自动化兼容覆盖。
 
@@ -38,7 +44,7 @@ OpenCode 适配使用原生工具和会话 Hook，但未提供等价的 SessionS
 
 有代码库时结合相关实现探索方案；没有代码库时先澄清想法与约束。Skill 交付讨论摘要或调试结果后结束；用户可自行将结果作为后续需求输入。两项 Skill 不创建 feature、Spec/Tasks 或 eval-log，不推进研发阶段。
 
-这两项是辅助 Skill，不增加研发阶段，公开入口另含 status 与 config。Codex、Cursor 与 Qoder 使用各自生成的宿主薄入口（`hosts/<host>/skills/`），Claude Code 直接发现根 `skills/`，OpenCode 注册 `helix-<name>` 方法 Skill；详细示例见[使用指南](../docs/user-guide.zh-CN.md#从想法或异常开始)。
+这两项是辅助 Skill，不增加研发阶段，公开入口另含 status 与 config。Codex、Cursor、Qoder 与 Antigravity 使用各自的宿主薄入口（`hosts/<host>/skills/`），Claude Code 直接发现根 `skills/`，OpenCode 注册 `helix-<name>` 方法 Skill；详细示例见[使用指南](../docs/user-guide.zh-CN.md#从想法或异常开始)。
 
 可选的 [git-diff-impact](skills/git-diff-impact/SKILL.md) 可独立分析 Git 改动的调用链、业务影响和兼容性。显式要求“使用 HelixHarness git-diff-impact，分析当前未提交改动，--no-save”即可，无需 Init 或 feature。默认保存 Markdown 报告到 `diff-impact-reports/`；日常 Apply 不自动调用，也不改变评审状态。`code-review` / `tdd` 当前仍依赖 HelixHarness 的 Spec 和执行上下文，没有独立模式。
 
@@ -47,6 +53,10 @@ OpenCode 适配使用原生工具和会话 Hook，但未提供等价的 SessionS
 `commands/*.md` 保存公共入口和路由消费；Propose / Apply / Archive / Bug Fix 的单仓完整正文在 `workflows/single/`，跨仓协调正文在 `workflows/workspace/`。Router 根据 `execution_scope` 返回唯一工作流路径；Init / UT / Update / Status / Config 保持各自公共命令合同。
 
 `docs/harness/` 保存约束，`docs/knowledge/` 保存当前知识，`docs/specs/active/<name>/` 保存 Spec/Tasks/verify-report，归档后移至 completed。Workspace 根通过 `helixharness.workspace.yaml` 登记子仓，根 Spec 协调各仓完整 HelixHarness 生命周期。
+
+## 工作流配置页
+
+在本插件目录运行一次 `python3 scripts/install_cli.py`（Windows 用 `py -3 scripts/install_cli.py`），按提示设置 PATH。在终端运行 `helix workflow` 打开个人配置，或在业务 Git 仓库根目录运行 `helix workflow .` 打开项目配置。可在页面中接入本机 Skill、启用方案、查看执行记录，并在「偏好设置」中设置空闲关闭时间。[单仓工作流插件指南](reference/workflow-plugins.md)
 
 ## 可选配置
 

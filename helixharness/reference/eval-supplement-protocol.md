@@ -23,7 +23,7 @@ Archive 完成时，以私有 `helixharness-lite-collection-seal/1.0` 冻结 Led
 
 代码证据优先使用已验证、属于当前分支历史的 `implementation_commit_id`。没有准确 commit 时保存 `source_branch + target_branch + merge_base_commit + observed head + dirty state`；`target_branch` 优先解析 `origin/HEAD`，缺失时只回退本地或 `origin` 中唯一存在的 master/main 名称，同名引用固定优先 remote-tracking commit。平台稍后读取功能分支相对该目标分支的 Diff；分支未 push 或修改尚未提交时保持 pending。HelixHarness 不上传源码/Diff，也不因统计 consent 自动 push。普通非强制 push 由 Archive 的最终交付选择授权：先完成本次获授权的精确提交，再验证功能分支与待推送 HEAD；不存在可提交 Ledger 时，允许按明确展示并获授权的代码交付范围推送，不把 Ledger 当作代码交付前置门禁。
 
-Telemetry consent 只授权记录和上报，不单独授权 Git commit 或 push。Archive 在业务归档完成后始终进入 `workflows/single/archive.md` 的“最终交付选择”；普通入口、`--loop`、Bug Fix 与 Workspace 子仓共用该合同。统计 disabled、unsupported、finish 跳过／失败或 Ledger 已提交都不能吞掉代码提交／推送选择。按实际待提交代码与可提交 Ledger 展示选项：有待提交项时选择“提交并推送／只提交／暂不提交”；没有待提交项时选择“立即推送／暂不推送”。已有覆盖本轮精确范围的明确决定直接复用，不重复询问。选择发出后必须等待真实回答；工具受理或超时不构成决定。
+Telemetry consent 只授权记录和上报，不单独授权 Git commit 或 push。Archive 在业务归档完成后始终进入 `workflows/single/archive.md` 的“最终交付选择”；手动 Archive、Propose `--loop` 与 Workspace 子仓共用该合同。统计 disabled、unsupported、finish 跳过／失败或 Ledger 已提交都不能吞掉代码提交／推送选择。按实际待提交代码与可提交 Ledger 展示选项：有待提交项时选择“提交并推送／只提交／暂不提交”；没有待提交项时选择“立即推送／暂不推送”。已有覆盖本轮精确范围的明确决定直接复用，不重复询问。选择发出后必须等待真实回答；工具受理或超时不构成决定。
 
 最终 Ledger 仍由 `commit-ledger --commit-authorized` 创建一个只包含 `docs/eval/{feature}/eval-log.json` 的独立提交 `chore(eval): record {feature}`；它保留实现 commit 作为 Ledger 的代码引用，不夹带其他 staged/unstaged 文件。未授权、disabled 或 finish 未 recorded 时不得新增 Ledger 提交；已经完整提交的 Ledger 不创建空提交。用户已选择的 Ledger 提交失败时，不得静默降级为只推代码；没有可提交 Ledger 的路径则不调用 `commit-ledger`，按事先展示的范围独立交付代码。推送验证使用本次获授权操作后的完整 HEAD，而非 Ledger 的历史 commit；含推送的选项只授权一次普通非强制 push，不得扩张为部署或 force push。代码推送成功不代表统计成功，只有有效最终 Ledger 已随远端 HEAD 验证成功时才能报告平台可继续关联。
 

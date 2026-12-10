@@ -11,7 +11,7 @@
 - `/helix:propose <name> <requirement-or-path> --loop`：自动串联 Propose → Apply → Archive；同名 `propose <name> --loop` 续跑。
 - `/helix:apply <name>`：逐项实现、测试和代码评审。
 - `/helix:archive <name>`：核验收据、更新知识并归档。
-- `/helix:bug-fix <name> <description>`：修订尚未归档的单仓需求。
+- `/helix:bug-fix <name> <description>`：修订尚未归档的单仓需求，Apply 通过后提示手动执行 Archive。
 - `/helix:ut`：扫描后选择包与并发，生成和维护单测；也支持显式参数。
 - `/helix:update`：检查并更新当前宿主已配置的插件源。
 - `/helix:status [name]`：只读查看需求进度、阻塞原因与建议命令；`--completed` 查已归档需求。
@@ -30,6 +30,10 @@ OpenCode 适配使用原生工具和会话 Hook，但未提供等价的 SessionS
 ## 项目结构
 
 `docs/harness/` 保存约束，`docs/knowledge/` 保存当前知识，`docs/specs/active/<name>/` 保存 Spec/Tasks/verify-report，归档后移至 completed。Workspace 根通过 `helixharness.workspace.yaml` 登记子仓，根 Spec 协调各仓完整 HelixHarness 生命周期。
+
+## 工作流配置页
+
+在本插件目录运行一次 `python3 scripts/install_cli.py`（Windows 用 `py -3 scripts/install_cli.py`），按提示设置 PATH。在终端运行 `helix workflow` 打开个人配置，或在业务 Git 仓库根目录运行 `helix workflow .` 打开项目配置。可在页面中接入本机 Skill、启用方案、查看执行记录，并在「偏好设置」中设置空闲关闭时间。[单仓工作流插件指南](reference/workflow-plugins.md)
 
 ## 可选配置
 

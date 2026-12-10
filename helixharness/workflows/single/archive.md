@@ -4,7 +4,7 @@ description: "Single Archive：校验 spec/tasks/evidence，按确认沉淀知�
 
 # Single Archive · Finalize
 
-仅当公共 Archive Router 或 Propose `--loop` 已定位当前单仓 feature 的 Archive 阶段，或 Bug Fix 已完成 Apply 后执行本工作流。内部阶段调用保留 `trigger=loop|bug-fix`，执行相同归档门禁。
+仅当公共 Archive Router 或 Propose `--loop` 已定位当前单仓 feature 的 Archive 阶段时执行本工作流。Bug Fix 完成后由用户手动调用 Archive，使用 `trigger=user_command`。
 
 Router 返回 `reason=lite_archive_telemetry_recovery` 时，业务归档已经完成；仍先读取本轮统计授权状态，然后跳过新的 Stage start、业务 preflight、知识交互和 move，直接执行第 4 节的“统计收口恢复”。
 
@@ -27,8 +27,7 @@ HelixHarness 只复用统一 consent 的当前结果，只使用当前 HelixHarn
 调用 `start` 前，先按实际入口确定唯一的 `metrics_trigger`：
 
 - 用户直接执行当前公共命令时固定为 `user_command`；
-- 由 Propose --loop 进入当前阶段时固定为 `loop`；
-- 由 Bug Fix 进入当前阶段时固定为 `bug-fix`。
+- 由 Propose --loop 进入当前阶段时固定为 `loop`。
 
 Workspace RepoJob 沿用父 Coordinator 显式传入的 `metrics_trigger`（根入口为 --loop 时为
 `loop`，直接执行 Workspace 命令时为 `user_command`）。`invocation_trigger=agent_workflow`
@@ -39,12 +38,26 @@ Workspace RepoJob 沿用父 Coordinator 显式传入的 `metrics_trigger`（根�
 在定位 feature 后、进入归档门禁前，执行：
 
 ```bash
-{helix_python} "{plugin_root}/scripts/metrics.py" --repo-root "{repo_root}" --platform "{current_platform}" start --feature "{feature}" --stage archive --trigger "{metrics_trigger}" --route-reason "{router_reason|loop_orchestrated|bug_fix_active}"
+{helix_python} "{plugin_root}/scripts/metrics.py" --repo-root "{repo_root}" --platform "{current_platform}" start --feature "{feature}" --stage archive --trigger "{metrics_trigger}" --route-reason "{router_reason|loop_orchestrated}"
 ```
 
 `reason=lite_archive_telemetry_recovery` 时不执行本节的 `start`，按第 4 节恢复既有 Archive Stage。
 
-`router_reason` 取公共 Router 本轮返回的受控 `reason`；Propose --loop 固定为 `loop_orchestrated`，Bug Fix 固定为 `bug_fix_active`。同步 recorder 按上一步解析后的有效 consent 写 HelixHarness Ledger 和私有 Workflow Trace；阶段结束后由独立 Runtime 异步补充宿主数据，不得阻塞 Archive。知识更新等用户确认只暂停业务交互，保持同一个 Stage Entry 与 `attempt`，不得 `finish` 或重新 `start`；用户回答和 Agent 回复由异步 Supplement 按顺序聚合。只有用户明确重新执行入口命令才创建新 Entry 并递增 `attempt`。门禁失败使用 `blocked + prerequisite_missing`，其他失败使用对应受控 failure code。
+`router_reason` 取公共 Router 本轮返回的受控 `reason`；Propose --loop 固定为 `loop_orchestrated`。同步 recorder 按上一步解析后的有效 consent 写 HelixHarness Ledger 和私有 Workflow Trace；阶段结束后由独立 Runtime 异步补充宿主数据，不得阻塞 Archive。知识更新等用户确认只暂停业务交互，保持同一个 Stage Entry 与 `attempt`，不得 `finish` 或重新 `start`；用户回答和 Agent 回复由异步 Supplement 按顺序聚合。只有用户明确重新执行入口命令才创建新 Entry 并递增 `attempt`。门禁失败使用 `blocked + prerequisite_missing`，其他失败使用对应受控 failure code。
+
+<!-- helixharness:lifecycle-boundaries -->
+<!-- helixharness:plugin-execution:resource-agent -->
+<!-- helixharness:workflow-extensions:team-personal -->
+<!-- helixharness:stage-boundaries -->
+<!-- helixharness:supplemental-context -->
+<!-- helixharness:artifact-reading -->
+
+<!-- helixharness:core:archive:before -->
+仅在 Router 对本阶段返回 `plugin_execution=enabled` 时，按 `reference/workflow-plugins.md` 运行以下边界并处理交接，直到 `ready=true`。每次阶段转场重新读取 Router 结果。
+
+```bash
+{helix_python} "{plugin_root}/scripts/workflow_plugins_cli.py" --repo-root "{repo_root}" before-core --feature "{feature}" --core archive --host "{current_platform}"
+```
 
 ## 1. 归档前门禁
 
@@ -59,14 +72,14 @@ Workspace RepoJob 沿用父 Coordinator 显式传入的 `metrics_trigger`（根�
 - `spec.md` 为 `status: implemented`；
 - `tasks.md` 为 `status: completed`，所有 task 都已完成；
 - `verify-report.md` 正文非空、Spec/Tasks 收据摘要匹配、`must_fix_rounds` 为任意非负整数、原 Review 的 Standards 与 Spec 均 APPROVE；存在 repair revision 时，最新 Evidence 已绑定修订后的 Spec/Tasks receipts；
-- 当前文件内容、路径、类型和权限与封存 Review Scope 一致，或已有用户对当前内容的直接归档确认。原样暂存、commit、push，以及测试环境验证后本地内容不变，正常放行；不要求当前 HEAD 等于 Review HEAD，不得仅因提交号或历史变化要求重新 Review。内容由脚本比对，不由 Agent 阅读 diff 后判断是否相同；
+- 当前文件内容、路径、类型和权限与封存 Review Scope 一致，或额外差异已按需求核实为无关，或已有用户对当前内容的直接归档确认。原样暂存、commit、push，以及测试环境验证后本地内容不变，正常放行；不要求当前 HEAD 等于 Review HEAD，不得仅因提交号或历史变化要求重新 Review。内容由脚本比对，不由 Agent 阅读 diff 后判断是否相同；
 - 正常入口为 Spec `implemented`、Archive trace `pending`，返回 `archive_state=ready`；中断恢复入口为 active Spec `completed`、Archive trace `completed`，返回 `archive_state=finalizing`；
 
 - completed 目录不存在同名 feature。
 
 ### 内容变化时的用户选择
 
-`--review-choice` 返回 `ready=false`、`decision_needed=review_scope_changed` 表示等待选择，退出码 0 不代表可以归档。先根据 `changed_since_review` 和已核实的上下文，用 1～3 条简短摘要说明主要变化，再询问选择：
+`recommended_action=assess_relevance` 时先按 `reference/review-impact.md` 核查并登记与本需求无关的差异，重新执行 preflight。门禁通过时直接继续归档。只有重查后仍有相关或影响未明的变化才展示以下选择。根据 `changed_since_review` 和已核实的上下文，用 1～3 条简短摘要说明主要变化，再询问选择：
 
 - 按目录或已确认的模块职责归纳，例如“订单处理相关代码发生变化”“补充了相关测试”“更新了工作流说明”。只有实际上下文或可核实的 diff 支持时才描述具体逻辑变化；否则只说明涉及哪些目录。
 - 文件多时合并同类变化，最多展示 3 项，可附总文件数或“另有其他目录变化”；默认不展开完整文件清单，不生成明细报告。用户追问时再展开对应范围。
@@ -105,6 +118,8 @@ Workspace RepoJob 沿用父 Coordinator 显式传入的 `metrics_trigger`（根�
 ```
 
 正常路径的需求范围等于已封存的 Apply Review Scope；`review_accepted_changes=true` 时使用用户刚确认的内容快照，`reviewed_paths` 仍仅表示原 Review 路径。不根据全局 `git status`、分支名称、提交时间或文件语义重新判断。后续只使用命令返回的 `committed_paths`、`working_tree_paths` 和 `excluded_preexisting_paths`；既有用户改动自动排除。接受内容变化不等于授权 commit 或 push，仍执行下方提交选择。命令失败或返回 `sealed != true` 时输出 `BLOCKED:lite_artifact_invalid`。
+
+`unrelated_changes` 列出已核实无关的后续变化。这些文件不进入整文件提交清单。若其中某个文件也在 `reviewed_paths` 且仍含待提交的需求改动，单独告知用户并等待拆分该文件后重查。
 
 随后执行只读 Git 状态检查：
 
@@ -176,9 +191,16 @@ Workspace RepoJob 沿用父 Coordinator 显式传入的 `metrics_trigger`（根�
 
 统计已开启且上述 finish 返回 recorded 时，在最终交付选择前原样展示其 `notice`，标记固定为 `NOTICE:lite_telemetry_delivery_required`。该提示说明：HelixHarness 数据统计已开启；请务必将最终 `eval-log.json` 提交并随功能分支 push，否则平台无法完成关联统计。同一需求的本次交付只展示一次；前文已经展示时，恢复、继续执行或复用已有交付授权时不重复展示。它是交付提醒而非业务门禁；用户选择后按实际执行结果报告状态，不再重复通用 NOTICE。
 
+<!-- helixharness:core:archive:after -->
+仅在 Router 对本阶段返回 `plugin_execution=enabled` 时，按 `reference/workflow-plugins.md` 运行以下边界并处理交接，直到 `ready=true`。每次阶段转场重新读取 Router 结果。
+
+```bash
+{helix_python} "{plugin_root}/scripts/workflow_plugins_cli.py" --repo-root "{repo_root}" after-core --feature "{feature}" --core archive --host "{current_platform}"
+```
+
 ### 最终交付选择
 
-业务归档成功后必须进入本选择门，不以 telemetry consent、finish 的 `recorded|skipped|失败` 或 eval-log 是否已提交决定是否询问推送。统计状态只决定本轮是否允许提交 Ledger。该规则统一适用于普通 Archive、Propose `--loop`、Bug Fix 及 Workspace 子仓的 Single Archive。
+业务归档成功后必须进入本选择门，不以 telemetry consent、finish 的 `recorded|skipped|失败` 或 eval-log 是否已提交决定是否询问推送。统计状态只决定本轮是否允许提交 Ledger。该规则统一适用于普通 Archive、Propose `--loop` 及 Workspace 子仓的 Single Archive。
 
 先通过 `archive-code-scope --feature "{feature}" --completed` 和 `archive-git-state` 重新校验本次封存范围及 Git 状态。范围无法验证、发生漂移、分支变化或存在 Git operation 时停止交付并报告真实原因，不回滚业务归档。以最新的 `working_tree_paths` 判断是否有待提交代码，不依赖此前是否保存了 deferred 标记。
 

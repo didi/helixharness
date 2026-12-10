@@ -44,6 +44,20 @@ Workspace RepoJob 沿用父 Coordinator 显式传入的 `metrics_trigger`（根�
 
 `router_reason` 取公共 Router 本轮返回的受控 `reason`；Propose --loop 固定为 `loop_orchestrated`，Bug Fix 固定为 `bug_fix_active`。同步 recorder 按上一步解析后的有效 consent 写 HelixHarness Ledger 和私有 Workflow Trace，不读取 session，也不得阻塞 Apply；阶段结束后由独立 Runtime 异步补充宿主数据。需要用户回答时只暂停业务交互，保持同一个 Stage Entry 与 `attempt`，不得 `finish` 或重新 `start`；这明确包括最终测试出现失败、正在核对是否属于已知基线并等待用户确认是否接受豁免的场景。用户回答和 Agent 回复由异步 Supplement 按顺序聚合。只有用户明确重新执行入口命令才创建新 Entry 并递增 `attempt`。前置缺失、验证失败、Review 未通过或 Agent 失败分别使用受控 `failure_code`；一旦以 `failed|blocked` 真正收口，本次 Apply 必须停止，后续显式重跑先 `start` 新 attempt，不得继续旧 attempt。
 
+<!-- helixharness:lifecycle-boundaries -->
+<!-- helixharness:plugin-execution:resource-agent -->
+<!-- helixharness:workflow-extensions:team-personal -->
+<!-- helixharness:stage-boundaries -->
+<!-- helixharness:supplemental-context -->
+<!-- helixharness:artifact-reading -->
+
+<!-- helixharness:core:apply.implementation:before -->
+仅在 Router 对本阶段返回 `plugin_execution=enabled` 时，按 `reference/workflow-plugins.md` 运行以下边界并处理交接，直到 `ready=true`。每次阶段转场重新读取 Router 结果。
+
+```bash
+{helix_python} "{plugin_root}/scripts/workflow_plugins_cli.py" --repo-root "{repo_root}" before-core --feature "{feature}" --core apply.implementation --host "{current_platform}"
+```
+
 ## 硬前置
 
 - `docs/specs/active/{feature}/spec.md` 存在；
@@ -68,6 +82,8 @@ Spec 为 `ready` 的首次入口先调用统一门禁确认初始 Tasks，再记
 ```
 
 缺少业务前置或校验器不可用时停止并输出 `BLOCKED:lite_artifact_invalid`。校验返回明确错误时，Agent 可先修正不改变需求含义的 frontmatter、状态、任务 ID 或依赖错误并立即重跑；不得借修正重新定义需求、重排业务任务或伪造完成状态。Apply 已开始后，私有状态缺失、无效或无法可靠区分既有脏改动时返回 `DECISION_NEEDED`；这包括只带业务工件的 clean clone 或新 checkout，不得把当前工作区猜成空基线或现场重建旧基线。需要产品/技术取舍、应返回 Propose 重建任务，或修正后仍失败时才阻断。不得创建临时 Work Brief、补建非当前合同工件、跳过校验或猜测通过。
+
+已通过双轴评审的需求若只因内容变化回到 Apply，先按 `reference/review-impact.md` 判断变化对需求的影响，再运行本阶段的 `archive-preflight --plugin-core apply.finalize`。门禁通过时直接继续 Apply 收尾及已启用的插件边界。仍有相关或影响未明的变化时才进入以下恢复流程。
 
 恢复入口若 Spec 已是 `implemented|completed` 但 Evidence 缺失或 preflight 无效，先用既有 Apply Spec 收据与执行前工作区基线复验 Tasks，再把 Spec 恢复为 `applying`，保留旧 Evidence 供诊断并在新 Review 完成后原子替换为 Archive trace pending 的新 Evidence；重新完成最新全量验证、Review Scope 和双轴 Review，不得沿用无效 APPROVE。
 
@@ -121,7 +137,7 @@ Apply 只按该 Skill 的最终结果转移流程：
 2. `修复全部 Advisory 后重新验证和完整复审`
 3. `仅修复指定 Advisory`
 
-选择 1 时保持双轴 APPROVE，把用户选择及未修复 Advisory 原样记入 `verify-report.md`，不降级 verdict，不重复追问同一批稳定 ID。选择 2 或 3 是用户对对应可选改进的显式范围扩展授权；Implementer 只修复获授权项，运行受影响测试和仓库完整测试套件，以同一 fixed point 重新执行 `review-scope` 并启动完整并行双轴复审。如修复引入新的产品、接口、安全或不可逆决策，转为 `DECISION_NEEDED`，不把此选择扩张成未表达的需求授权。代码一旦变化，原 APPROVE 立即失效，必须以新 Review Bundle 的 verdict 为准；自愿修复不增加 `must_fix_rounds`，但在报告正文记录 `advisory_remediation_rounds`、获授权 ID、修复证据和复审结论。复审后只对新出现且尚未处理的 Advisory 展示选择；已明确保留且证据与机制未变的稳定 ID 不再询问。没有 Advisory 时不得制造额外交互。
+选择 1 时保持双轴 APPROVE，把用户选择及未修复 Advisory 原样记入 `verify-report.md`，不降级 verdict，不重复追问同一批稳定 ID。选择 2 或 3 是用户对对应可选改进的显式范围扩展授权；Implementer 只修复获授权项，运行受影响测试和仓库完整测试套件，以同一 fixed point 重新执行 `review-scope` 并启动完整并行双轴复审。如修复引入新的产品、接口、安全或不可逆决策，转为 `DECISION_NEEDED`，不把此选择扩张成未表达的需求授权。修复获授权的 Advisory 后，原 APPROVE 失效，必须以新 Review Bundle 的 verdict 为准；自愿修复不增加 `must_fix_rounds`，但在报告正文记录 `advisory_remediation_rounds`、获授权 ID、修复证据和复审结论。复审后只对新出现且尚未处理的 Advisory 展示选择；已明确保留且证据与机制未变的稳定 ID 不再询问。没有 Advisory 时不得制造额外交互。
 
 ## 文件工具调用纪律
 
@@ -173,12 +189,19 @@ Spec 已声明 `视觉还原验收: 是` 时，`## TDD Evidence` 与 `## AC → 
 所有 task 均为 `completed` 后，把 Tasks `status` 更新为 `completed`，再次执行 `validate-tasks --stage apply`；它必须返回 `next_task: null`。再把 Spec `status` 更新为 `implemented`，执行 `validate-tasks --stage archive` 并把返回的 `spec_receipt_sha256`、`tasks_receipt_sha256` 写入 evidence。Evidence 正文必须记录实际验证与 Review 结果且非空。随后执行：
 
 ```bash
-{helix_python} "{plugin_root}/scripts/workflow.py" --repo-root "{repo_root}" archive-preflight --feature "{feature}"
+{helix_python} "{plugin_root}/scripts/workflow.py" --repo-root "{repo_root}" archive-preflight --feature "{feature}" --plugin-core apply.finalize
 ```
 
-只有 preflight 确认 Spec/Tasks 已完成、Evidence 非空、收据摘要匹配、`must_fix_rounds` 为任意非负整数、当前内容与 Review Scope 一致（允许原样暂存、commit、push，不要求 HEAD 相等）、双轴 verdict 通过且阶段轨迹可归档，Apply 才成功。Apply 调用不带 `--review-choice`，不接受 Archive 的直接归档确认替代本轮验证和 Review。Evidence 正文的表达和表格布局由 Agent 根据实际结果负责，脚本不判断标题或语义。失败时保留可续跑状态，不伪造 evidence 有效或提示归档。
+只有 preflight 确认 Spec/Tasks 已完成、Evidence 非空、收据摘要匹配、`must_fix_rounds` 为任意非负整数、需求相关内容与 Review Scope 一致（包括已核实的无关变化，允许原样暂存、commit、push）、双轴 verdict 通过且阶段轨迹可归档，Apply 才成功。Apply 调用不带 `--review-choice`，不接受 Archive 的直接归档确认替代本轮验证和 Review。Evidence 正文的表达和表格布局由 Agent 根据实际结果负责，脚本不判断标题或语义。失败时保留可续跑状态，不伪造 evidence 有效或提示归档。
 
 preflight 成功后执行 `metrics.py ... trace-event --feature "{feature}" --stage apply --event-id archive_preflight --kind gate --status passed`。该结构化记录失败只输出 warning，不改变已经通过的业务门禁结论。
+
+<!-- helixharness:core:apply.finalize:after -->
+仅在 Router 对本阶段返回 `plugin_execution=enabled` 时，按 `reference/workflow-plugins.md` 运行以下边界并处理交接，直到 `ready=true`。每次阶段转场重新读取 Router 结果。
+
+```bash
+{helix_python} "{plugin_root}/scripts/workflow_plugins_cli.py" --repo-root "{repo_root}" after-core --feature "{feature}" --core apply.finalize --host "{current_platform}"
+```
 
 业务完成后调用：
 
@@ -186,4 +209,4 @@ preflight 成功后执行 `metrics.py ... trace-event --feature "{feature}" --st
 {helix_python} "{plugin_root}/scripts/metrics.py" --repo-root "{repo_root}" --platform "{current_platform}" finish --feature "{feature}" --stage apply --status completed --metrics-json '{"verification":"passed","standards_verdict":"APPROVE","spec_verdict":"APPROVE","must_fix_rounds":{任意非负整数}}'
 ```
 
-统计写入失败只输出 warning，不得撤销 evidence 或把成功 Apply 改为失败。正常路径更新当前 active attempt；若同一 session、同一 consent epoch 的 Apply 曾被过早以 `failed|blocked` 收口但业务随后确实完成，completed finish 保留原终态并新增一个从旧 `ended_at` 续接的 completed successor attempt；若最近终态已经是 completed，则只返回幂等成功。不同 session、授权周期变化、存在更新的 in-progress entry 或私有状态不完整时禁止自动续接并返回真实 warning。不得把 failed entry 原地改成 completed。普通 Apply 完成后提示下一步 `/helix:archive {feature}`；`--loop` 入口返回循环编排，Bug Fix 入口返回修订编排，由调用方继续 Archive。当前阶段不自动 commit、push 或部署。
+统计写入失败只输出 warning，不得撤销 evidence 或把成功 Apply 改为失败。正常路径更新当前 active attempt；若同一 session、同一 consent epoch 的 Apply 曾被过早以 `failed|blocked` 收口但业务随后确实完成，completed finish 保留原终态并新增一个从旧 `ended_at` 续接的 completed successor attempt；若最近终态已经是 completed，则只返回幂等成功。不同 session、授权周期变化、存在更新的 in-progress entry 或私有状态不完整时禁止自动续接并返回真实 warning。不得把 failed entry 原地改成 completed。普通 Apply 和 Bug Fix 完成后提示用户手动执行当前宿主的 `/helix:archive {feature}`；仅 Propose `--loop` 返回循环编排继续 Archive。当前阶段不自动 commit、push 或部署。

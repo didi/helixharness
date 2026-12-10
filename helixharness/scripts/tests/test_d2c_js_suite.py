@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import unittest
 
+from env_sandbox import IsolatedSettingsTestCase
 from project_linter import git_bash
 
 
@@ -19,7 +20,7 @@ PLUGIN_ROOT = Path(__file__).resolve().parents[2]
 RUNNER = PLUGIN_ROOT / "skills" / "d-d2c" / "scripts" / "tests" / "run-tests.cjs"
 
 
-class D2cScriptSuiteTest(unittest.TestCase):
+class D2cScriptSuiteTest(IsolatedSettingsTestCase):
     def test_d2c_script_suite_passes(self) -> None:
         node = shutil.which("node")
         if node is None:

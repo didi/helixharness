@@ -1,0 +1,44 @@
+{
+  "host_id": "antigravity",
+  "host_api_version": "1.1",
+  "aliases": [],
+  "support": {
+    "level": "preview",
+    "display_name": "Antigravity",
+    "evidence": null,
+    "limitations": [
+      "本地插件的九个命令通过 /helix-<command> 使用。宿主项目 hooks、统计与自动升级未接入。"
+    ]
+  },
+  "capabilities": {
+    "command_surface": "emulated",
+    "skill_discovery": "native",
+    "session_start": "unsupported",
+    "session_end": "unsupported",
+    "stop_hook": "unsupported",
+    "failure_hook": "unsupported",
+    "command_lifecycle": "emulated",
+    "workflow_transition": "emulated",
+    "subagents": "emulated",
+    "unit_test_workflow": "emulated",
+    "task_tracking": "emulated",
+    "project_hooks": "unsupported",
+    "session_events": "unsupported",
+    "telemetry": "unsupported",
+    "plugin_install": "native",
+    "plugin_update": "unsupported"
+  },
+  "adapters": {
+    "distribution": "resource:.antigravity-plugin/plugin.json",
+    "installer": "resource:hosts/antigravity/installer.md",
+    "command_projection": "resource:hosts/antigravity/command-projection.json",
+    "runtime": "resource:hosts/antigravity/runtime.md",
+    "subagent_protocol": "resource:hosts/antigravity/subagent.md",
+    "workflow_transition": "resource:hosts/antigravity/workflow-transition.md",
+    "project_config": "resource:hosts/antigravity/project.json",
+    "project_hooks": "resource:hosts/antigravity/project-hooks.json",
+    "ut": "resource:hosts/antigravity/ut.md",
+    "lifecycle": "resource:hosts/antigravity/lifecycle.md",
+    "telemetry_protocol": "resource:hosts/antigravity/lifecycle.md"
+  }
+}

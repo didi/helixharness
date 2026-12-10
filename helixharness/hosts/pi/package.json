@@ -1,0 +1,12 @@
+{
+  "name": "helixharness-pi",
+  "version": "1.2.0",
+  "private": true,
+  "description": "HelixHarness Pi Coding Agent host adapter",
+  "type": "module",
+  "license": "Apache-2.0",
+  "keywords": ["pi-package", "helixharness"],
+  "pi": { "extensions": ["./extension.ts"] },
+  "peerDependencies": { "@earendil-works/pi-coding-agent": "*", "typebox": "*" },
+  "engines": { "node": ">=22.19.0" }
+}
