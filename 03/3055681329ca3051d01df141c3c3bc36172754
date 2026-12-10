@@ -1,0 +1,23 @@
+helixharness/commands/init.md
+  s_ee324a72cabfb9::t_2e89189742b518 536-537
+helixharness/scripts/project_hooks_cli.py
+  s_ee324a72cabfb9::t_1065e0a68bfcf4 17,27,29,141-142,149,351,405,418-422,427-440,443,456-460,476
+helixharness/scripts/tests/test_project_hooks.py
+  s_ee324a72cabfb9::t_cb75fa6c69123a 13-20,224-350,599
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2612100003.100",
+  "base_commit_sha": "033055681329ca3051d01df141c3c3bc36172754",
+  "prompts": {},
+  "sessions": {
+    "s_ee324a72cabfb9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25f67-404c-7550-a7d0-962de56a4479",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zhangdelong <zhangdelong@didiglobal.com>"
+    }
+  }
+}
