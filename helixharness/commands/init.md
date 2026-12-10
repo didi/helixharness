@@ -533,7 +533,8 @@ service 的 `--knowledge` 导入分支在此验证导入产物后，才补做 St
 - `owner=bootstrap` 时由 bootstrap 按原有宿主写入权限执行同一 `merge` 命令；父流程不得绕过宿主配置权限。
 - Claude Code 的 `merge` 同时生成 `docs/harness/linters/_helix_python_runtime.sh` 与
   `docs/harness/linters/_helix_project_linter.py`。共享项目 hook 时，将这两个文件与
-  `.claude/settings.json` 一起纳入版本控制。后续 Init 只补齐缺失文件，保留仓库已有副本。
+  `.claude/settings.json` 和更新后的 `.gitattributes` 一起纳入版本控制。后续 Init 补齐缺失脚本，
+  保留已有脚本内容，并为 Shell 运行脚本统一使用 LF 行尾。
 - 两种 owner 均由父流程执行同一路径的 `check`，核对实际 settings 的必需 hook、去重与 JSON 结构；
   `settings_file=null` 时工具返回明确 skipped。`check` 的严格程度按当前 Host Kit 的
   `resources.project_hooks.stale_binding_policy.check` 分档：默认 `fail` 时缺失或重复即抛

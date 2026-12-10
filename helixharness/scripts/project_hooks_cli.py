@@ -14,7 +14,7 @@ import sys
 import tempfile
 from pathlib import Path, PurePosixPath, PureWindowsPath
 
-from atomic_files import atomic_create_text
+from atomic_files import atomic_create_text, atomic_write_text
 from host_runtime import HostContractError, HostRegistry
 from host_runtime.project_hooks import StaleBindingPolicy, load_project_hooks, validate_flat_payload
 
@@ -24,8 +24,9 @@ KNOWN_LINTERS = ("invariant-check", "spec-sync-check")
 LINTER_SCRIPT_SUFFIX = ("scripts", "project_linter.py")
 # These project-owned paths define the current runtime interface. Reserve new
 # paths for incompatible interface revisions.
+CLAUDE_SHELL_RUNTIME = "docs/harness/linters/_helix_python_runtime.sh"
 CLAUDE_LINTER_RUNTIME = {
-    "docs/harness/linters/_helix_python_runtime.sh": "python_runtime.sh",
+    CLAUDE_SHELL_RUNTIME: "python_runtime.sh",
     "docs/harness/linters/_helix_project_linter.py": "project_linter.py",
 }
 
@@ -137,14 +138,15 @@ def _warn_preserved(warnings: list[str], command: str) -> None:
 
 def _is_legacy_claude_linter(command: str, name: str) -> bool:
     """Match the generated absolute-path form, including checkouts from another OS."""
-    argv = _parse_posix_command(command)
+    encoded = command.startswith(WINDOWS_COMMAND_PREFIX)
+    argv = _parse_windows_command(command) if encoded else _parse_posix_command(command)
     if (
         argv is None
         or len(argv) != 8
         or argv[1:3] != ["-X", "utf8"]
         or argv[4] != "--repo-root"
         or argv[6:] != ["--linter", name]
-        or command != shlex.join(argv)
+        or command != (windows_command(argv) if encoded else shlex.join(argv))
     ):
         return False
     for path_type in (PurePosixPath, PureWindowsPath):
@@ -346,6 +348,7 @@ def project_hooks(repo: Path, platform: str, action: str, strict: bool = False) 
     manifest = HostRegistry.discover(PLUGIN_ROOT / "hosts").get(platform)
     if manifest is None:
         raise ValueError("unsupported_host")
+    platform = manifest.host_id
     contract = load_project_hooks(manifest)
     if contract.settings_file is None:
         return {"status": "skipped", "reason": "project_hooks_unsupported"}
@@ -399,6 +402,7 @@ def project_hooks(repo: Path, platform: str, action: str, strict: bool = False) 
             current, required, bound_linters, contract.stale_binding_policy, claude_linters
         )
     runtime_updates = {}
+    text_updates = {}
     if platform == "claude-code":
         # Project hooks run outside the plugin's environment. Ship the runtime
         # alongside the project's linters so a shared checkout can run on its own.
@@ -411,13 +415,32 @@ def project_hooks(repo: Path, platform: str, action: str, strict: bool = False) 
             ):
                 raise ValueError("project linter runtime target escapes repository")
             if destination.is_file():
+                if relative_path == CLAUDE_SHELL_RUNTIME:
+                    content = destination.read_bytes()
+                    normalized = content.replace(b"\r\n", b"\n")
+                    if normalized != content:
+                        text_updates[destination] = normalized.decode("utf-8")
                 continue
             if destination.exists():
                 raise ValueError("project linter runtime target must be a file")
             runtime_updates[destination] = source
+
+        attributes = repo / ".gitattributes"
+        if attributes.is_symlink() or (attributes.exists() and not attributes.is_file()):
+            raise ValueError("project Git attributes target must be a regular file")
+        attributes_content = attributes.read_bytes().decode("utf-8") if attributes.exists() else ""
+        rule = f"/{CLAUDE_SHELL_RUNTIME} text eol=lf"
+        rules = [
+            line.strip() for line in attributes_content.splitlines()
+            if line.strip() and not line.lstrip().startswith("#")
+        ]
+        if not rules or rules[-1].split() != rule.split():
+            newline = "\r\n" if "\r\n" in attributes_content else "\n"
+            separator = newline if attributes_content and not attributes_content.endswith("\n") else ""
+            text_updates[attributes] = attributes_content + separator + rule + newline
     settings_changed = not exists or original != merged
     if action == "check":
-        if settings_changed or runtime_updates:
+        if settings_changed or runtime_updates or text_updates:
             if contract.stale_binding_policy.check == "warn" and not strict:
                 return {
                     "status": "pass",
@@ -430,6 +453,11 @@ def project_hooks(repo: Path, platform: str, action: str, strict: bool = False) 
         content = (PLUGIN_ROOT / "scripts" / source).read_text(encoding="utf-8")
         destination.parent.mkdir(parents=True, exist_ok=True)
         atomic_create_text(destination, content)
+    for destination, content in text_updates.items():
+        if destination.exists():
+            atomic_write_text(destination, content, mode=destination.stat().st_mode & 0o777)
+        else:
+            atomic_create_text(destination, content)
     if settings_changed:
         target.parent.mkdir(parents=True, exist_ok=True)
         fd, temporary = tempfile.mkstemp(
@@ -445,7 +473,7 @@ def project_hooks(repo: Path, platform: str, action: str, strict: bool = False) 
             Path(temporary).unlink(missing_ok=True)
     result = {
         "status": "merged",
-        "changed": settings_changed or bool(runtime_updates),
+        "changed": settings_changed or bool(runtime_updates or text_updates),
         "settings_file": contract.settings_file,
     }
     if merge_warnings:
