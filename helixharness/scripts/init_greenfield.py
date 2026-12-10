@@ -12,6 +12,7 @@ import time
 from pathlib import Path, PurePosixPath
 
 from atomic_files import atomic_write_text
+from project_hooks_cli import CLAUDE_LINTER_RUNTIME
 from source_binding import guard_source
 
 
@@ -23,6 +24,7 @@ DOCUMENT_NAMES = {'readme', 'license', 'licence', 'copying', 'notice', 'changelo
 BUILD_TEXT_NAMES = {'cmakelists.txt', 'requirements.txt'}
 DEPENDENCY_DIRS = {'node_modules', '.venv', 'venv', '.tox', '.nox', '__pycache__'}
 INIT_FILES = {
+    *CLAUDE_LINTER_RUNTIME,
     STATE_PATH, '.codex/hooks.json', '.claude/settings.json',
     '.cursor/hooks.json', '.cursor/settings.json',
     '.pi/settings.json',

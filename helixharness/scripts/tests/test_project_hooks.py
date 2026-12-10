@@ -1,6 +1,7 @@
 import base64
 import json
 import os
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -9,7 +10,15 @@ from pathlib import Path
 from unittest.mock import patch
 
 from host_runtime.project_hooks import ProjectHooks
-from project_hooks_cli import _parse_posix_command, _parse_windows_command, project_hooks
+from project_hooks_cli import (
+    CLAUDE_LINTER_RUNTIME,
+    CLAUDE_SHELL_RUNTIME,
+    _parse_posix_command,
+    _parse_windows_command,
+    project_hooks,
+    windows_command,
+)
+from project_linter import git_bash
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -158,6 +167,211 @@ class ProjectHooksTest(unittest.TestCase):
                 )
                 self.assertNotEqual(0, result.returncode)
                 self.assertEqual(raw, target.read_text())
+
+    def test_claude_hook_runs_after_checkout_moves_to_paths_with_spaces(self):
+        bash = git_bash()
+        if bash is None:
+            self.skipTest("Claude Code shell hooks require Bash")
+
+        with tempfile.TemporaryDirectory(prefix="helix hook spaces ") as directory:
+            root = Path(directory).resolve()
+            original_repo = root / "original checkout"
+            original_repo.mkdir()
+            settings_dir = original_repo / ".claude"
+            settings_dir.mkdir()
+            target = settings_dir / "settings.json"
+            stale_command = shlex.join([
+                r"C:\Old Python\python.exe",
+                "-X", "utf8",
+                r"C:\Old Plugin\plugins\cache\helixharness-marketplace\helix\1.0.0\scripts\project_linter.py",
+                "--repo-root", r"C:\Old Checkout",
+                "--linter", "invariant-check",
+            ])
+            target.write_text(json.dumps({"hooks": {"PostToolUse": [{
+                "matcher": "Write|Edit|MultiEdit",
+                "hooks": [{"type": "command", "command": stale_command, "timeout": 23, "shell": "powershell"}],
+            }]}}), encoding="utf-8")
+            project_hooks(original_repo, "claude-code", "merge")
+            settings = target.read_text(encoding="utf-8")
+            self.assertNotIn(str(original_repo), settings)
+            self.assertNotIn("Old Python", settings)
+            self.assertNotIn("Old Plugin", settings)
+            self.assertNotIn("Old Checkout", settings)
+            handlers = json.loads(settings)["hooks"]["PostToolUse"][0]["hooks"]
+            self.assertEqual(2, len(handlers))
+            self.assertEqual(23, handlers[0]["timeout"])
+            self.assertEqual("bash", handlers[0]["shell"])
+
+            repo = original_repo.rename(root / "relocated checkout")
+            self.assertEqual("pass", project_hooks(repo, "claude-code", "check")["status"])
+            linter = repo / "docs/harness/linters/invariant-check.py"
+            linter.write_text("from pathlib import Path\nprint(Path.cwd().as_posix())\n", encoding="utf-8")
+            result = subprocess.run(
+                [bash, "-c", handlers[0]["command"]],
+                cwd=root,
+                env={
+                    **os.environ,
+                    "PATH": str(Path(sys.executable).parent) + os.pathsep + os.environ["PATH"],
+                    "CLAUDE_PROJECT_DIR": repo.as_posix(),
+                },
+                input="{}",
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            self.assertEqual(repo.as_posix(), result.stdout.strip())
+
+    def test_claude_hooks_run_after_git_checkout_with_autocrlf(self):
+        bash = git_bash()
+        if bash is None:
+            self.skipTest("Claude Code shell hooks require Bash")
+
+        with tempfile.TemporaryDirectory(prefix="helix git checkout ") as directory:
+            root = Path(directory).resolve()
+            source = root / "source"
+            source.mkdir()
+
+            def git(repo, *args):
+                subprocess.run(
+                    [
+                        "git", "-c", f"core.hooksPath={root / 'no-hooks'}",
+                        "-c", "maintenance.auto=false", *args,
+                    ],
+                    cwd=repo, check=True, capture_output=True,
+                )
+
+            git(source, "init")
+            git(source, "config", "core.autocrlf", "false")
+            attributes = source / ".gitattributes"
+            custom_attributes = b"# Team attributes\r\n*.sh text eol=crlf"
+            attributes.write_bytes(custom_attributes)
+            project_hooks(source, "claude-code", "merge")
+            self.assertTrue(attributes.read_bytes().startswith(custom_attributes + b"\r\n"))
+
+            runtime = source / CLAUDE_SHELL_RUNTIME
+            custom_runtime = runtime.read_bytes() + b"\n# Team runtime customization\n"
+            runtime.write_bytes(custom_runtime.replace(b"\n", b"\r\n"))
+            with self.assertRaisesRegex(ValueError, "project_hooks_missing_or_duplicated"):
+                project_hooks(source, "claude-code", "check", strict=True)
+            self.assertTrue(project_hooks(source, "claude-code", "merge")["changed"])
+            self.assertEqual(custom_runtime, runtime.read_bytes())
+
+            names = ("invariant-check", "spec-sync-check")
+            for name in names:
+                (runtime.parent / f"{name}.py").write_text(f"print({name!r})\n", encoding="utf-8")
+            (source / "checkout-probe.txt").write_bytes(b"checkout probe\n")
+            git(source, "add", "--force", ".")
+            git(source, "-c", "user.name=Fixture", "-c", "user.email=fixture", "commit", "-m", "fixture")
+            checkout = root / "fresh checkout"
+            git(
+                root, "-c", "core.autocrlf=true",
+                "clone", "-c", "core.autocrlf=true", str(source), str(checkout),
+            )
+
+            self.assertEqual(b"checkout probe\r\n", (checkout / "checkout-probe.txt").read_bytes())
+            self.assertEqual(custom_runtime, (checkout / CLAUDE_SHELL_RUNTIME).read_bytes())
+            self.assertEqual("pass", project_hooks(checkout, "claude-code", "check", strict=True)["status"])
+            self.assertFalse(project_hooks(checkout, "claude-code", "merge")["changed"])
+            settings = json.loads((checkout / ".claude/settings.json").read_text(encoding="utf-8"))
+            handlers = settings["hooks"]["PostToolUse"][0]["hooks"]
+            self.assertEqual(len(names), len(handlers))
+            for name, handler in zip(names, handlers):
+                with self.subTest(linter=name):
+                    result = subprocess.run(
+                        [bash, "-c", handler["command"]],
+                        cwd=root,
+                        env={
+                            **os.environ,
+                            "PATH": str(Path(sys.executable).parent) + os.pathsep + os.environ["PATH"],
+                            "CLAUDE_PROJECT_DIR": checkout.as_posix(),
+                        },
+                        input="{}", capture_output=True, text=True,
+                    )
+                    self.assertEqual(0, result.returncode, result.stderr)
+                    self.assertEqual(name, result.stdout.strip())
+
+    def test_claude_alias_installs_and_checks_runtime(self):
+        for platform in ("claude", "claude-code"):
+            with self.subTest(platform=platform), tempfile.TemporaryDirectory() as directory:
+                repo = Path(directory)
+                self.assertTrue(project_hooks(repo, platform, "merge")["changed"])
+                self.assertFalse(project_hooks(repo, platform, "merge")["changed"])
+                self.assertEqual("pass", project_hooks(repo, platform, "check", strict=True)["status"])
+                for relative_path in CLAUDE_LINTER_RUNTIME:
+                    runtime = repo / relative_path
+                    content = runtime.read_bytes()
+                    runtime.unlink()
+                    with self.assertRaisesRegex(ValueError, "project_hooks_missing_or_duplicated"):
+                        project_hooks(repo, platform, "check", strict=True)
+                    self.assertTrue(project_hooks(repo, platform, "merge")["changed"])
+                    self.assertEqual(content, runtime.read_bytes())
+
+    def test_claude_migrates_windows_alias_hooks_and_preserves_custom_commands(self):
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            target = repo / ".claude/settings.json"
+            target.parent.mkdir()
+            names = ("invariant-check", "spec-sync-check")
+            legacy = [
+                {
+                    "type": "command",
+                    "command": windows_command([
+                        r"C:\Python's bin\python.exe", "-X", "utf8",
+                        r"C:\Users\team\.claude\plugins\cache\helixharness-marketplace\helix\2.3.2\scripts\project_linter.py",
+                        "--repo-root", r"C:\Old Checkout", "--linter", name,
+                    ]),
+                    "timeout": 23,
+                    "shell": "powershell",
+                }
+                for name in names
+            ]
+            custom = {
+                **legacy[0],
+                "command": windows_command([
+                    r"C:\Python's bin\python.exe", "-X", "utf8",
+                    r"C:\Team\scripts\project_linter.py",
+                    "--repo-root", r"C:\Old Checkout", "--linter", names[0],
+                ]),
+            }
+            target.write_text(json.dumps({"hooks": {"PostToolUse": [{
+                "matcher": "Write|Edit|MultiEdit",
+                "hooks": [custom, *legacy],
+            }]}}), encoding="utf-8")
+            self.assertTrue(project_hooks(repo, "claude", "merge")["changed"])
+            handlers = json.loads(target.read_text(encoding="utf-8"))["hooks"]["PostToolUse"][0]["hooks"]
+            self.assertEqual(3, len(handlers))
+            self.assertEqual(custom, handlers[0])
+            for name, handler in zip(names, handlers[1:]):
+                self.assertTrue(handler["command"].endswith(f"--linter {name}"))
+                self.assertEqual(23, handler["timeout"])
+                self.assertEqual("bash", handler["shell"])
+            self.assertFalse(project_hooks(repo, "claude-code", "merge")["changed"])
+            self.assertEqual("pass", project_hooks(repo, "claude-code", "check", strict=True)["status"])
+
+    def test_claude_merge_preserves_team_hook_and_shared_runtime(self):
+        with tempfile.TemporaryDirectory(prefix="helix team ") as directory:
+            repo = Path(directory).resolve()
+            project_hooks(repo, "claude-code", "merge")
+            target = repo / ".claude/settings.json"
+            settings = json.loads(target.read_text(encoding="utf-8"))
+            managed = settings["hooks"]["PostToolUse"][0]["hooks"]
+            custom = {
+                "type": "command",
+                "command": shlex.join([
+                    sys.executable, "-X", "utf8", str(repo / "team/scripts/project_linter.py"),
+                    "--repo-root", str(repo), "--linter", "invariant-check",
+                ]),
+                "shell": "powershell",
+            }
+            managed.insert(0, custom)
+            target.write_text(json.dumps(settings), encoding="utf-8")
+            runtime = repo / next(iter(CLAUDE_LINTER_RUNTIME))
+            shared_source = runtime.read_bytes() + b"\n# Shared project runtime\n"
+            runtime.write_bytes(shared_source)
+            self.assertEqual("pass", project_hooks(repo, "claude-code", "check")["status"])
+            self.assertFalse(project_hooks(repo, "claude-code", "merge")["changed"])
+            self.assertEqual(shared_source, runtime.read_bytes())
+            self.assertEqual(settings, json.loads(target.read_text(encoding="utf-8")))
 
     def test_reinit_replaces_old_python_hooks_and_keeps_custom_hooks(self):
         from project_hooks_cli import project_hooks
@@ -382,7 +596,7 @@ class FlatProjectHooksTest(unittest.TestCase):
         with patch("project_hooks_cli.HostRegistry") as registry, patch(
             "project_hooks_cli.load_project_hooks", return_value=self.contract
         ):
-            registry.discover.return_value.get.return_value = object()
+            registry.discover.return_value.get.return_value.host_id = "synthetic-host"
             return project_hooks(repo, "synthetic-host", action)
 
     def test_flat_merge_is_idempotent_and_preserves_user_configuration(self):

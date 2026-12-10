@@ -22,6 +22,7 @@ import env_sandbox
 import test_workflow
 import validate_init_outputs
 import workflow
+from project_linter import git_bash
 
 PLUGIN = Path(__file__).resolve().parents[2]
 REPOSITORY = PLUGIN.parent
@@ -269,6 +270,8 @@ class ClaudeCommandScenariosTest(unittest.TestCase):
                 self.assertEqual(before, self.snapshot())
 
     def test_init_merges_native_hooks_and_executes_handlers_from_project_root(self):
+        bash = git_bash()
+        self.assertIsNotNone(bash, "Claude Code shell hooks require Bash")
         for mode in ("service", "frontend"):
             with self.subTest(mode=mode):
                 repo = self.repo / mode
@@ -311,7 +314,12 @@ class ClaudeCommandScenariosTest(unittest.TestCase):
                 for group in current["hooks"]["PostToolUse"]:
                     if group["matcher"] == "Write|Edit|MultiEdit":
                         for hook in group["hooks"]:
-                            self.process(["sh", "-c", hook["command"]], repo=repo)
+                            self.assertEqual("bash", hook["shell"])
+                            self.process(
+                                [bash, "-c", hook["command"]],
+                                repo=repo,
+                                env={**self.env, "CLAUDE_PROJECT_DIR": repo.as_posix()},
+                            )
                 self.assertEqual((repo / "hook-observed.txt").read_text().splitlines(), ["invariant", "spec-sync"])
                 self.assertEqual(entry.read_bytes(), entry_before)
 
