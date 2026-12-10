@@ -95,6 +95,21 @@ class GreenfieldInitTest(unittest.TestCase):
                 self.assertEqual('pending', self.invoke('prepare')['bootstrapStatus'])
                 self.assertFalse((self.root / 'docs/eval').exists())
 
+    def test_pi_project_package_settings_preserve_greenfield_but_extensions_are_source(self):
+        self.git('init', '-q')
+        settings = '{"packages":["./synthetic-helix-package"]}\n'
+        self.write('.pi/settings.json', settings)
+        self.assertTrue(self.invoke('probe')['empty'])
+        self.assertEqual('pending', self.invoke('prepare')['bootstrapStatus'])
+        self.write_bootstrap()
+        self.invoke('complete')
+        restarted = self.invoke('prepare')
+        self.assertEqual('pending', restarted['bootstrapStatus'])
+        self.assertNotIn('completedAt', restarted)
+        self.assertEqual(settings, (self.root / '.pi/settings.json').read_text())
+        self.write('.pi/extensions/local.ts', 'export default function local() {}\n')
+        self.assertFalse(self.invoke('probe')['empty'])
+
     def test_tracked_source_in_private_runtime_directory_is_not_hidden(self):
         self.git('init', '-q')
         self.write('.helixharness/custom.py')
@@ -153,7 +168,7 @@ class GreenfieldInitTest(unittest.TestCase):
         self.git('init', '-q')
         self.invoke('prepare')
         self.write_bootstrap()
-        for platform, entry in (('codex', 'AGENTS.md'), ('claude-code', 'CLAUDE.md'), ('cursor', 'AGENTS.md')):
+        for platform, entry in (('codex', 'AGENTS.md'), ('claude-code', 'CLAUDE.md'), ('cursor', 'AGENTS.md'), ('pi', 'AGENTS.md')):
             with self.subTest(platform=platform):
                 self.write(entry)
                 project_guidance(self.root, platform, 'greenfield', 'merge')
@@ -163,7 +178,7 @@ class GreenfieldInitTest(unittest.TestCase):
                 self.assertEqual({'greenfield_state'}, {check['check'] for check in result['errors']})
                 self.assertEqual('pending', json.loads((self.root / STATE).read_text())['bootstrapStatus'])
         self.invoke('complete')
-        for platform in ('codex', 'claude-code', 'cursor'):
+        for platform in ('codex', 'claude-code', 'cursor', 'pi'):
             with self.subTest(platform=platform):
                 self.assertEqual('pass', validate(self.root, 'greenfield', platform, 'disabled')['status'])
         self.assertTrue(self.invoke('probe')['empty'])

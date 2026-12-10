@@ -15,7 +15,7 @@ function executionWorkflowName(run){
  return profile?.name||id||'未命名工作流';
 }
 let executionGuidanceHost='codex',executionGuidanceRequest=0,executionGuidanceCache=new Map();
-const hostNames={codex:'Codex','claude-code':'Claude Code',cursor:'Cursor',qoder:'Qoder',opencode:'OpenCode',antigravity:'Antigravity'};
+const hostNames={codex:'Codex','claude-code':'Claude Code',cursor:'Cursor',qoder:'Qoder',opencode:'OpenCode',pi:'Pi',antigravity:'Antigravity'};
 const executionLabels={not_triggered:'未调用（不阻断）',completed:'已完成',in_progress:'进行中',failed:'执行失败',blocked:'受阻',pending:'待处理',unknown:'未知',awaiting_agent:'等待 Agent',passed:'通过',missing:'暂无记录',invalid:'记录不可用',archived:'已归档'};
 const executionPhaseNames={propose:'需求确认',apply:'实现与验证',archive:'归档交付'};
 const executionBadge=status=>`<span class="execution-badge execution-${Object.hasOwn(executionLabels,status)?status:'unknown'}">${esc(executionLabels[status]||'未知')}</span>`;

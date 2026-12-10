@@ -11,6 +11,7 @@ HelixHarness 面向 macOS、原生 Windows 与 Linux，要求 Python 3.10+、Git
 | Cursor plugin / 插件 | POSIX entrypoints; native acceptance on macOS, managed Local updates on macOS/Linux / POSIX 入口；macOS 实机验收，macOS/Linux 托管 Local 更新 | Outside this release's verified scope / 不在本期已验证范围 |
 | [Antigravity (Preview)](../helixharness/hosts/antigravity/installer.md) | macOS: interactive CLI and desktop App each completed a single-repo Propose → Apply → Archive run with two independent reviewers and black-box acceptance / macOS 交互式 CLI、桌面 App 分别完成单仓全流程、双轴独立评审和黑盒验收 | Native acceptance pending / 待 Windows 实机验收 |
 | Qoder plugin / 插件 | Plugin ZIP installed by the App; POSIX `sh` SessionStart hook; native acceptance on macOS / 由 App 安装插件 ZIP；POSIX `sh` SessionStart hook；macOS 实机验收 | Host Kit contract tests run in the CI matrix; no native Windows acceptance yet, and only the POSIX hook launcher exists / Host Kit 契约测试已进入 CI 矩阵；尚未完成 Windows 实机验收，且仅有 POSIX hook 启动器 |
+| Pi Coding Agent 1.7.0 | Stable on macOS. Native local install, command completion and Status verified. Linux uses the POSIX runtime and awaits native acceptance. / macOS 正式支持，已验证本地安装、命令补全和 Status。Linux 使用 POSIX 运行时，待实机验收。 | PowerShell preflight and Git for Windows Bash. Interactive terminal and real-model workflows await native acceptance. / 使用 PowerShell 预检和 Git for Windows Bash。交互终端和真实模型工作流待实机验收。 |
 | Project linters / 项目检查 | Python scripts | Same Python scripts; legacy `.sh` scripts require Git Bash |
 | Platform Web, Demo, eval / 平台 | Python service | Same Python service, PowerShell environment syntax |
 | Scheduled usage sync / 定时同步 | crontab | Task Scheduler, current user logged in; cron matching in Python |
@@ -24,6 +25,10 @@ The host controls hook trust and execution. Codex must support `commandWindows`;
 Cursor follows the same Python 3.10+ requirement and uses `/helix-xxx` entries. Its desktop acceptance and update limits are recorded in the [Cursor support report](cursor-testing.md); the shared Windows runtime does not extend that host's native acceptance.
 
 Cursor 同样要求 Python 3.10+，使用 `/helix-xxx` 入口。桌面验收与更新边界见 [Cursor 支持报告](cursor-testing.md)；共享运行时的 Windows 支持不扩大该宿主的原生验收范围。
+
+Pi exposes nine native `/helix:xxx` commands. Methods load through `helix_skill`. Telemetry covers consented stage facts. Native token and tool totals, session-end telemetry cleanup, automatic Helix updates and full D2C are unavailable. When Pi and another host report telemetry under the same OS account, pending reports from the other host can be lost. Use separate OS accounts if both must report. See [Pi installation](../helixharness/hosts/pi/installer.md).
+
+Pi 提供九个原生 `/helix:xxx` 命令，通过 `helix_skill` 加载方法。授权统计仅记录阶段事实。原生 token 和工具调用总数、退出统计清理、自动 Helix 更新和完整 D2C 尚不支持。在同一系统账户混用 Pi 和其他宿主的统计时，Pi 可能导致其他宿主尚未上报的记录丢失。需要两边都上报时，请使用不同的系统账户。详见 [Pi 安装说明](../helixharness/hosts/pi/installer.md)。
 
 宿主负责 Hook 信任与执行。Codex 需要支持 `commandWindows`，Claude Code 需要支持 Bash Hook。升级后审阅变更的 Hook 并新开会话；菜单中可见命令不等于 Hook 已执行。生成的项目 Hook 会绑定当前解释器与插件路径。Qoder 的 Host Kit 声明了基于形状的陈旧绑定策略，重跑 `/helix:init` 时由 `project_hooks_cli.py merge` 按 `--linter` 参数与脚本路径识别本插件早先写入的检查命令，无论版本目录或路径写法怎么变都会自动收敛重复条目。认领是严格的：命令必须是 `<python> -X utf8 <脚本> --repo-root <目录> --linter <已知名称>` 且没有其它参数；带额外参数的 handler 视为团队改动，原样保留并返回 `Preserved user-modified linter handler` 告警，同时另外补齐规范 handler。其 `check` 默认把残留差异报为 warning，加 `--strict` 才判为失败。未声明该策略的宿主（Codex、Claude Code、Cursor、openCode）仍按完整参数相等识别，换了版本目录或换一种路径写法（macOS 上 `/tmp` 与 `/private/tmp` 即是如此）会保留旧条目并追加新条目，需要重跑 Init 后手动删掉仍指向已删除版本目录的条目。用户自己的其他 Hook 不受影响。
 

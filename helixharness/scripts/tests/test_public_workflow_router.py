@@ -266,4 +266,4 @@ class PublicRouterTest(IsolatedSettingsTestCase):
             for key in host.adapters:
                 if host.adapter_reference(key).kind=='python':
                     host.load_python_adapter(key)
-        self.assertEqual(set(registry.supported_ids()),{'codex','claude-code','cursor','opencode','qoder','antigravity'})
+        self.assertEqual(set(registry.supported_ids()),{'codex','claude-code','cursor','opencode','qoder','pi','antigravity'})
