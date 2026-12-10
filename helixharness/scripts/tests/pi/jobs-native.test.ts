@@ -21,6 +21,18 @@ afterEach(async () => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
 
+// Runtime-tool jobs can perform multiple bounded Windows preflights. Poll the
+// same native job; a running snapshot is not failure and must never cause respawn.
+const runtimeJobBudget = process.platform === "win32" ? 240000 : 20000;
+async function waitRuntimeJob(manager: JobManager, jobId: string) {
+  const deadline = performance.now() + runtimeJobBudget;
+  while (true) {
+    const remaining = Math.max(0, deadline - performance.now());
+    const [result] = await manager.wait([jobId], Math.min(20000, remaining));
+    if (["completed", "failed", "cancelled"].includes(result.state) || remaining === 0) return result;
+  }
+}
+
 type RequestRecord = { body: any; url: string };
 function completion(content: string): Response {
   const chunk = { id: "synthetic-response", object: "chat.completion.chunk", created: 1, model: "helix-job-fixture",
@@ -240,7 +252,7 @@ describe("native Pi RPC job bridge with a loopback scripted model", () => {
       return completion("native nested reviews finished");
     }, { reasoning: true, thinkingLevel: "off", defaultThinkingLevel: "high" });
     const start = await f.manager.spawn(f.spec("repo_apply", { prompt_source: "commands/apply.md", write_scope: [f.repo], delegation_policy: "may_delegate" }));
-    const [result] = await f.manager.wait(["repo_apply"], 20000);
+    const result = await waitRuntimeJob(f.manager, "repo_apply");
     if (result.state !== "completed") throw new Error(JSON.stringify({ result, stderr: f.stderr, requests: f.requests.map((r) => r.body.messages.at(-1)) }));
     expect(result.final).toBe("native nested reviews finished");
     expect(childScopes.map((scope) => scope.job_id).sort()).toEqual(["spec", "standards"]);
@@ -254,7 +266,7 @@ describe("native Pi RPC job bridge with a loopback scripted model", () => {
     expect(result.diagnostics.effective_thinking).toBe("off");
     expect(finals.every((job: any) => job.diagnostics.requested_thinking === "off" && job.diagnostics.effective_thinking === "off")).toBe(true);
     expect(readFileSync(path.join(f.agentDir, "settings.json"), "utf8")).toBe(f.settings);
-  }, 30000);
+  }, runtimeJobBudget + 10000);
 
   nativeTest("native tool guards permit the assigned file and reject out-of-scope reads and writes", async () => {
     let round = 0;
@@ -313,15 +325,15 @@ describe("native Pi RPC job bridge with a loopback scripted model", () => {
     writeFileSync(path.join(feature, "unittest-queue.md.tmp"), "must not publish\n");
     await f.manager.spawn(f.spec("ut_worker", { write_scope: [path.join(feature, "worker-1-result.md"), path.join(feature, "worker-1-result.md.tmp")],
       forbidden_scope: [path.join(feature, "unittest-queue.md")] }));
-    const [result] = await f.manager.wait(["ut_worker"], 20000);
-    expect(result.state).toBe("completed");
+    const result = await waitRuntimeJob(f.manager, "ut_worker");
+    if (result.state !== "completed") throw new Error(JSON.stringify({ budget_ms: runtimeJobBudget, result, stderr: f.stderr }));
     expect(readFileSync(path.join(feature, "worker-1-result.md"), "utf8")).toContain("状态: 成功");
     expect(existsSync(path.join(feature, "worker-1-result.md.tmp"))).toBe(false);
     expect(readFileSync(path.join(feature, "unittest-queue.md"), "utf8")).toBe("parent queue\n");
     const results = f.requests.at(-1)!.body.messages.filter((message: any) => message.role === "tool");
     expect(results.find((message: any) => message.tool_call_id === "shared_queue").content).toContain("pi_job_write_scope_violation");
     expect(results.find((message: any) => message.tool_call_id === "worker_result").content).toContain("atomic");
-  }, 30000);
+  }, runtimeJobBudget + 10000);
 
   nativeTest("cancelling an Apply process also closes its live native reviewer requests", async () => {
     let arrivals = 0;
