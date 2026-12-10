@@ -1,0 +1,43 @@
+README.md
+  s_2de5493596fa2a::t_e3f545cf44040a 9,13,66,88,115,122
+README.zh-CN.md
+  s_2de5493596fa2a::t_8e8db04d884223 9,13,66,88,113,120
+docs/installation.md
+  s_2de5493596fa2a::t_aefc19db66489b 7,31,33
+docs/platform-support.md
+  s_2de5493596fa2a::t_7e65671ea4b522 12
+docs/user-guide.md
+  s_2de5493596fa2a::t_927e2a1e57cbf4 7,17,52,95,97,282
+docs/user-guide.zh-CN.md
+  s_2de5493596fa2a::t_decd3ae4fa8640 7,17,53,96,98,283
+helixharness/README.md
+  s_2de5493596fa2a::t_0d084bdfa3edd2 9,24,41
+helixharness/hosts/antigravity/host.json
+  s_2de5493596fa2a::t_3e24fbb7994cae 7
+helixharness/hosts/antigravity/installer.md
+  s_2de5493596fa2a::t_a5c815136a121c 1,31,33
+helixharness/hosts/antigravity/runtime.md
+  s_2de5493596fa2a::t_50e1dcaf210793 1
+helixharness/reference/workflow-editor/executions.js
+  s_2de5493596fa2a::t_0cf92c39b2824b 18
+helixharness/reference/workflow-plugins.md
+  s_2de5493596fa2a::t_c4da456ac8ad14 18
+helixharness/scripts/workflow_plugins/adapters.py
+  s_2de5493596fa2a::t_b8f393603ad2c7 14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2612060142.70",
+  "base_commit_sha": "5716c3e5fde716fc64208e7af1546e7d6c191d57",
+  "prompts": {},
+  "sessions": {
+    "s_2de5493596fa2a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a248c3-3457-74f3-be43-b740f60ebd3d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "shengbowen <shengbowen@didiglobal.com>"
+    }
+  }
+}

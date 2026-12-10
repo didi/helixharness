@@ -1,0 +1,19 @@
+helixharness/THIRD_PARTY_NOTICES.md
+  s_2de5493596fa2a::t_c93d7cb7727ae6 108,110-132
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2612060142.70",
+  "base_commit_sha": "340f140c211d78546743f21fff43ea62be1c0ef6",
+  "prompts": {},
+  "sessions": {
+    "s_2de5493596fa2a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a248c3-3457-74f3-be43-b740f60ebd3d",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "shengbowen <shengbowen@didiglobal.com>"
+    }
+  }
+}

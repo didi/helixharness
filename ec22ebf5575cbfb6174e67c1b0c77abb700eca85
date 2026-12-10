@@ -1,0 +1,19 @@
+helixharness/scripts/tests/test_pi_native.py
+  s_8401ec0ff0012a::t_468c38aeb917b4 40-44,52-53,57,92-93,115-120,124,128,134-137,140,151-153,278-306,309-310,652-653,676-679,699,710
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2612082032.91",
+  "base_commit_sha": "ec22ebf5575cbfb6174e67c1b0c77abb700eca85",
+  "prompts": {},
+  "sessions": {
+    "s_8401ec0ff0012a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1e949-0d0b-7cb0-bbfb-1a18711b88f2",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "acderchenjunwei <acderchenjunwei@didiglobal.com>"
+    }
+  }
+}

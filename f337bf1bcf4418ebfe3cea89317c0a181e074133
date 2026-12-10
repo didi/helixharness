@@ -1,0 +1,21 @@
+helixharness/scripts/tests/test_public_workflow_router.py
+  s_93f176e1b19f57::t_80cdf6a78281c4 86-99
+helixharness/scripts/workflow_router.py
+  s_93f176e1b19f57::t_f1ac0ccf523c28 181-183
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2612082032.91",
+  "base_commit_sha": "f337bf1bcf4418ebfe3cea89317c0a181e074133",
+  "prompts": {},
+  "sessions": {
+    "s_93f176e1b19f57": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25890-5234-7bb2-ac0d-5d4625cf79af",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "shengbowen <shengbowen@didiglobal.com>"
+    }
+  }
+}

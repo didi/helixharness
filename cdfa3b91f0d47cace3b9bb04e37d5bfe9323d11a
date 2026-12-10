@@ -1,0 +1,39 @@
+README.md
+  s_2de5493596fa2a::t_5836106908ebf4 128-135,236
+README.zh-CN.md
+  s_2de5493596fa2a::t_95e33f32ecbb89 126-133,234
+docs/user-guide.md
+  s_2de5493596fa2a::t_3b128033491d87 39,248-257
+docs/user-guide.zh-CN.md
+  s_2de5493596fa2a::t_55c65bfcf9d360 39,249-258
+helixharness/PLUGIN_USAGE.md
+  s_2de5493596fa2a::t_8db24a5b2d216f 34-37
+helixharness/README.md
+  s_2de5493596fa2a::t_4714ce234d8cbb 51-54
+helixharness/reference/workflow-editor/editor-tools.js
+  s_2de5493596fa2a::t_e15b097ac98f42 3,10-17,24-29,43
+helixharness/reference/workflow-editor/index.html
+  s_2de5493596fa2a::t_98ccc568b3c3e7 73
+helixharness/reference/workflow-plugins.md
+  s_2de5493596fa2a::t_f067c863bb43bb 3,18-23
+helixharness/scripts/tests/test_workflow_plugin_lifecycle.py
+  s_2de5493596fa2a::t_ae3e8db54e8423 405-430
+helixharness/scripts/workflow_plugins/editor_validation.py
+  s_2de5493596fa2a::t_d3125f13d0fb87 8-32,45,67-70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2612060142.70",
+  "base_commit_sha": "cdfa3b91f0d47cace3b9bb04e37d5bfe9323d11a",
+  "prompts": {},
+  "sessions": {
+    "s_2de5493596fa2a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a248c3-3457-74f3-be43-b740f60ebd3d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "shengbowen <shengbowen@didiglobal.com>"
+    }
+  }
+}

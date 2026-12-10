@@ -1,0 +1,42 @@
+helixharness/scripts/run_tests.py
+  s_93f176e1b19f57::t_21b89af1bf4d1b 17
+  s_93f176e1b19f57::t_c1dd3bc1192c92 5,11-16
+helixharness/scripts/tests/test_cursor_command_scenarios.py
+  s_93f176e1b19f57::t_ce3e938f2e6d5f 48
+helixharness/scripts/tests/test_codex_command_scenarios.py
+  s_93f176e1b19f57::t_a604bef6d6f624 48
+helixharness/scripts/tests/test_claude_command_scenarios.py
+  s_93f176e1b19f57::t_4878939de21a28 48
+helixharness/scripts/tests/env_sandbox.py
+  s_93f176e1b19f57::t_8a61adeb30a670 14,18-20,27-49
+helixharness/scripts/tests/test_cursor_entry_repairs.py
+  s_93f176e1b19f57::t_872eb7d6c80fe6 23,192
+helixharness/scripts/tests/test_d2c_js_suite.py
+  s_93f176e1b19f57::t_9c27670948ae75 15,23
+helixharness/scripts/tests/test_opencode_update.py
+  s_93f176e1b19f57::t_e7d00408e69dab 10,16
+helixharness/scripts/tests/test_project_status_regressions.py
+  s_93f176e1b19f57::t_340d91abd45e2d 12,17
+helixharness/scripts/tests/test_public_workflow_router.py
+  s_93f176e1b19f57::t_d7907504146550 8,16
+helixharness/scripts/tests/test_workflow.py
+  s_93f176e1b19f57::t_a2f3f9c076d4f3 16,31
+helixharness/scripts/tests/test_workspace.py
+  s_93f176e1b19f57::t_75b059ec05fb1e 11,20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2612082032.91",
+  "base_commit_sha": "5090a0c327e4c2c14ae723b1fcb054d06768fd57",
+  "prompts": {},
+  "sessions": {
+    "s_93f176e1b19f57": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25890-5234-7bb2-ac0d-5d4625cf79af",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "shengbowen <shengbowen@didiglobal.com>"
+    }
+  }
+}
