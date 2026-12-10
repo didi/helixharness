@@ -37,9 +37,9 @@ ISOLATION_FLAGS = [
 ANSI = re.compile(r"\x1b\][^\x07]*(?:\x07|\x1b\\)|\x1b\[[0-?]*[ -/]*[@-~]|\x1b[()][A-Za-z0-9]")
 
 
-# A Windows command may spend 30s in preflight and 20s in its Python CLI.
+# A Windows command may spend 60s in preflight and 20s in its Python CLI.
 # The harness must allow both bounded operations plus startup/IPC overhead.
-COMMAND_TIMEOUT = 75 if os.name == "nt" else 30
+COMMAND_TIMEOUT = 105 if os.name == "nt" else 30
 
 
 def isolated_environment(profile: Path) -> dict[str, str]:

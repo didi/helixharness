@@ -261,6 +261,7 @@ describe("Pi status and guard edge cases", () => {
       'param([string]$Action)',
       '[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)',
       'if ($Action -ne "check") { exit 99 }',
+      'if (Test-Path -LiteralPath (Join-Path $PSScriptRoot "delay")) { Start-Sleep -Seconds 5 }',
       'Get-Content -LiteralPath (Join-Path $PSScriptRoot "receipt.json") -Encoding UTF8 -Raw',
       'exit [int](Get-Content -LiteralPath (Join-Path $PSScriptRoot "code.txt"))',
     ].join("\n"));
@@ -275,7 +276,7 @@ describe("Pi status and guard edge cases", () => {
       writeFileSync(path.join(powershell, "powershell.exe"), [
         '#!/bin/sh', 'set -eu',
         '[ "$#" -eq 7 ] && [ "$1" = -NoProfile ] && [ "$2" = -NonInteractive ] && [ "$3" = -ExecutionPolicy ] && [ "$4" = Bypass ] && [ "$5" = -File ] && [ "$7" = check ] || exit 99',
-        'cd "$(dirname "$6")"', 'cat receipt.json', 'exit "$(cat code.txt)"',
+        'cd "$(dirname "$6")"', '[ ! -f delay ] || exec sleep 5', 'cat receipt.json', 'exit "$(cat code.txt)"',
       ].join("\n"), {mode: 0o700});
       process.env.SystemRoot = system;
       Object.defineProperty(process, "platform", {value: "win32", configurable: true});
@@ -300,6 +301,24 @@ describe("Pi status and guard edge cases", () => {
       writeFileSync(receipt, JSON.stringify(ready));
       writeFileSync(code, "3");
       await expect(check()).rejects.toThrow("pi_runtime_preflight_failed");
+      // Exercise a real bounded launcher failure, not a swallowed retry or stale receipt.
+      writeFileSync(path.join(scripts, "delay"), "synthetic delay");
+      try {
+        await preflight({...a.bound, pluginRoot: root}, 50);
+        throw new Error("expected preflight timeout");
+      } catch (error) {
+        const message = (error as Error).message;
+        expect(message).toStartWith("pi_process_failed: ");
+        const diagnostic = JSON.parse(message.slice("pi_process_failed: ".length));
+        expect(diagnostic.operation).toBe("windows_preflight");
+        expect(diagnostic.timeout_ms).toBe(50);
+        expect(diagnostic.elapsed_ms).toBeGreaterThanOrEqual(40);
+        expect(diagnostic.killed).toBe(true);
+        expect(diagnostic).toHaveProperty("code");
+        expect(diagnostic).toHaveProperty("signal");
+        expect(message).not.toContain(root);
+        expect(message).not.toContain("receipt.json");
+      }
     } finally {
       if (original.value !== "win32") {
         Object.defineProperty(process, "platform", original);

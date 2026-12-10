@@ -102,11 +102,19 @@ export function bindContext(root: string, ctx: { cwd: string; sessionManager: { 
 }
 
 export function execute(file: string, args: string[], cwd: string, timeout = 20000,
-  extraEnv: NodeJS.ProcessEnv = {}, signal?: AbortSignal): Promise<{ stdout: string; stderr: string; code: number }> {
+  extraEnv: NodeJS.ProcessEnv = {}, signal?: AbortSignal, diagnosticOperation?: string): Promise<{ stdout: string; stderr: string; code: number }> {
+  const started = performance.now();
   return new Promise((resolve, reject) => {
     execFile(file, args, { cwd, timeout, maxBuffer: 1024 * 1024, encoding: "utf8", signal, windowsHide: true,
       env: { ...process.env, ...extraEnv, PYTHONDONTWRITEBYTECODE: "1" } }, (error, stdout, stderr) => {
-      if (error && typeof error.code !== "number") return reject(new Error(`pi_process_failed: ${error.message}`));
+      if (error && typeof error.code !== "number") {
+        // Only the Windows preflight opts in; never log argv, environment or output.
+        const diagnostic = diagnosticOperation ? JSON.stringify({ operation: diagnosticOperation,
+          elapsed_ms: Math.round(performance.now() - started), timeout_ms: timeout,
+          code: error.code ?? null, signal: error.signal ?? null, killed: error.killed === true,
+        }) : error.message;
+        return reject(new Error(`pi_process_failed: ${diagnostic}`));
+      }
       resolve({ stdout, stderr, code: error ? Number(error.code) : 0 });
     });
   });
@@ -201,7 +209,8 @@ export async function preflight(binding: Binding, timeout?: number): Promise<Jso
   const result = windows
     ? await execute(path.join(process.env.SystemRoot || "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe"),
       ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", pluginFile(binding.pluginRoot, "scripts/runtime_preflight.ps1"), "check"],
-      binding.repoRoot, timeout ?? 30000)
+      // Allow PowerShell cold startup in addition to the script's bounded probes.
+      binding.repoRoot, timeout ?? 60000, {}, undefined, "windows_preflight")
     : await execute("/bin/sh", [pluginFile(binding.pluginRoot, "scripts/runtime_preflight.sh"), "require"], binding.repoRoot, timeout);
   // PowerShell check exits zero even for missing prerequisites. Only its verified
   // executable/argv may launch bundled Python (including py.exe -3).
