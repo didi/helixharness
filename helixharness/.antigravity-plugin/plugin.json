@@ -1,7 +1,7 @@
 {
   "name": "helix",
   "displayName": "HelixHarness",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Specification-driven development, independent code review and verified archives.",
   "license": "Apache-2.0",
   "author": {
