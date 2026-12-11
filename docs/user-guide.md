@@ -2,7 +2,7 @@
 
 **English** | [简体中文](user-guide.zh-CN.md)
 
-Source version: **HelixHarness 1.2.0 · helixharness-platform 1.0.0**.
+Source version: **HelixHarness 1.2.1 · helixharness-platform 1.0.0**.
 
 **A development workflow for Codex, Claude Code, Cursor, [OpenCode (macOS Stable)](opencode-testing.md), [Qoder](../helixharness/hosts/qoder/installer.md) and [Antigravity (Preview)](../helixharness/hosts/antigravity/installer.md), with a companion platform for usage dashboards, version evaluation and evolution.**
 

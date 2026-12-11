@@ -2,11 +2,22 @@
   "schema_version": "1.0",
   "plugin": "helix",
   "marketplace": "helixharness-marketplace",
-  "latest_version": "1.2.0",
+  "latest_version": "1.2.1",
   "minimum_supported_version": "1.0.0",
   "force_update_below": "1.0.0",
   "force_update_message": "请使用当前版本的 HelixHarness。",
   "releases": [
+    {
+      "version": "1.2.1",
+      "date": "2026-12-11",
+      "update_type": "recommended",
+      "title": "Claude Code 项目 Hook 兼容性修复",
+      "changes": [
+        "项目 Hook 使用仓库内运行脚本，避免共享设置引用本机绝对路径。",
+        "修复 Git CRLF 重新检出、claude 别名安装和 Windows 旧 Hook 迁移，保留团队自定义配置。"
+      ],
+      "restart_required": true
+    },
     {
       "version": "1.2.0",
       "date": "2026-12-06",
