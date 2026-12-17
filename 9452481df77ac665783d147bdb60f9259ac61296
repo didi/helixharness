@@ -1,0 +1,19 @@
+helixharness/scripts/tests/pi/jobs-native.test.ts
+  s_8401ec0ff0012a::t_01c1ed05c54e76 24-35,255,269,328-329,336
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2612100003.100",
+  "base_commit_sha": "9452481df77ac665783d147bdb60f9259ac61296",
+  "prompts": {},
+  "sessions": {
+    "s_8401ec0ff0012a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1e949-0d0b-7cb0-bbfb-1a18711b88f2",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "acderchenjunwei <acderchenjunwei@didiglobal.com>"
+    }
+  }
+}

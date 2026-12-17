@@ -1,0 +1,51 @@
+.claude-plugin/marketplace.json
+  s_ee324a72cabfb9::t_b5851f6035af92 14
+.cursor-plugin/marketplace.json
+  s_ee324a72cabfb9::t_159466f542931e 10
+README.md
+  s_ee324a72cabfb9::t_235bbe5b9cd685 257
+README.zh-CN.md
+  s_ee324a72cabfb9::t_36dd027876e463 255
+docs/user-guide.md
+  s_ee324a72cabfb9::t_4e6b3e9c0be0a3 5
+docs/user-guide.zh-CN.md
+  s_ee324a72cabfb9::t_1596f1896bec38 5
+helixharness/.antigravity-plugin/plugin.json
+  s_ee324a72cabfb9::t_2a01481b1c2d95 4
+helixharness/.claude-plugin/marketplace.json
+  s_ee324a72cabfb9::t_8e0a837c0c40c9 14
+helixharness/.claude-plugin/plugin.json
+  s_ee324a72cabfb9::t_e4c4eaf2166c2d 8
+helixharness/.codex-plugin/plugin.json
+  s_ee324a72cabfb9::t_0771f9e8739eb2 3
+helixharness/.cursor-plugin/marketplace.json
+  s_ee324a72cabfb9::t_16401ba2b1bad0 10
+helixharness/.cursor-plugin/plugin.json
+  s_ee324a72cabfb9::t_1ebf357b3f62bd 3
+helixharness/.qoder-plugin/plugin.json
+  s_ee324a72cabfb9::t_97aaaf32c26621 3
+helixharness/README.md
+  s_ee324a72cabfb9::t_fb400ae2c63ade 3
+helixharness/hosts/pi/package.json
+  s_ee324a72cabfb9::t_f44292d4601ff7 3
+helixharness/package.json
+  s_ee324a72cabfb9::t_686025d4f00628 3
+helixharness/reference/version-policy.json
+  s_ee324a72cabfb9::t_ba1da1baaf26ea 5,10-20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2612110018.113",
+  "base_commit_sha": "4febbfb3b0464bb1f16329919063f0b569a18032",
+  "prompts": {},
+  "sessions": {
+    "s_ee324a72cabfb9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25f67-404c-7550-a7d0-962de56a4479",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "zhangdelong <zhangdelong@didiglobal.com>"
+    }
+  }
+}

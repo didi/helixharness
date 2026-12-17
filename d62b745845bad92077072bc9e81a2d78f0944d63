@@ -1,0 +1,119 @@
+helixharness/scripts/workflow_plugins/adapters.py
+  s_ed2269b2771152::t_8c2b392738b9fc 12
+helixharness/scripts/tests/test_pi_native.py
+  s_ed2269b2771152::t_3317a1f439331f 557-569,605-615,617,622
+helixharness/scripts/workflow_plugins/editor_validation.py
+  s_ed2269b2771152::t_1e598d0eb8416f 23
+helixharness/scripts/tests/test_pi_host.py
+  s_ed2269b2771152::t_3cee3c375bf377 50-65
+  s_8401ec0ff0012a::t_08de474a42ecd4 1-49,66-219
+helixharness/hosts/pi/package.json
+  s_ed2269b2771152::t_df82d261be1afd 3
+  s_8401ec0ff0012a::t_7f71d008d29a67 1-2,4-12
+.github/workflows/pi.yml
+  s_8401ec0ff0012a::t_47052a8598139f 1-63
+docs/installation.md
+  s_8401ec0ff0012a::t_f040fbbf454035 7-9,33-53,231
+docs/platform-support.md
+  s_8401ec0ff0012a::t_f14a5c25bf260f 13,28-31
+helixharness/README.md
+  s_8401ec0ff0012a::t_e1ee9c15d50798 5,11-12,26-30
+helixharness/commands/init.md
+  s_8401ec0ff0012a::t_2ee2e4bd18d3f2 14,261,523
+helixharness/hosts/pi/build_package.py
+  s_8401ec0ff0012a::t_79c29482454a93 1-82
+helixharness/hosts/pi/command-projection.json
+  s_8401ec0ff0012a::t_29a1a713e15a08 1-15
+helixharness/hosts/pi/core.ts
+  s_8401ec0ff0012a::t_539e3192de2a8c 1-253
+helixharness/hosts/pi/extension.ts
+  s_8401ec0ff0012a::t_d17f1cd0d2fe1f 1-205
+helixharness/hosts/pi/guards.ts
+  s_8401ec0ff0012a::t_8a4ce62bbd3b5c 1-82
+helixharness/hosts/pi/host.json
+  s_8401ec0ff0012a::t_61a281fb9b5d18 1-54
+helixharness/hosts/pi/installer.md
+  s_8401ec0ff0012a::t_5f093a74422eba 1-66
+helixharness/hosts/pi/jobs.ts
+  s_8401ec0ff0012a::t_b5d06aa75118d1 1-569
+helixharness/hosts/pi/lifecycle.md
+  s_8401ec0ff0012a::t_be068bf553ca41 1-27
+helixharness/hosts/pi/native_status.py
+  s_8401ec0ff0012a::t_5075bf0b554979 1-48
+helixharness/hosts/pi/project-hooks.json
+  s_8401ec0ff0012a::t_ecb1270c8b2ed7 1-8
+helixharness/hosts/pi/project.json
+  s_8401ec0ff0012a::t_3e693de8481278 1-6
+helixharness/hosts/pi/runtime.md
+  s_8401ec0ff0012a::t_54541f832c0ecd 1-56
+helixharness/hosts/pi/runtime_scope.ts
+  s_8401ec0ff0012a::t_bc7729c0c2f030 1-131
+helixharness/hosts/pi/subagent.md
+  s_8401ec0ff0012a::t_a44518e3823a82 1-97
+helixharness/hosts/pi/ut.md
+  s_8401ec0ff0012a::t_7026ada0f26489 1-121
+helixharness/hosts/pi/windows_rpc_job.py
+  s_8401ec0ff0012a::t_140e342ecf992b 1-64
+helixharness/hosts/pi/workflow-transition.md
+  s_8401ec0ff0012a::t_741ab1f30acc44 1-13
+helixharness/hosts/pi/workspace_roots.py
+  s_8401ec0ff0012a::t_b3aa6b3e8c0c9a 1-24
+helixharness/scripts/init_greenfield.py
+  s_8401ec0ff0012a::t_3382c8d95534b2 28
+helixharness/scripts/telemetry_hosts/pi.py
+  s_8401ec0ff0012a::t_d15251bd5d54f8 1-73
+helixharness/scripts/tests/pi/README.md
+  s_8401ec0ff0012a::t_9b9a9e1b1ff2a7 1-50
+helixharness/scripts/tests/pi/core.test.ts
+  s_8401ec0ff0012a::t_288a6f18d44ab7 1-350
+helixharness/scripts/tests/pi/jobs-native.test.ts
+  s_8401ec0ff0012a::t_8aa6731dbae961 1-354
+helixharness/scripts/tests/pi/jobs-windows.test.ts
+  s_8401ec0ff0012a::t_3c38f33c39e590 1-85
+helixharness/scripts/tests/pi/jobs.test.ts
+  s_8401ec0ff0012a::t_7dea0334c58b9d 1-497
+helixharness/scripts/tests/pi/runtime-scope.test.ts
+  s_8401ec0ff0012a::t_415599e92c9eec 1-108
+helixharness/scripts/tests/test_cursor_telemetry.py
+  s_8401ec0ff0012a::t_beaa2c664ace4f 217,219,233
+helixharness/scripts/tests/test_init_greenfield.py
+  s_8401ec0ff0012a::t_d0775f0a874bf8 98-112,171,181
+helixharness/scripts/tests/test_init_guidance.py
+  s_8401ec0ff0012a::t_48ab41ad98e003 5,65,77,113-146,276
+helixharness/scripts/tests/test_pi_telemetry.py
+  s_8401ec0ff0012a::t_682714f6b17c6a 1-305
+helixharness/scripts/tests/test_public_workflow_router.py
+  s_8401ec0ff0012a::t_669b9875280288 240
+helixharness/scripts/tests/test_qoder_host_contract.py
+  s_8401ec0ff0012a::t_3380633cbbff97 214-216
+helixharness/scripts/update_hosts/pi.py
+  s_8401ec0ff0012a::t_950ba634c51314 1-39
+helixharness/templates/project-entry.md.tpl
+  s_8401ec0ff0012a::t_ae464b705a23cd 19,31
+helixharness/templates/workspace-entry.md.tpl
+  s_8401ec0ff0012a::t_9178cfa08244a0 21,31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2612082032.91",
+  "base_commit_sha": "d62b745845bad92077072bc9e81a2d78f0944d63",
+  "prompts": {},
+  "sessions": {
+    "s_8401ec0ff0012a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1e949-0d0b-7cb0-bbfb-1a18711b88f2",
+        "model": "gpt-6-sol"
+      },
+      "human_author": "acderchenjunwei <acderchenjunwei@didiglobal.com>"
+    },
+    "s_ed2269b2771152": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22bbc-59a0-7563-87c1-0548cb7cbd36",
+        "model": "gpt-6-astra"
+      },
+      "human_author": "acderchenjunwei <acderchenjunwei@didiglobal.com>"
+    }
+  }
+}
