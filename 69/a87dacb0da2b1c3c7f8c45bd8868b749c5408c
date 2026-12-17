@@ -1,0 +1,25 @@
+helixharness/workflows/single/bug-fix.md
+  s_676c11586a9091::t_27fd27153c46ac 51,86-88
+helixharness/scripts/tests/test_workflow.py
+  s_676c11586a9091::t_42b7e2cb03a5ac 591-755
+helixharness/workflows/single/apply.md
+  s_676c11586a9091::t_fea9298e49118e 90-92
+helixharness/scripts/workflow.py
+  s_676c11586a9091::t_7555d0fc18c4a0 771-774,880-968,989-996,999-1007,1011,1015-1019,1031-1033,1036,1039-1041,1203-1205,1217-1221,1230-1240,1493-1494,1541-1546,1837-1843,2118-2119
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2612161902.154",
+  "base_commit_sha": "69a87dacb0da2b1c3c7f8c45bd8868b749c5408c",
+  "prompts": {},
+  "sessions": {
+    "s_676c11586a9091": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a283e8-a1a0-7091-89ed-929726d892cc",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "shengbowen <shengbowen@didiglobal.com>"
+    }
+  }
+}
