@@ -2,11 +2,22 @@
   "schema_version": "1.0",
   "plugin": "helix",
   "marketplace": "helixharness-marketplace",
-  "latest_version": "1.2.1",
+  "latest_version": "1.2.2",
   "minimum_supported_version": "1.0.0",
   "force_update_below": "1.0.0",
   "force_update_message": "请使用当前版本的 HelixHarness。",
   "releases": [
+    {
+      "version": "1.2.2",
+      "date": "2026-12-17",
+      "update_type": "recommended",
+      "title": "修复 Bug Fix 后无法恢复 Apply 的问题",
+      "changes": [
+        "修订绑定时重新核对首次 Apply 基线，阻止修订过程中交叉建立基线。",
+        "恢复已绑定的修订时，自动同步可验证的旧 Spec 收据，保留原始基线和任务进度。"
+      ],
+      "restart_required": true
+    },
     {
       "version": "1.2.1",
       "date": "2026-12-11",
