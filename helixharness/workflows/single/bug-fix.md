@@ -48,7 +48,7 @@ repair_key = SHA-256(feature + "\n" + canonical content)
 
 | 当前状态 | 行为 |
 |---|---|
-| `planning|ready` | 进入 HelixHarness Propose repair mode，修订同一 Spec/Tasks 后回到 `ready` |
+| `planning|ready` | 进入 HelixHarness Propose repair mode，修订同一 Spec/Tasks。已有 Apply 基线时继续 `applying`，尚未建立基线时回到 `ready` |
 | `applying` 且没有 live executor | 追加 revision 和修复 Tasks，继续 HelixHarness Apply |
 | `implemented` + implementation regression | 保留原 Spec 契约，追加 revision/Tasks，继续 HelixHarness Apply |
 | `implemented` + contract amendment | 先进入 HelixHarness Propose repair mode 修订契约，再继续 HelixHarness Apply |
@@ -83,7 +83,9 @@ repair_key = SHA-256(feature + "\n" + canonical content)
 {helix_python} "{plugin_root}/scripts/workflow.py" --repo-root "{repo_root}" repair-rebind --feature "{feature}" --repair-key "{repair_key}" --expected-spec-receipt "{new_spec_receipt_sha256}" --expected-tasks-receipt "{new_tasks_receipt_sha256}"
 ```
 
-该命令执行 CAS、业务锁、revision 连续性和旧任务保护：planning/ready 回到 `ready`；applying/implemented 回到 `applying`，只更新 Apply Spec receipt，保留最初 `apply_baseline_head` 与 baseline manifest，并使旧 Review state 失效。drift、并发或 row 不匹配一律停止，不用 Agent 手工改私有状态。
+该命令在与 `bind-apply` 共用的锁内检查 Spec/Tasks 收据、revision 连续性和旧任务，并复核首次 Apply 基线。尚未建立基线时返回 `ready`。已有可验证的基线时返回 `applying`，只更新 Apply Spec receipt，保留最初 `apply_baseline_head` 与 baseline manifest。新修订使旧 Review state 失效。修订进行中禁止执行 `bind-apply`。
+
+若重复调用已绑定修订的 `repair-rebind`，脚本按当前基线返回结果，保留已执行任务的进度。历史收据的恢复条件见 `workflows/single/apply.md`。基线丢失、收据来源不明或合同再次变化时停止，不手工改私有状态。
 
 ## 5. 完成 Apply 并提示手动归档
 

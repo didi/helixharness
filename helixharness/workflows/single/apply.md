@@ -87,7 +87,9 @@ Spec 为 `ready` 的首次入口先调用统一门禁确认初始 Tasks，再记
 
 恢复入口若 Spec 已是 `implemented|completed` 但 Evidence 缺失或 preflight 无效，先用既有 Apply Spec 收据与执行前工作区基线复验 Tasks，再把 Spec 恢复为 `applying`，保留旧 Evidence 供诊断并在新 Review 完成后原子替换为 Archive trace pending 的新 Evidence；重新完成最新全量验证、Review Scope 和双轴 Review，不得沿用无效 APPROVE。
 
-Bug Fix 必须先完成 `begin-repair` 与 `repair-rebind`。`repair-rebind` 只更新 Apply Spec receipt，保留首次 `apply_baseline_head` 和 baseline manifest，并使旧 Review seal 失效；Apply 不得再次 bind 或把 fixed point 缩到 repair 开始时。最终 Review Scope 仍覆盖首次 Apply baseline 到修复后最终 HEAD。
+Bug Fix 必须先完成 `begin-repair` 与 `repair-rebind`。已有基线时，`repair-rebind` 只更新 Apply Spec receipt，保留首次 `apply_baseline_head` 和 baseline manifest，并使旧 Review seal 失效。Spec 仍为 `ready` 时按首次入口运行 `bind-apply`，脚本会复用已有基线。Spec 已为 `applying` 时直接运行 `validate-tasks --stage apply`。不得重建原基线或把 fixed point 缩到 repair 开始时。最终 Review Scope 仍覆盖首次 Apply baseline 到修复后最终 HEAD。
+
+对于已绑定的历史修订，上述两个入口均会核对修订和基线。仅当当前 Spec 与绑定收据一致、Tasks 除阶段状态外与绑定时一致、旧 Apply 收据可追溯到本次修订前且原基线校验通过时，脚本才会自动同步滞后的 Apply 收据并使旧 Review 失效。未经验证的 Spec 变化必须停止并重新确认需求，不得手工改哈希或删除私有状态。
 
 ## 1. 确认任务契约并保护当前工作区
 

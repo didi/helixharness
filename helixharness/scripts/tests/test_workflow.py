@@ -588,6 +588,171 @@ must_fix_rounds: {must_fix_rounds}
             "--repair-key", "a" * 64, **kwargs,
         )
 
+    def rebind_current_repair(self, *, check=True):
+        return self.run_cli(
+            "repair-rebind", "--feature", self.feature, "--repair-key", "a" * 64,
+            "--expected-spec-receipt", workflow.spec_receipt((self.feature_dir / "spec.md").read_text()),
+            "--expected-tasks-receipt", workflow.artifact_receipt((self.feature_dir / "tasks.md").read_text()),
+            check=check,
+        )
+
+    @property
+    def repair_dir(self):
+        return self.repo / ".helixharness/workflow" / self.feature
+
+    def prepare_late_baseline(self, *, bound=True):
+        # Simulate the old CLI binding the pre-edit Spec between begin and rebind.
+        self.write_spec(status="ready")
+        self.write_tasks(status="ready", rows="| T-01 | First | AC-01 | — | pending |")
+        write(self.repo / "notes.txt", "pre-existing work\n")
+        self.run_cli("bind-apply", "--feature", self.feature)
+        path = self.repair_dir / "apply-state.json"
+        baseline = path.read_bytes()
+        path.unlink()
+        self.prepare_contract_repair("ready")
+        if bound:
+            self.assertEqual("ready", json.loads(self.rebind_current_repair().stdout)["status"])
+            repair = self.repair_dir / "repair-state.json"
+            legacy = json.loads(repair.read_text())
+            legacy.pop("rebind_tasks_receipt_sha256", None)
+            legacy.pop("bound_task_definitions_sha256", None)
+            repair.write_text(json.dumps(legacy))
+        path.write_bytes(baseline)
+        return json.loads(baseline)
+
+    def test_repair_blocks_interleaved_apply_binding(self):
+        self.prepare_contract_repair("ready")
+        result = self.run_cli("bind-apply", "--feature", self.feature, check=False)
+        self.assertEqual(2, result.returncode)
+        self.assertIn("in progress", result.stderr)
+        self.assertFalse((self.repair_dir / "apply-state.json").exists())
+
+    def test_repair_rebind_uses_late_original_baseline(self):
+        before = self.prepare_late_baseline(bound=False)
+        self.assertEqual("applying", json.loads(self.rebind_current_repair().stdout)["status"])
+        result = json.loads(self.validate("apply").stdout)
+        after = json.loads((self.repair_dir / "apply-state.json").read_text())
+        self.assertNotEqual(before["apply_spec_receipt_sha256"], result["spec_receipt_sha256"])
+        self.assertEqual({**before, "apply_spec_receipt_sha256": result["spec_receipt_sha256"]}, after)
+        repair = json.loads((self.repair_dir / "repair-state.json").read_text())
+        self.assertEqual(before["apply_baseline_head"], repair["apply_baseline_head"])
+        self.assertEqual("applying", repair["target_status"])
+
+    def test_repair_missing_or_replaced_baseline_blocks_before_writing(self):
+        spec, tasks = self.prepare_contract_repair()
+        path = self.repair_dir / "apply-state.json"
+        baseline = json.loads(path.read_text())
+        files = (spec, tasks, self.repair_dir / "repair-state.json")
+        original = [p.read_bytes() for p in files]
+        path.unlink()
+        replacement = [{"kind": "file", "path": "other", "mode": 420, "sha256": "b" * 64}]
+        for change in (None, {"apply_baseline_head": workflow._empty_review_tree(self.repo)},
+                       {"apply_baseline_manifest": replacement,
+                        "apply_baseline_sha256": workflow.artifact_receipt(workflow._canonical_manifest(replacement))},
+                       {"apply_baseline_sha256": "c" * 64}, {"apply_spec_receipt_sha256": "d" * 64}):
+            with self.subTest(change=change):
+                if change:
+                    path.write_text(json.dumps({**baseline, **change}))
+                self.assertEqual(2, self.rebind_current_repair(check=False).returncode)
+                self.assertEqual(original, [p.read_bytes() for p in files])
+
+    def test_bound_repair_recovers_old_apply_receipt_at_each_entry(self):
+        before = self.prepare_late_baseline()
+        path = self.repair_dir / "apply-state.json"
+        repair = self.repair_dir / "repair-state.json"
+        legacy = repair.read_bytes()
+        expected = json.loads(legacy)["bound_spec_receipt_sha256"]
+        self.assertTrue(before["apply_baseline_manifest"])
+        self.assertNotEqual(expected, before["apply_spec_receipt_sha256"])
+        for entry in ("bind", "rebind", "resume"):
+            with self.subTest(entry=entry):
+                repair.write_bytes(legacy)
+                path.write_text(json.dumps(before))
+                if entry == "bind":
+                    self.run_cli("bind-apply", "--feature", self.feature)
+                elif entry == "rebind":
+                    self.assertEqual("applying", json.loads(self.rebind_current_repair().stdout)["status"])
+                else:
+                    for name in ("spec.md", "tasks.md"):
+                        doc = self.feature_dir / name
+                        doc.write_text(doc.read_text().replace("status: ready", "status: applying"))
+                    self.validate("apply")
+                self.assertEqual({**before, "apply_spec_receipt_sha256": expected}, json.loads(path.read_text()))
+                self.assertEqual("T-01", json.loads(self.validate("apply").stdout)["next_task"])
+
+    def test_bound_repair_recovery_invalidates_old_review_only_once(self):
+        self.prepare_late_baseline()
+        review = self.repair_dir / "review-state.json"
+        review.write_text("old synthetic seal")
+        self.validate("apply")
+        self.assertFalse(review.exists())
+        invalidated = self.repair_dir / "review-state.r1.invalidated.json"
+        self.assertEqual("old synthetic seal", invalidated.read_text())
+        review.write_text("new synthetic seal")
+        before = {p: p.read_bytes() for p in self.repair_dir.glob("*.json")}
+        self.validate("apply")
+        self.rebind_current_repair()
+        self.assertEqual(before, {p: p.read_bytes() for p in self.repair_dir.glob("*.json")})
+
+    def test_bound_repair_rejects_unverified_receipts_and_keeps_state(self):
+        before = self.prepare_late_baseline()
+        path = self.repair_dir / "apply-state.json"
+        spec, tasks = (self.feature_dir / name for name in ("spec.md", "tasks.md"))
+        for doc, content in (
+            (spec, spec.read_text() + "Unverified change.\n"),
+            (tasks, tasks.read_text().replace("Amend behavior", "Changed task")),
+            (path, json.dumps({**before, "apply_spec_receipt_sha256": "d" * 64})),
+            (path, json.dumps({**before, "apply_baseline_head": "e" * 40})),
+        ):
+            with self.subTest(doc=doc):
+                original = doc.read_bytes()
+                doc.write_text(content)
+                files = (path, self.repair_dir / "repair-state.json", spec, tasks)
+                snapshots = [p.read_bytes() for p in files]
+                self.assertEqual(2, self.rebind_current_repair(check=False).returncode)
+                self.assertEqual(2, self.run_cli("bind-apply", "--feature", self.feature, check=False).returncode)
+                self.assertEqual(2, self.validate("apply", check=False).returncode)
+                self.assertEqual(snapshots, [p.read_bytes() for p in files])
+                doc.write_bytes(original)
+
+    def test_bound_repair_retry_tracks_first_bind_without_resetting_progress(self):
+        spec, tasks = self.prepare_contract_repair("ready")
+        self.rebind_current_repair()
+        self.run_cli("bind-apply", "--feature", self.feature)
+        spec.write_text(spec.read_text().replace("status: ready", "status: applying"))
+        tasks.write_text(tasks.read_text().replace("status: ready", "status: applying")
+                         .replace("| pending |", "| completed |", 1))
+        self.assertEqual("applying", json.loads(self.rebind_current_repair().stdout)["status"])
+        self.assertEqual("T-02", json.loads(self.validate("apply").stdout)["next_task"])
+        spec.write_text(spec.read_text() + "Unverified change.\n")
+        self.assertEqual(2, self.rebind_current_repair(check=False).returncode)
+        self.assertEqual(2, self.validate("apply", check=False).returncode)
+
+    def test_bound_repair_never_recreates_lost_baseline_on_ready(self):
+        self.prepare_contract_repair("ready")
+        self.rebind_current_repair()
+        self.run_cli("bind-apply", "--feature", self.feature)
+        path = self.repair_dir / "apply-state.json"
+        path.unlink()
+        self.assertEqual(2, self.run_cli("bind-apply", "--feature", self.feature, check=False).returncode)
+        self.assertEqual(2, self.rebind_current_repair(check=False).returncode)
+        self.assertFalse(path.exists())
+
+    def test_bound_repair_retry_does_not_accept_old_arguments_after_tasks_edit(self):
+        spec, tasks = self.prepare_contract_repair()
+        args = (
+            "repair-rebind", "--feature", self.feature, "--repair-key", "a" * 64,
+            "--expected-spec-receipt", workflow.spec_receipt(spec.read_text()),
+            "--expected-tasks-receipt", workflow.artifact_receipt(tasks.read_text()),
+        )
+        self.run_cli(*args)
+        tasks.write_text(tasks.read_text().replace("Amend behavior", "Changed task"))
+        result = self.run_cli(*args, check=False)
+        self.assertEqual(2, result.returncode)
+        self.assertIn("tasks.md changed", result.stderr)
+        # Supplying the edited file's current hash must not re-approve new work.
+        self.assertEqual(2, self.rebind_current_repair(check=False).returncode)
+
     def test_contract_repair_propose_rebind_apply_preserves_history(self) -> None:
         spec_path, tasks_path = self.prepare_contract_repair()
         state_dir = self.repo / ".helixharness/workflow" / self.feature
