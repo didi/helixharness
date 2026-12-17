@@ -768,6 +768,10 @@ def begin_repair(
                 "apply_baseline_head": (
                     apply_state["apply_baseline_head"] if apply_state is not None else None
                 ),
+                **({
+                    "apply_baseline_sha256": apply_state["apply_baseline_sha256"],
+                    "previous_apply_spec_receipt_sha256": apply_state["apply_spec_receipt_sha256"],
+                } if apply_state is not None else {}),
                 "expected_spec_receipt_sha256": expected_spec_receipt,
                 "expected_tasks_receipt_sha256": expected_tasks_receipt,
                 "feature": feature,
@@ -873,6 +877,95 @@ def _validate_repair_artifacts(
     validate_task_graph(current)
 
 
+def _repair_baseline(
+    repo: Path, feature: str, repair: dict[str, Any], receipt: str,
+) -> dict[str, Any] | None:
+    """Read the original baseline under the feature lock, including pre-upgrade bindings."""
+    if repair.get("target_status", "applying") not in {"ready", "applying"}:
+        raise WorkflowError("Repair state has invalid target_status")
+    if not os.path.lexists(_state_path(repo, feature, "apply-state.json")):
+        if (repair.get("target_status") != "ready" or repair.get("apply_baseline_head") is not None
+                or repair.get("apply_baseline_sha256") is not None
+                or repair["source_spec_status"] in {"applying", "implemented"}):
+            raise WorkflowError("Repair requires the original Apply baseline")
+        return None
+    baseline = _apply_state(repo, feature)
+    for key in ("apply_baseline_head", "apply_baseline_sha256"):
+        if repair.get(key) is not None and repair[key] != baseline[key]:
+            raise WorkflowError("Apply baseline changed during repair")
+    head = baseline["apply_baseline_head"]
+    obj = _git_result(repo, "cat-file", "-t", head)
+    if (obj.returncode or obj.stdout.strip() != b"commit") and head != _empty_review_tree(repo):
+        raise WorkflowError("Apply baseline head is unavailable")
+    # Legacy repairs only captured the pre-edit Spec. Never accept an arbitrary
+    # receipt just because the manifest itself is well formed.
+    previous = repair.get("previous_apply_spec_receipt_sha256", repair["expected_spec_receipt_sha256"])
+    if baseline["apply_spec_receipt_sha256"] not in (previous, receipt):
+        raise WorkflowError("Apply state has invalid apply_spec_receipt_sha256")
+    return baseline
+
+
+def _invalidate_repair_review(repo: Path, feature: str, revision: int) -> None:
+    review_path = _state_path(repo, feature, "review-state.json")
+    if review_path.is_file():
+        invalidated = _state_path(repo, feature, f"review-state.r{revision}.invalidated.json")
+        if os.path.lexists(invalidated):
+            raise WorkflowError("invalidated Review state already exists")
+        try:
+            os.replace(review_path, invalidated)
+        except OSError as exc:
+            raise WorkflowError("cannot invalidate Review state") from exc
+
+
+def _remember_baseline(repo: Path, feature: str, repair: dict[str, Any], baseline: dict[str, Any]) -> None:
+    if repair.get("apply_baseline_sha256") is None or repair.get("apply_baseline_head") is None:
+        repair.update(apply_baseline_head=baseline["apply_baseline_head"],
+                      apply_baseline_sha256=baseline["apply_baseline_sha256"])
+        _write_json_state(repo, feature, "repair-state.json", repair, "Repair state")
+
+
+def _task_definitions_receipt(tasks_text: str) -> str:
+    """A repeated rebind can observe task progress, but cannot approve different tasks."""
+    _, rows = markdown_table_rows(
+        tasks_text, label="tasks.md", table_name="task", required_header={"id", "status"}
+    )
+    for row in rows:
+        del row["status"]
+    return artifact_receipt(json.dumps(rows, sort_keys=True, separators=(",", ":")))
+
+
+def _resume_bound_repair(
+    repo: Path, feature: str, repair: dict[str, Any], spec_text: str, tasks_text: str,
+) -> dict[str, Any] | None:
+    """Reconcile only a verified binding. Never rewrite Spec, Tasks or task progress."""
+    if repair["status"] != "bound":
+        raise WorkflowError("bug fix stage is already in progress")
+    spec = spec_contract(spec_text)
+    _validate_workspace_binding(repair, spec)
+    receipt = spec_receipt(spec_text)
+    if (receipt != repair.get("bound_spec_receipt_sha256")
+            or spec.get("repair_revision") != str(repair["repair_revision"])):
+        raise WorkflowError("spec.md changed after repair-rebind; review the contract before continuing")
+    baseline = _repair_baseline(repo, feature, repair, receipt)
+    if baseline is not None and baseline["apply_spec_receipt_sha256"] == receipt:
+        # Normal Apply may already have progressed or completed tasks.
+        return baseline
+    if spec.get("status") not in {"ready", "applying"} or (baseline is None and spec["status"] != "ready"):
+        raise WorkflowError("Repair requires the original Apply baseline")
+    # Switching from ready to applying is the only allowed Tasks change during recovery.
+    tasks, _, _ = frontmatter(tasks_text, "tasks.md")
+    original = _replace_frontmatter_value(tasks_text, "tasks.md", "status", repair.get("target_status", "applying"))
+    if (tasks.get("status") not in {"ready", "applying"}
+            or artifact_receipt(original) != repair.get("bound_tasks_receipt_sha256")):
+        raise WorkflowError("tasks.md changed after repair-rebind; cannot recover Apply receipt")
+    if baseline is not None:
+        _invalidate_repair_review(repo, feature, repair["repair_revision"])
+        _remember_baseline(repo, feature, repair, baseline)
+        baseline["apply_spec_receipt_sha256"] = receipt
+        _write_json_state(repo, feature, "apply-state.json", baseline, "Apply state")
+    return baseline
+
+
 def rebind_repair(
     repo: Path,
     feature: str,
@@ -888,27 +981,42 @@ def rebind_repair(
         state = _repair_state(repo, feature)
         if state is None or state["repair_key"] != repair_key:
             raise WorkflowError("Repair state does not match this bug fix")
-        if state["status"] == "bound":
-            _validate_workspace_binding(
-                state, spec_contract(read_regular(feature_dir(repo, feature) / "spec.md", "spec.md"))
-            )
-            return {
-                "feature": feature,
-                "repair_revision": state["repair_revision"],
-                "status": state.get("target_status", "applying"),
-            }
         directory = feature_dir(repo, feature)
         spec_text = read_regular(directory / "spec.md", "spec.md")
         tasks_text = read_regular(directory / "tasks.md", "tasks.md")
         if spec_receipt(spec_text) != expected_spec_receipt:
             raise WorkflowError("spec.md changed before repair-rebind")
-        if artifact_receipt(tasks_text) != expected_tasks_receipt:
+        # Accept an exact retry with the original Tasks status only while the
+        # on-disk artifact still matches the result of that transition.
+        actual_tasks_receipt = artifact_receipt(tasks_text)
+        if actual_tasks_receipt != expected_tasks_receipt and not (
+            state["status"] == "bound"
+            and expected_tasks_receipt == state.get("rebind_tasks_receipt_sha256")
+            and actual_tasks_receipt == state.get("bound_tasks_receipt_sha256")
+        ):
             raise WorkflowError("tasks.md changed before repair-rebind")
+        if state["status"] == "bound":
+            tasks, _, _ = frontmatter(tasks_text, "tasks.md")
+            if tasks.get("feature") != feature:
+                raise WorkflowError("tasks.md feature does not match Repair state")
+            if actual_tasks_receipt != state.get("bound_tasks_receipt_sha256"):
+                validate_task_graph(task_rows(tasks_text))
+                definitions = state.get("bound_task_definitions_sha256")
+                if definitions is not None and _task_definitions_receipt(tasks_text) != definitions:
+                    raise WorkflowError("tasks.md changed after repair-rebind")
+            baseline = _resume_bound_repair(repo, feature, state, spec_text, tasks_text)
+            return {
+                "feature": feature,
+                "repair_revision": state["repair_revision"],
+                "status": "applying" if baseline is not None else "ready",
+            }
         _validate_repair_artifacts(state, spec_text, tasks_text)
 
-        target_status = state.get("target_status", "applying")
-        if target_status not in {"ready", "applying"}:
-            raise WorkflowError("Repair state has invalid target_status")
+        if state.get("workspace_binding_reopened") and state.get("bound_spec_receipt_sha256"):
+            # The controlled Workspace reopen already verified the first binding.
+            state["previous_apply_spec_receipt_sha256"] = state["bound_spec_receipt_sha256"]
+        apply_state = _repair_baseline(repo, feature, state, expected_spec_receipt)
+        target_status = "applying" if apply_state is not None else "ready"
         updated_spec = _replace_frontmatter_value(
             spec_text, "spec.md", "status", target_status
         )
@@ -920,23 +1028,17 @@ def rebind_repair(
             atomic_write_text(directory / "tasks.md", updated_tasks)
         except AtomicWriteError as exc:
             raise WorkflowError("cannot rebind repair artifacts") from exc
-        if target_status == "applying":
-            apply_state = _apply_state(repo, feature)
+        if apply_state is not None:
+            state.update(apply_baseline_head=apply_state["apply_baseline_head"],
+                         apply_baseline_sha256=apply_state["apply_baseline_sha256"])
             apply_state["apply_spec_receipt_sha256"] = spec_receipt(updated_spec)
             _write_json_state(repo, feature, "apply-state.json", apply_state, "Apply state")
-        review_path = _state_path(repo, feature, "review-state.json")
-        if review_path.is_file():
-            invalidated = _state_path(
-                repo, feature, f"review-state.r{state['repair_revision']}.invalidated.json"
-            )
-            if os.path.lexists(invalidated):
-                raise WorkflowError("invalidated Review state already exists")
-            try:
-                os.replace(review_path, invalidated)
-            except OSError as exc:
-                raise WorkflowError("cannot invalidate Review state") from exc
+        _invalidate_repair_review(repo, feature, state["repair_revision"])
         state.update(
             {
+                "target_status": target_status,
+                "rebind_tasks_receipt_sha256": expected_tasks_receipt,
+                "bound_task_definitions_sha256": _task_definitions_receipt(updated_tasks),
                 "bound_spec_receipt_sha256": spec_receipt(updated_spec),
                 "bound_tasks_receipt_sha256": artifact_receipt(updated_tasks),
                 "status": "bound",
@@ -1098,6 +1200,9 @@ def seal_review_scope(repo: Path, feature: str) -> dict[str, Any]:
 
 
 def _bind_apply_receipt(repo: Path, feature: str) -> dict[str, str]:
+    repair = _repair_state(repo, feature)
+    if repair is not None and repair["status"] == "in_progress":
+        raise WorkflowError("bug fix stage is already in progress")
     validate_tasks(repo, feature, "apply")
     directory = feature_dir(repo, feature)
     spec_text = read_regular(directory / "spec.md", "spec.md")
@@ -1109,9 +1214,11 @@ def _bind_apply_receipt(repo: Path, feature: str) -> dict[str, str]:
     if tasks.get("status") != "ready":
         raise WorkflowError("tasks.md status is invalid for bind-apply")
     receipt = spec_receipt(spec_text)
-    state_path = _state_path(repo, feature, "apply-state.json")
-    if state_path.is_file():
-        state = _apply_state(repo, feature)
+    if repair is not None:
+        state = _resume_bound_repair(repo, feature, repair, spec_text, tasks_text)
+    else:
+        state = _apply_state(repo, feature) if _state_path(repo, feature, "apply-state.json").is_file() else None
+    if state is not None:
         if state["apply_spec_receipt_sha256"] != receipt:
             raise WorkflowError("Apply state has invalid apply_spec_receipt_sha256")
         baseline_head = state["apply_baseline_head"]
@@ -1120,20 +1227,17 @@ def _bind_apply_receipt(repo: Path, feature: str) -> dict[str, str]:
         baseline_head = _current_review_ref(repo)
         baseline = _working_tree_entries(repo, feature, base_ref=baseline_head)
         baseline_sha = artifact_receipt(_canonical_manifest(baseline))
-        _write_json_state(
-            repo,
-            feature,
-            "apply-state.json",
-            {
-                "apply_baseline_head": baseline_head,
-                "apply_baseline_manifest": baseline,
-                "apply_baseline_sha256": baseline_sha,
-                "apply_spec_receipt_sha256": receipt,
-                "feature": feature,
-                "schema_version": 1,
-            },
-            "Apply state",
-        )
+        state = {
+            "apply_baseline_head": baseline_head,
+            "apply_baseline_manifest": baseline,
+            "apply_baseline_sha256": baseline_sha,
+            "apply_spec_receipt_sha256": receipt,
+            "feature": feature,
+            "schema_version": 1,
+        }
+        _write_json_state(repo, feature, "apply-state.json", state, "Apply state")
+    if repair is not None:
+        _remember_baseline(repo, feature, repair, state)
     return {
         "apply_baseline_head": str(baseline_head),
         "apply_baseline_sha256": str(baseline_sha),
@@ -1386,7 +1490,8 @@ def validate_task_graph(rows: list[dict[str, Any]]) -> tuple[str | None, list[st
 
 
 def validate_tasks(
-    repo: Path, feature: str, stage: str, *, repair_key: str | None = None
+    repo: Path, feature: str, stage: str, *, repair_key: str | None = None,
+    resume_repair: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     directory = feature_dir(repo, feature)
     spec_text = read_regular(directory / "spec.md", "spec.md")
@@ -1423,11 +1528,6 @@ def validate_tasks(
             raise WorkflowError(f"spec.md status is invalid for {stage}")
         if tasks.get("status") not in allowed_tasks:
             raise WorkflowError(f"tasks.md status is invalid for {stage}")
-        if spec.get("status") in {"applying", "implemented", "completed"}:
-            expected_apply_receipt = spec_receipt(spec_text)
-            state = _apply_state(repo, feature)
-            if state.get("apply_spec_receipt_sha256") != expected_apply_receipt:
-                raise WorkflowError("Apply state has invalid apply_spec_receipt_sha256")
 
     rows = task_rows(tasks_text)
     next_task, in_progress_tasks = validate_task_graph(rows)
@@ -1438,6 +1538,12 @@ def validate_tasks(
             row["status"] != "completed" for row in rows
         ):
             raise WorkflowError("completed tasks.md contains unfinished tasks")
+        if stage == "apply" and resume_repair is not None:
+            _resume_bound_repair(repo, feature, resume_repair, spec_text, tasks_text)
+        elif spec.get("status") in {"applying", "implemented", "completed"}:
+            state = _apply_state(repo, feature)
+            if state.get("apply_spec_receipt_sha256") != spec_receipt(spec_text):
+                raise WorkflowError("Apply state has invalid apply_spec_receipt_sha256")
 
     return {
         "feature": feature,
@@ -1728,6 +1834,13 @@ def archive_preflight(
 
 
 def command_validate_tasks(repo: Path, args: argparse.Namespace) -> dict[str, Any]:
+    # Only the Apply CLI resumes an existing repair. Router, Workspace planning,
+    # Propose and Archive use read-only validation.
+    if (args.stage == "apply" and args.repair_key is None
+            and _state_path(repo, args.feature, "repair-state.json").is_file()):
+        with _repair_lock(repo, args.feature):
+            repair = _repair_state(repo, args.feature)
+            return validate_tasks(repo, args.feature, args.stage, resume_repair=repair)
     return validate_tasks(repo, args.feature, args.stage, repair_key=args.repair_key)
 
 
@@ -2002,7 +2115,8 @@ def command_authorize_knowledge(repo: Path, args: argparse.Namespace) -> dict[st
 
 def command_bind_apply(repo: Path, args: argparse.Namespace) -> dict[str, Any]:
     plugin_gate(repo, args.feature, "apply.implementation")
-    return _bind_apply_receipt(repo, args.feature)
+    with _repair_lock(repo, args.feature):
+        return _bind_apply_receipt(repo, args.feature)
 
 
 def command_review_scope(repo: Path, args: argparse.Namespace) -> dict[str, Any]:
