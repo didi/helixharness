@@ -1,0 +1,21 @@
+docs/user-guide.md
+  s_676c11586a9091::t_c1caed05b2797c 129
+docs/user-guide.zh-CN.md
+  s_676c11586a9091::t_413af189881547 130
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2612172125.163",
+  "base_commit_sha": "5d85ba12519af4ca3a388e47276c6ed5d9efc851",
+  "prompts": {},
+  "sessions": {
+    "s_676c11586a9091": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a283e8-a1a0-7091-89ed-929726d892cc",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "shengbowen <shengbowen@didiglobal.com>"
+    }
+  }
+}
