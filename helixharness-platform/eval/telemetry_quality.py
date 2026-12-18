@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import subprocess
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
@@ -73,6 +74,8 @@ class IngestResult:
     unchanged: int
 
 
+# Keep the standalone consumer aligned with fixedEntry.session_hash in eval-ledger-schema-v1.
+_SESSION_HASH = re.compile(r"session-(?:[0-9a-f]{16}(?:[0-9a-f]{16})?|unavailable)")
 _ENTRY_STATUSES = {"in_progress", "continued", "completed", "blocked", "partial"}
 _TERMINAL_FINALIZATION = {"complete", "complete_with_unavailable"}
 
@@ -198,7 +201,7 @@ def _assess_workflow_eval_log(data: dict[str, Any]) -> QualityAssessment:
         if started_at and ended_at and ended_at < started_at:
             issues.append(_issue("TIME_ORDER", f"{prefix}.ended_at", "ended_at precedes started_at", blocking=True))
         session_hash = entry.get("session_hash")
-        if not isinstance(session_hash, str) or not session_hash.startswith("session-"):
+        if not isinstance(session_hash, str) or not _SESSION_HASH.fullmatch(session_hash):
             issues.append(
                 _issue("INVALID_SESSION_HASH", f"{prefix}.session_hash", "session hash is invalid", blocking=True)
             )
@@ -326,7 +329,7 @@ class TelemetryQualityStore:
                     )
                     decoded = materialize_eval_log(decoded, records) if isinstance(decoded, dict) else decoded
                     assessment = assess_eval_log(decoded)
-                if self._has_hash(source_path, file_hash):
+                if self._is_current(source_path, file_hash, assessment.status):
                     unchanged += 1
                     continue
                 self._replace_document(
@@ -347,15 +350,16 @@ class TelemetryQualityStore:
         self._remove_missing(seen_paths)
         return IngestResult(discovered, valid, partial, invalid, unchanged)
 
-    def _has_hash(self, source_path: str, file_hash: str) -> bool:
+    def _is_current(self, source_path: str, file_hash: str, status: QualityStatus) -> bool:
         with self._connect() as connection:
             row = connection.execute(
-                "SELECT file_hash, document_schema FROM telemetry_documents WHERE source_path = ?",
+                "SELECT file_hash, document_schema, quality_status FROM telemetry_documents WHERE source_path = ?",
                 (source_path,),
             ).fetchone()
         return (
             row is not None
             and row["file_hash"] == file_hash
+            and row["quality_status"] == status.value
             and row["document_schema"] in {LEDGER_SCHEMA, "unsupported"}
         )
 

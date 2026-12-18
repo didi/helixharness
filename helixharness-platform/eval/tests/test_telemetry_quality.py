@@ -5,12 +5,49 @@ import json
 import subprocess
 from pathlib import Path
 
+import pytest
+
 from eval.stage_supplements import LinkedStageSupplement
+from eval.telemetry_materialization import materialize_eval_log
 from eval.telemetry_quality import (
+    QualityStatus,
     TelemetryQualityStore,
     _commit_code_evidence,
+    assess_eval_log,
 )
 from eval.tests.test_usage_loader import _workflow_log, _workflow_supplement
+
+
+@pytest.mark.parametrize("value", ["session-unavailable", "session-" + "a" * 16, "session-" + "f" * 32])
+def test_valid_session_hash_preserves_partial_ledger(value: str) -> None:
+    ledger = _workflow_log()
+    ledger["entries"][0]["session_hash"] = value
+    assert assess_eval_log(materialize_eval_log(ledger)).status is QualityStatus.PARTIAL
+
+
+@pytest.mark.parametrize("value", ["session-unknown", "session-" + "g" * 16, "session-" + "0" * 17, None])
+def test_invalid_session_hash_blocks_automation(value: str | None) -> None:
+    ledger = _workflow_log()
+    ledger["entries"][0]["session_hash"] = value
+    result = assess_eval_log(materialize_eval_log(ledger))
+    assert result.status is QualityStatus.INVALID
+    assert not result.automation_eligible
+    assert any(issue.code == "INVALID_SESSION_HASH" and issue.blocking for issue in result.issues)
+
+
+def test_refresh_rechecks_previously_admitted_session_hash(tmp_path: Path) -> None:
+    path = tmp_path / "docs/eval/example-feature/eval-log.json"
+    path.parent.mkdir(parents=True)
+    ledger = _workflow_log()
+    ledger["entries"][0]["session_hash"] = "session-unknown"
+    path.write_text(json.dumps(ledger), encoding="utf-8")
+    store = TelemetryQualityStore(tmp_path / "telemetry.db")
+    store.refresh([tmp_path])
+    # Simulate the older prefix-only gate with the same source bytes.
+    with store._connect() as connection:
+        connection.execute("UPDATE telemetry_documents SET quality_status = 'VALID', automation_eligible = 1")
+    assert store.refresh([tmp_path]).invalid == 1
+    assert store.refresh([tmp_path]).unchanged == 1
 
 
 def test_workflow_v2_enters_automation_only_after_supplement_links_at_discovery_time(tmp_path: Path) -> None:
@@ -159,8 +196,6 @@ def test_rebuild_outdated_projection_preserves_source_and_unrelated_tables(tmp_p
 
 
 def test_ledger_version_pair_is_required_for_quality_and_dashboard(tmp_path: Path) -> None:
-    from eval.telemetry_materialization import materialize_eval_log
-    from eval.telemetry_quality import QualityStatus, assess_eval_log
     from eval.usage_loader import _load_eval_log
 
     path = tmp_path / "eval-log.json"

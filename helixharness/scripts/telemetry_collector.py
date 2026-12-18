@@ -325,10 +325,11 @@ def _collect_entry(
                 else str(locator["raw_session_id"])
             ),
         }
+        session_hash = str(entry.get("session_hash") or "session-unavailable")
         execution = {} if stage_only else _execution_summary(events)
         candidate = telemetry_protocol.build_stage_supplement(
             fixed,
-            session_hash=str(entry.get("session_hash") or "session-unknown"),
+            session_hash=session_hash,
             usage=usage,
             execution=execution,
             evidence=evidence,
@@ -343,7 +344,7 @@ def _collect_entry(
             {
                 **fixed,
             },
-            session_hash=str(entry.get("session_hash") or "session-unknown"),
+            session_hash=session_hash,
             usage=usage,
             execution=execution,
             evidence=evidence,
