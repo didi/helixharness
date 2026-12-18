@@ -99,10 +99,23 @@ def _repo_root(value: str | Path, *, deadline: float | None = None) -> Path:
 
 
 def _normalized_remote(value: str) -> str:
+    """Canonical remote identity shared by the consent writer and reader.
+
+    IPv6 literals keep their brackets. Without them, appending a
+    non-default port makes [2001:db8::1]:2222 indistinguishable from the
+    host [2001:db8::1:2222], so one project's consent would cover the
+    other. Bracketing unconditionally also means a grant stored under the
+    old ambiguous identity matches neither project instead of being
+    carried over to one of them.
+    """
     remote = value.strip()
     if not remote:
         return ""
-    if "://" not in remote and ":" in remote and not remote.startswith(("/", "./", "../")):
+    scp_ipv6 = re.match(r"^(?:[^@/]+@)?(\[[^\]]+\]):(.*)$", remote, re.DOTALL)
+    if "://" not in remote and scp_ipv6 and not remote.startswith(("/", "./", "../")):
+        host = scp_ipv6.group(1).lower()
+        normalized_path = scp_ipv6.group(2)
+    elif "://" not in remote and ":" in remote and not remote.startswith(("/", "./", "../")):
         authority, path = remote.split(":", 1)
         host = authority.rsplit("@", 1)[-1].lower()
         normalized_path = path
@@ -111,6 +124,8 @@ def _normalized_remote(value: str) -> str:
         if not parsed.scheme or not parsed.hostname:
             return f"local:{Path(remote).expanduser().resolve()}"
         host = parsed.hostname.lower()
+        if ":" in host:
+            host = f"[{host}]"
         default_port = {"http": 80, "https": 443, "ssh": 22, "git": 9418}.get(parsed.scheme.lower())
         try:
             port = parsed.port
