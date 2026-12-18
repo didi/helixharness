@@ -16,14 +16,13 @@ from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Iterator
-from urllib.parse import unquote, urlparse
 
 from telemetry_hosts import get_host_adapter, normalize_host_id, supported_host_ids
 import atomic_files
 import eval_json
 from telemetry_async import endpoint_skip
 from cli_stdio import configure_utf8_stdio
-
+from telemetry_consent_state import _normalized_remote
 
 SCHEMA_VERSION = "1.0"
 PROJECT_PREFIX = "prj_"
@@ -108,36 +107,6 @@ def _repo_root(value: str) -> Path:
         if (current / "helixharness.workspace.yaml").is_file():
             return current
     raise ConsentError(f"not a git repository or HelixHarness workspace: {candidate}")
-
-
-def _normalized_remote(value: str) -> str:
-    remote = value.strip()
-    if not remote:
-        return ""
-
-    if "://" not in remote and ":" in remote and not remote.startswith(("/", "./", "../")):
-        authority, path = remote.split(":", 1)
-        host = authority.rsplit("@", 1)[-1].lower()
-        normalized_path = path
-    else:
-        parsed = urlparse(remote)
-        if parsed.scheme and parsed.hostname:
-            host = parsed.hostname.lower()
-            default_port = {"http": 80, "https": 443, "ssh": 22, "git": 9418}.get(parsed.scheme.lower())
-            try:
-                port = parsed.port
-            except ValueError:
-                return f"opaque:{remote}"
-            if port and port != default_port:
-                host = f"{host}:{port}"
-            normalized_path = unquote(parsed.path)
-        else:
-            return f"local:{Path(remote).expanduser().resolve()}"
-
-    normalized_path = normalized_path.strip("/")
-    if normalized_path.endswith(".git"):
-        normalized_path = normalized_path[:-4]
-    return f"remote:{host}/{normalized_path}"
 
 
 def project_fingerprint(repo: Path) -> str:
