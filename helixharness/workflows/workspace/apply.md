@@ -17,7 +17,7 @@ description: "Workspace Apply：按依赖调度各仓完整 Single Single Apply�
 {helix_python} "{plugin_root}/scripts/workspace.py" --workspace-root "{workspace_root}" workspace-plan --feature "{feature}" --command apply
 ```
 
-门禁必须确认根目录只有 Workspace `spec.md`，Spec 为 `ready|applying`，registry/Repo 矩阵/依赖 DAG/契约引用有效，每个子仓是身份一致且绑定当前 Workspace Spec receipt 的 Single feature。随后把根 Spec 状态推进为 `applying`。
+门禁必须确认根目录只有 Workspace `spec.md`，Spec 为 `ready|applying`，registry/Repo 矩阵/依赖 DAG/契约引用有效，每个子仓是身份一致且绑定当前 Workspace Spec receipt 的 Single feature。随后把根 Spec 状态推进为 `applying`。根 Spec 除顶层 `status` 的值外全部只读。需求或任务结构需变更时暂停并向用户确认，经 Workspace Propose 修订后再继续。子仓的误改恢复只允许在对应 Single Apply 内执行，不对根 Spec 使用子仓的基线。
 
 ## 2. 调度完整 Single Apply
 

@@ -182,6 +182,29 @@ def spec_receipt(text: str) -> str:
     return artifact_receipt(canonical)
 
 
+def _apply_spec_text_receipt(text: str) -> str:
+    """Protect normalized text including comments and layout, masking only the status value."""
+    values, lines, end = frontmatter(text, "spec.md")
+    for index in range(1, end):
+        line = lines[index]
+        key, sep, raw = line.partition(":")
+        if sep and key.rstrip() == "status":
+            status = values["status"]
+            if not status or status not in raw:
+                break
+            lines[index] = key + sep + raw.replace(status, "<stage>", 1)
+            return artifact_receipt("".join(lines))
+    raise WorkflowError("spec.md has invalid status")
+
+
+def _check_apply_spec(state: dict[str, Any], text: str) -> None:
+    if state["apply_spec_receipt_sha256"] != spec_receipt(text):
+        raise WorkflowError("BLOCKED:lite_spec_drift: Apply state has invalid apply_spec_receipt_sha256")
+    # Older checkouts have no text receipt. Never learn one from a possibly edited file.
+    if "apply_spec_text_sha256" in state and state["apply_spec_text_sha256"] != _apply_spec_text_receipt(text):
+        raise WorkflowError("BLOCKED:lite_spec_drift: only the Spec status value may change during Apply")
+
+
 def implementation_contract_receipt(text: str) -> str:
     """Hash the Spec contract while excluding repair bookkeeping."""
     values, lines, end = frontmatter(text, "spec.md")
@@ -945,10 +968,14 @@ def _resume_bound_repair(
     receipt = spec_receipt(spec_text)
     if (receipt != repair.get("bound_spec_receipt_sha256")
             or spec.get("repair_revision") != str(repair["repair_revision"])):
-        raise WorkflowError("spec.md changed after repair-rebind; review the contract before continuing")
+        raise WorkflowError("BLOCKED:lite_spec_drift: spec.md changed after repair-rebind; review the contract before continuing")
+    if ("bound_spec_text_sha256" in repair
+            and _apply_spec_text_receipt(spec_text) != repair["bound_spec_text_sha256"]):
+        raise WorkflowError("BLOCKED:lite_spec_drift: spec.md formatting changed after repair-rebind")
     baseline = _repair_baseline(repo, feature, repair, receipt)
     if baseline is not None and baseline["apply_spec_receipt_sha256"] == receipt:
         # Normal Apply may already have progressed or completed tasks.
+        _check_apply_spec(baseline, spec_text)
         return baseline
     if spec.get("status") not in {"ready", "applying"} or (baseline is None and spec["status"] != "ready"):
         raise WorkflowError("Repair requires the original Apply baseline")
@@ -959,6 +986,10 @@ def _resume_bound_repair(
             or artifact_receipt(original) != repair.get("bound_tasks_receipt_sha256")):
         raise WorkflowError("tasks.md changed after repair-rebind; cannot recover Apply receipt")
     if baseline is not None:
+        if "bound_spec_text_sha256" in repair:
+            baseline["apply_spec_text_sha256"] = repair["bound_spec_text_sha256"]
+        elif "apply_spec_text_sha256" in baseline:
+            raise WorkflowError("BLOCKED:lite_spec_drift: missing verified repair text receipt")
         _invalidate_repair_review(repo, feature, repair["repair_revision"])
         _remember_baseline(repo, feature, repair, baseline)
         baseline["apply_spec_receipt_sha256"] = receipt
@@ -1023,6 +1054,7 @@ def rebind_repair(
         updated_tasks = _replace_frontmatter_value(
             tasks_text, "tasks.md", "status", target_status
         )
+        text_receipt = _apply_spec_text_receipt(updated_spec)
         try:
             atomic_write_text(directory / "spec.md", updated_spec)
             atomic_write_text(directory / "tasks.md", updated_tasks)
@@ -1032,6 +1064,7 @@ def rebind_repair(
             state.update(apply_baseline_head=apply_state["apply_baseline_head"],
                          apply_baseline_sha256=apply_state["apply_baseline_sha256"])
             apply_state["apply_spec_receipt_sha256"] = spec_receipt(updated_spec)
+            apply_state["apply_spec_text_sha256"] = text_receipt
             _write_json_state(repo, feature, "apply-state.json", apply_state, "Apply state")
         _invalidate_repair_review(repo, feature, state["repair_revision"])
         state.update(
@@ -1040,6 +1073,7 @@ def rebind_repair(
                 "rebind_tasks_receipt_sha256": expected_tasks_receipt,
                 "bound_task_definitions_sha256": _task_definitions_receipt(updated_tasks),
                 "bound_spec_receipt_sha256": spec_receipt(updated_spec),
+                "bound_spec_text_sha256": text_receipt,
                 "bound_tasks_receipt_sha256": artifact_receipt(updated_tasks),
                 "status": "bound",
             }
@@ -1180,6 +1214,7 @@ def _assessed_review_scope(repo: Path, feature: str) -> dict[str, Any] | None:
 
 
 def seal_review_scope(repo: Path, feature: str) -> dict[str, Any]:
+    _check_apply_spec(_apply_state(repo, feature), read_regular(feature_dir(repo, feature) / "spec.md", "spec.md"))
     details = _assessed_review_scope(repo, feature) or _review_scope_details(repo, feature)
     _write_json_state(
         repo,
@@ -1203,7 +1238,6 @@ def _bind_apply_receipt(repo: Path, feature: str) -> dict[str, str]:
     repair = _repair_state(repo, feature)
     if repair is not None and repair["status"] == "in_progress":
         raise WorkflowError("bug fix stage is already in progress")
-    validate_tasks(repo, feature, "apply")
     directory = feature_dir(repo, feature)
     spec_text = read_regular(directory / "spec.md", "spec.md")
     spec = spec_contract(spec_text)
@@ -1213,14 +1247,11 @@ def _bind_apply_receipt(repo: Path, feature: str) -> dict[str, str]:
     tasks, _, _ = frontmatter(tasks_text, "tasks.md")
     if tasks.get("status") != "ready":
         raise WorkflowError("tasks.md status is invalid for bind-apply")
+    validate_tasks(repo, feature, "apply", resume_repair=repair)
     receipt = spec_receipt(spec_text)
-    if repair is not None:
-        state = _resume_bound_repair(repo, feature, repair, spec_text, tasks_text)
-    else:
-        state = _apply_state(repo, feature) if _state_path(repo, feature, "apply-state.json").is_file() else None
-    if state is not None:
-        if state["apply_spec_receipt_sha256"] != receipt:
-            raise WorkflowError("Apply state has invalid apply_spec_receipt_sha256")
+    if _state_path(repo, feature, "apply-state.json").is_file():
+        state = _apply_state(repo, feature)
+        _check_apply_spec(state, spec_text)
         baseline_head = state["apply_baseline_head"]
         baseline_sha = state["apply_baseline_sha256"]
     else:
@@ -1232,6 +1263,7 @@ def _bind_apply_receipt(repo: Path, feature: str) -> dict[str, str]:
             "apply_baseline_manifest": baseline,
             "apply_baseline_sha256": baseline_sha,
             "apply_spec_receipt_sha256": receipt,
+            "apply_spec_text_sha256": _apply_spec_text_receipt(spec_text),
             "feature": feature,
             "schema_version": 1,
         }
@@ -1540,10 +1572,10 @@ def validate_tasks(
             raise WorkflowError("completed tasks.md contains unfinished tasks")
         if stage == "apply" and resume_repair is not None:
             _resume_bound_repair(repo, feature, resume_repair, spec_text, tasks_text)
-        elif spec.get("status") in {"applying", "implemented", "completed"}:
-            state = _apply_state(repo, feature)
-            if state.get("apply_spec_receipt_sha256") != spec_receipt(spec_text):
-                raise WorkflowError("Apply state has invalid apply_spec_receipt_sha256")
+        elif spec.get("status") in {"applying", "implemented", "completed"} or (
+            stage == "apply" and _state_path(repo, feature, "apply-state.json").is_file()
+        ):
+            _check_apply_spec(_apply_state(repo, feature), spec_text)
 
     return {
         "feature": feature,
@@ -2119,6 +2151,56 @@ def command_bind_apply(repo: Path, args: argparse.Namespace) -> dict[str, Any]:
         return _bind_apply_receipt(repo, args.feature)
 
 
+def command_undo_apply_spec_edit(repo: Path, args: argparse.Namespace) -> dict[str, Any]:
+    """Undo one recorded agent edit only when its inverse reproduces the bound Spec."""
+    feature = feature_name(args.feature)
+    refused = "BLOCKED:lite_spec_drift: cannot safely reverse this Spec edit"
+    try:
+        edit = json.loads(sys.stdin.buffer.read().decode("utf-8"))
+    except ValueError as exc:
+        raise WorkflowError(refused) from exc
+    if not isinstance(edit, dict) or set(edit) != {"old_string", "new_string"}:
+        raise WorkflowError(refused)
+    old, new = edit["old_string"], edit["new_string"]
+    if not isinstance(old, str) or not isinstance(new, str) or not new or old == new:
+        raise WorkflowError(refused)
+
+    with _repair_lock(repo, feature):
+        state = _apply_state(repo, feature)
+        repair = _repair_state(repo, feature)
+        if "apply_spec_text_sha256" not in state or (repair and repair["status"] != "bound"):
+            raise WorkflowError(refused)
+        path = feature_dir(repo, feature) / "spec.md"
+        if path.is_symlink() or not path.is_file():
+            raise WorkflowError(refused)
+        try:
+            raw = path.read_bytes()
+            current = raw.decode("utf-8")
+            start = current.find(new)
+            if start < 0 or new == current or current.find(new, start + 1) >= 0:
+                raise WorkflowError(refused)
+            restored = current[:start] + old + current[start + len(new):]
+            # Preserve the checkout's actual line endings and lifecycle status.
+            candidate = restored.replace("\r\n", "\n").replace("\r", "\n")
+            if candidate == current.replace("\r\n", "\n").replace("\r", "\n"):
+                raise WorkflowError(refused)
+            spec = spec_contract(candidate)
+            if (spec["feature"] != feature or spec["status"] not in {"ready", "applying"}
+                    or frontmatter(current, "spec.md")[0].get("status") != spec["status"]):
+                raise WorkflowError(refused)
+            _check_apply_spec(state, candidate)
+            if repair is not None:
+                _validate_workspace_binding(repair, spec)
+                if (repair.get("bound_spec_receipt_sha256") != state["apply_spec_receipt_sha256"]
+                        or repair.get("bound_spec_text_sha256") != state["apply_spec_text_sha256"]):
+                    raise WorkflowError(refused)
+            atomic_write_text(path, restored, mode=stat.S_IMODE(path.stat().st_mode), expected_bytes=raw)
+        except (OSError, UnicodeError) as exc:
+            raise WorkflowError(refused) from exc
+        result = validate_tasks(repo, feature, "apply")
+        return {**result, "restored": True}
+
+
 def command_review_scope(repo: Path, args: argparse.Namespace) -> dict[str, Any]:
     return seal_review_scope(repo, args.feature)
 
@@ -2237,6 +2319,10 @@ def parser() -> argparse.ArgumentParser:
     bind_apply = commands.add_parser("bind-apply")
     bind_apply.add_argument("--feature", required=True)
     bind_apply.set_defaults(handler=command_bind_apply)
+
+    undo_edit = commands.add_parser("undo-apply-spec-edit")
+    undo_edit.add_argument("--feature", required=True)
+    undo_edit.set_defaults(handler=command_undo_apply_spec_edit)
 
     scope = commands.add_parser("review-scope")
     scope.add_argument("--feature", required=True)

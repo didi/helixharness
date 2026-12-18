@@ -126,6 +126,8 @@ The agent reads project constraints and knowledge, clarifies the requirement, an
 /helix:apply search-empty-state
 ```
 
+Apply updates the Spec stage and task progress. The agent pauses for confirmation before changing requirements, acceptance criteria, or task structure. If the agent can identify a single accidental Spec edit from its current tool history, it checks the original text digest before undoing the edit and reruns validation. If other changes are present or an older baseline lacks the digest, it leaves the file intact and asks for confirmation.
+
 Once implementation, testing, and review are complete, archive the feature:
 
 ```text
