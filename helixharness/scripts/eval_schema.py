@@ -85,6 +85,21 @@ def _validate(value: Any, schema: dict[str, Any], root: dict[str, Any], path: st
         if matches != 1:
             raise SchemaValidationError(f"{path}: expected exactly one matching schema")
 
+    any_of = schema.get("anyOf")
+    if any_of is not None:
+        if not isinstance(any_of, list) or not any_of or not all(
+            isinstance(item, dict) for item in any_of
+        ):
+            raise SchemaValidationError(f"{path}: invalid anyOf declaration")
+        for candidate in any_of:
+            try:
+                _validate(value, candidate, root, path)
+            except SchemaValidationError:
+                continue
+            break
+        else:
+            raise SchemaValidationError(f"{path}: expected at least one matching schema")
+
     forbidden = schema.get("not")
     if forbidden is not None:
         if not isinstance(forbidden, dict):
