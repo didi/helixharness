@@ -2,11 +2,22 @@
   "schema_version": "1.0",
   "plugin": "helix",
   "marketplace": "helixharness-marketplace",
-  "latest_version": "1.2.2",
+  "latest_version": "1.2.3",
   "minimum_supported_version": "1.0.0",
   "force_update_below": "1.0.0",
   "force_update_message": "请使用当前版本的 HelixHarness。",
   "releases": [
+    {
+      "version": "1.2.3",
+      "date": "2026-12-18",
+      "update_type": "recommended",
+      "title": "加强 Apply 期间的 Spec 保护",
+      "changes": [
+        "Apply 可以正常更新阶段和任务进度，修改需求、验收标准或任务结构前会先请用户确认。",
+        "仅在能核实本轮单次误改并校验原文时撤销该处改动，无法确认时保留现场。"
+      ],
+      "restart_required": true
+    },
     {
       "version": "1.2.2",
       "date": "2026-12-17",
