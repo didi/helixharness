@@ -81,7 +81,19 @@ Spec 为 `ready` 的首次入口先调用统一门禁确认初始 Tasks，再记
 {helix_python} "{plugin_root}/scripts/workflow.py" --repo-root "{repo_root}" validate-tasks --feature "{feature}" --stage apply
 ```
 
-缺少业务前置或校验器不可用时停止并输出 `BLOCKED:lite_artifact_invalid`。校验返回明确错误时，Agent 可先修正不改变需求含义的 frontmatter、状态、任务 ID 或依赖错误并立即重跑；不得借修正重新定义需求、重排业务任务或伪造完成状态。Apply 已开始后，私有状态缺失、无效或无法可靠区分既有脏改动时返回 `DECISION_NEEDED`；这包括只带业务工件的 clean clone 或新 checkout，不得把当前工作区猜成空基线或现场重建旧基线。需要产品/技术取舍、应返回 Propose 重建任务，或修正后仍失败时才阻断。不得创建临时 Work Brief、补建非当前合同工件、跳过校验或猜测通过。
+缺少业务前置或校验器不可用时停止并输出 `BLOCKED:lite_artifact_invalid`。Apply 已开始后，私有状态缺失、无效或无法可靠区分既有脏改动时返回 `DECISION_NEEDED`；这包括只带业务工件的 clean clone 或新 checkout，不得把当前工作区猜成空基线或现场重建旧基线。不得创建临时 Work Brief、补建非当前合同工件、跳过校验或猜测通过。
+
+### Spec 保护与误改恢复
+
+- Apply 期间，`spec.md` 除顶层 `status` 的值外全部只读。只能按本流程推进或恢复阶段，原样保留引号、注释、空行和其他格式。不得顺手补写需求、验收条件、测试决策或元数据，也不得在首次绑定前先改 Spec 来通过校验。`tasks.md` 只更新阶段和实际任务进度；实现细分步骤无需写回任务表。不得自行增删、重排任务、修改 ID 或依赖。
+- 发现需求缺口、验收标准不清或任务结构需要调整时，立即暂停，输出 `DECISION_NEEDED`，说明影响并请用户确认。确认后按第 5 节的修订流程处理，禁止边实现边改合同。
+- 发现 Spec 变化时先停止写入。仅当本轮 Agent 刚执行的**一次**编辑有准确的工具回执，能确认是自己的误改且没有用户或其他来源的修改时，自动执行下方撤销一次。将回执中实际替换前后的原文片段以 UTF-8 JSON 对象通过标准输入传入，字段为 `old_string` 和 `new_string`。不得传完整文件、写入日志或用 Git、历史对话、当前差异推测原文。
+
+```bash
+{helix_python} "{plugin_root}/scripts/workflow.py" --repo-root "{repo_root}" undo-apply-spec-edit --feature "{feature}"
+```
+
+脚本只在替换后片段唯一、撤销后匹配绑定的合同与文本摘要、阶段不变且写前文件未变时恢复，并复验 Apply。仅在返回 `restored=true` 后重跑原先的门禁，从实际任务进度继续。编辑来源不明、用户混改、旧基线没有文本摘要、片段缺失或撤销失败时保留现场，输出 `BLOCKED:lite_spec_drift` 并请求确认，不重试、不整文件覆盖、不删除私有状态。脚本核验内容，编辑归属必须由 Agent 根据本轮工具回执确认。
 
 已通过双轴评审的需求若只因内容变化回到 Apply，先按 `reference/review-impact.md` 判断变化对需求的影响，再运行本阶段的 `archive-preflight --plugin-core apply.finalize`。门禁通过时直接继续 Apply 收尾及已启用的插件边界。仍有相关或影响未明的变化时才进入以下恢复流程。
 
@@ -93,7 +105,7 @@ Bug Fix 必须先完成 `begin-repair` 与 `repair-rebind`。已有基线时，`
 
 ## 1. 确认任务契约并保护当前工作区
 
-1. 读取完整 spec，以当前内容作为实现依据；每个 task 前、进入 Review 前和写 Evidence 前都重跑门禁，比较私有 Apply state 中忽略 `status` 的 `apply_spec_receipt_sha256`。不匹配时输出 `BLOCKED:lite_spec_drift`，不得继续使用旧 Tasks 或旧 Review。
+1. 读取完整 spec，以当前内容作为实现依据；每个 task 前、进入 Review 前和写 Evidence 前都重跑门禁，核对 `apply_spec_receipt_sha256` 和新基线的 `apply_spec_text_sha256`。后者统一换行符后只忽略顶层 `status` 的值。不匹配时按上方「Spec 保护与误改恢复」处理，不得继续使用旧 Tasks 或旧 Review。
 2. 读取完整 tasks。校验器同时返回 `in_progress_tasks` 和建议 `next_task`：有多个执行中任务时不阻断，Agent 结合任务说明与当前代码判断继续顺序；没有执行中任务时，`next_task` 是依赖已完成的第一个待执行任务。不得仅因多个 `in_progress` 自动改写、重新派生或重排 Tasks。
 3. `bind-apply` 成功后才把 Spec 与 Tasks 的 `status` 更新为 `applying` 并复验；中断后由私有 Apply state 保留执行前工作区基线，业务工件只保留阶段状态和逐 task 进度。
 4. 修改前只读检查当前分支、`HEAD`、暂存区、工作区和非 ignored untracked 文件以避免覆盖用户已有改动；检查结果不得转化为普通脏文件的清理、归属确认或逐文件提问。Review 开始前按 `code-review` 使用脚本回执确定 fixed point；初始基线为空树时继续使用空树，不为评审自动创建提交。

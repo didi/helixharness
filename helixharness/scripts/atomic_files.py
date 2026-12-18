@@ -28,7 +28,9 @@ def fsync_directory(path: Path) -> None:
         os.close(descriptor)
 
 
-def atomic_write_text(path: Path, text: str, *, mode: int = 0o644) -> None:
+def atomic_write_text(
+    path: Path, text: str, *, mode: int = 0o644, expected_bytes: bytes | None = None,
+) -> None:
     """Replace a regular target without following a predictable temp symlink."""
     parent = path.parent
     if parent.is_symlink() or not parent.is_dir():
@@ -48,6 +50,10 @@ def atomic_write_text(path: Path, text: str, *, mode: int = 0o644) -> None:
             stream.write(text)
             stream.flush()
             os.fsync(stream.fileno())
+        if expected_bytes is not None and (
+            path.is_symlink() or not path.is_file() or path.read_bytes() != expected_bytes
+        ):
+            raise AtomicWriteError("target changed before replacement")
         os.replace(temporary, path)
         temporary = None
     except OSError as exc:
