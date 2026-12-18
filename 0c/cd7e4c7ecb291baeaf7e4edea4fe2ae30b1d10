@@ -1,0 +1,31 @@
+helixharness/scripts/workflow.py
+  s_676c11586a9091::t_bf7f03fc3a4f41 185-207,971-974,978,989-992,1057,1067,1076,1217,1250,1252-1254,1266,1575-1578,2154-2203,2323-2326
+helixharness/workflows/workspace/apply.md
+  s_676c11586a9091::t_9b5b4cac3585cc 20
+docs/user-guide.md
+  s_676c11586a9091::t_c8fb2d4fc638bd 129-130
+helixharness/workflows/single/apply.md
+  s_676c11586a9091::t_e243e7d59a1ed0 84-96,108
+helixharness/scripts/tests/test_workflow.py
+  s_676c11586a9091::t_0cea9d6b0c7d1c 530-641,722-723,732,734-735,750-753
+helixharness/scripts/atomic_files.py
+  s_676c11586a9091::t_5dd1b8651cc8a7 31-33,53-56
+docs/user-guide.zh-CN.md
+  s_676c11586a9091::t_99fbccea17d5b7 130-131
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8-2612172125.163",
+  "base_commit_sha": "0ccd7e4c7ecb291baeaf7e4edea4fe2ae30b1d10",
+  "prompts": {},
+  "sessions": {
+    "s_676c11586a9091": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a283e8-a1a0-7091-89ed-929726d892cc",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "shengbowen <shengbowen@didiglobal.com>"
+    }
+  }
+}
