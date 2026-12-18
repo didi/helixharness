@@ -111,6 +111,13 @@ def _normalized_remote(value: str) -> str:
         if not parsed.scheme or not parsed.hostname:
             return f"local:{Path(remote).expanduser().resolve()}"
         host = parsed.hostname.lower()
+        default_port = {"http": 80, "https": 443, "ssh": 22, "git": 9418}.get(parsed.scheme.lower())
+        try:
+            port = parsed.port
+        except ValueError:
+            return f"opaque:{remote}"
+        if port and port != default_port:
+            host = f"{host}:{port}"
         normalized_path = unquote(parsed.path)
     normalized_path = normalized_path.strip("/")
     if normalized_path.endswith(".git"):
