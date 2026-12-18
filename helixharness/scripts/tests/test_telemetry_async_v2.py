@@ -1082,6 +1082,26 @@ class TelemetryAsyncV2Test(unittest.TestCase):
                 telemetry_collector.collect_entry(repo, started["entry_id"], home=self.home)
         self.assertEqual([], telemetry_async.Outbox(self.home).pending())
 
+    def test_missing_session_hash_uses_ledger_sentinel_across_revisions(self) -> None:
+        ledger = {"feature": "synthetic", "requirement": {"id": "req_test", "name": "synthetic"}}
+        locator = {
+            "platform": "opencode", "consent_epoch": "cep_test",
+            "started_at": "2026-08-12T01:00:00Z", "ended_at": "2026-08-12T01:01:00Z",
+        }
+        with (
+            mock.patch.object(telemetry_ledger, "load_locator", return_value=locator),
+            mock.patch.object(telemetry_collector, "_collection_context", return_value=(ledger, {}, None)),
+            mock.patch.object(telemetry_trace, "load_for_supplement", return_value={}),
+            mock.patch.object(telemetry_collector.telemetry_consent, "consent_lease"),
+            mock.patch.object(telemetry_async.Outbox, "enqueue"),
+        ):
+            for previous in (None, {"revision": 1, "supplement_id": "supp_previous"}):
+                result, *_ = telemetry_collector._collect_entry(
+                    self.home, "entry-test", home=self.home, previous=previous,
+                )
+                self.assertEqual("session-unavailable", result["session_hash"])
+                self.assertEqual(result["session_hash"], result["session"]["session_hash"])
+
     def test_collector_reads_only_exact_window_and_enqueues_sanitized_supplement(self) -> None:
         repo = self.home / "repo"
         repo.mkdir()
