@@ -53,7 +53,7 @@ def archived_repo(tmp_path: Path) -> tuple[Path, dict]:
     entry = {
         "entry_id": "entry-archive", "command": "archive", "stage_kind": "archive",
         "helixharness_version": "2.2.9", "attempt": 1,
-        "trigger": "user_command", "platform": "codex", "session_hash": "session-fixture",
+        "trigger": "user_command", "platform": "codex", "session_hash": "session-0123456789abcdef",
         "started_at": "2026-09-08T08:00:00Z", "ended_at": "2026-09-08T08:01:00Z",
         "status": "completed", "actor": {"user_name": "Fixture"}, "artifacts": [], "quality": {},
         "checkpoint": {"base_commit": base, "implementation_commit_id": head, "reviewed_paths": paths},
