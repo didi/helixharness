@@ -527,6 +527,118 @@ must_fix_rounds: {must_fix_rounds}
         self.assertEqual(2, result.returncode)
         self.assertIn("testing_seam_confirmed", result.stderr)
 
+    def bound_spec(self):
+        self.write_spec(status="ready")
+        self.write_tasks(status="ready", rows="| T-01 | First | AC-01 | — | pending |")
+        self.run_cli("bind-apply", "--feature", self.feature)
+        return self.feature_dir / "spec.md"
+
+    def undo_edit(self, before, after):
+        return subprocess.run(
+            [sys.executable, str(SCRIPT), "--repo-root", str(self.repo),
+             "undo-apply-spec-edit", "--feature", self.feature],
+            input=json.dumps({"old_string": before, "new_string": after}),
+            text=True, capture_output=True,
+        )
+
+    def test_apply_protects_formatting_even_when_ready_and_before_review(self):
+        path = self.bound_spec()
+        original = path.read_text()
+        for edit in (original.replace("feature:", "feature:  "),
+                     original.replace("status: ready", "status: ready # comment"),
+                     original.replace("testing_seam_confirmed:", "\ntesting_seam_confirmed:"),
+                     original + "\n"):
+            with self.subTest(edit=edit):
+                path.write_text(edit)
+                for operation in ("bind-apply", "review-scope", "validate-tasks"):
+                    args = ("--stage", "apply") if operation == "validate-tasks" else ()
+                    result = self.run_cli(operation, "--feature", self.feature, *args, check=False)
+                    self.assertEqual(2, result.returncode, operation)
+                    self.assertIn("lite_spec_drift", result.stderr)
+                self.assertEqual(edit, path.read_text())
+                self.assertFalse((self.repair_dir / "review-state.json").exists())
+
+    def test_apply_undo_exact_edit_preserves_progress_baseline_and_crlf(self):
+        path = self.bound_spec()
+        original = path.read_text().replace("status: ready", "status: applying").replace("\n", "\r\n")
+        tasks = self.feature_dir / "tasks.md"
+        tasks.write_text(tasks.read_text().replace("status: ready", "status: applying")
+                         .replace("| pending |", "| in_progress |"))
+        before = {p: p.read_bytes() for p in (tasks, self.repair_dir / "apply-state.json")}
+        path.write_bytes(original.replace("Do it.", "Accidental edit.").encode())
+        self.assertEqual(2, self.validate("apply", check=False).returncode)
+        result = self.undo_edit("Do it.", "Accidental edit.")
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertTrue(json.loads(result.stdout)["restored"])
+        self.assertNotIn("Accidental edit.", result.stdout + result.stderr)
+        self.assertEqual(original.encode(), path.read_bytes())
+        self.assertEqual(before, {p: p.read_bytes() for p in before})
+        self.assertEqual(["T-01"], json.loads(self.validate("apply").stdout)["in_progress_tasks"])
+        self.assertEqual(2, self.undo_edit("Do it.", "Accidental edit.").returncode)
+
+    def test_apply_undo_refuses_mixed_ambiguous_and_unverified_edits(self):
+        path = self.bound_spec()
+        original = path.read_text()
+        for content, old, new in (
+            (original.replace("Do it.", "Changed.") + "User notes\n", "Do it.", "Changed."),
+            (original.replace("Do it.", "Changed.").replace("feature:", "feature:  "), "Do it.", "Changed."),
+            (original.replace("Do it.", "Changed."), "Guessed text", "Changed."),
+            (original.replace("Do it.", "XX"), "Do it.X", "X"),
+            (original.replace("status: ready", "status: applying"), "ready", "applying"),
+            (original, "", ""),
+        ):
+            with self.subTest(content=content):
+                path.write_text(content)
+                result = self.undo_edit(old, new)
+                self.assertEqual(2, result.returncode)
+                self.assertIn("lite_spec_drift", result.stderr)
+                self.assertEqual(content, path.read_text())
+
+    def test_apply_undo_rechecks_file_before_replacing_it(self):
+        path = self.bound_spec()
+        path.write_text(path.read_text().replace("Do it.", "Changed."))
+        saved = path.read_bytes() + b"Another editor saved this.\n"
+        request = mock.Mock()
+        request.buffer.read.return_value = b'{"old_string":"Do it.","new_string":"Changed."}'
+        with mock.patch.object(workflow.sys, "stdin", request), mock.patch.object(
+            atomic_files.os, "fsync", side_effect=lambda fd: path.write_bytes(saved)
+        ):
+            with self.assertRaisesRegex(workflow.WorkflowError, "lite_spec_drift"):
+                workflow.command_undo_apply_spec_edit(self.repo, mock.Mock(feature=self.feature))
+        self.assertEqual(saved, path.read_bytes())
+        self.assertFalse(list(self.feature_dir.glob(".spec.md.*.tmp")))
+
+    def test_apply_undo_never_guesses_legacy_text_or_overwrites_repair(self):
+        path = self.bound_spec()
+        state_path = self.repair_dir / "apply-state.json"
+        state = json.loads(state_path.read_text())
+        legacy = dict(state)
+        legacy.pop("apply_spec_text_sha256", None)
+        state_path.write_text(json.dumps(legacy))
+        self.validate("apply")
+        changed = path.read_text().replace("Do it.", "Changed.")
+        path.write_text(changed)
+        self.assertEqual(2, self.undo_edit("Do it.", "Changed.").returncode)
+        self.assertEqual(changed, path.read_text())
+        state_path.write_text(json.dumps(state))
+        self.prepare_contract_repair("ready")
+        revised = path.read_bytes()
+        self.assertEqual(2, self.undo_edit("Do it.", "Changed.").returncode)
+        self.assertEqual(revised, path.read_bytes())
+
+    def test_apply_undo_after_rebind_uses_revised_contract_only(self):
+        path = self.bound_spec()
+        self.prepare_contract_repair("ready")
+        self.rebind_current_repair()
+        revised = path.read_text()
+        path.write_text(revised.replace("feature:", "feature:  "))
+        self.assertEqual(2, self.validate("apply", check=False).returncode)
+        self.assertEqual(2, self.rebind_current_repair(check=False).returncode)
+        result = self.undo_edit("feature:", "feature:  ")
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(revised, path.read_text())
+        self.validate("apply")
+
     def test_apply_rejects_spec_drift_from_its_bound_receipt(self) -> None:
         self.write_spec(status="applying")
         self.write_tasks(status="applying")
@@ -607,7 +719,8 @@ must_fix_rounds: {must_fix_rounds}
         write(self.repo / "notes.txt", "pre-existing work\n")
         self.run_cli("bind-apply", "--feature", self.feature)
         path = self.repair_dir / "apply-state.json"
-        baseline = path.read_bytes()
+        baseline = json.loads(path.read_text())
+        baseline.pop("apply_spec_text_sha256", None)
         path.unlink()
         self.prepare_contract_repair("ready")
         if bound:
@@ -616,9 +729,10 @@ must_fix_rounds: {must_fix_rounds}
             legacy = json.loads(repair.read_text())
             legacy.pop("rebind_tasks_receipt_sha256", None)
             legacy.pop("bound_task_definitions_sha256", None)
+            legacy.pop("bound_spec_text_sha256", None)
             repair.write_text(json.dumps(legacy))
-        path.write_bytes(baseline)
-        return json.loads(baseline)
+        path.write_text(json.dumps(baseline))
+        return baseline
 
     def test_repair_blocks_interleaved_apply_binding(self):
         self.prepare_contract_repair("ready")
@@ -633,7 +747,10 @@ must_fix_rounds: {must_fix_rounds}
         result = json.loads(self.validate("apply").stdout)
         after = json.loads((self.repair_dir / "apply-state.json").read_text())
         self.assertNotEqual(before["apply_spec_receipt_sha256"], result["spec_receipt_sha256"])
-        self.assertEqual({**before, "apply_spec_receipt_sha256": result["spec_receipt_sha256"]}, after)
+        self.assertEqual({
+            **before, "apply_spec_receipt_sha256": result["spec_receipt_sha256"],
+            "apply_spec_text_sha256": workflow._apply_spec_text_receipt((self.feature_dir / "spec.md").read_text()),
+        }, after)
         repair = json.loads((self.repair_dir / "repair-state.json").read_text())
         self.assertEqual(before["apply_baseline_head"], repair["apply_baseline_head"])
         self.assertEqual("applying", repair["target_status"])
