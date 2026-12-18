@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import unittest
 
+import telemetry_collector
 import telemetry_protocol as telemetry_protocol
 
 
@@ -263,6 +264,30 @@ class TelemetryProtocolV2Test(unittest.TestCase):
         )
         self.assertNotEqual(first["supplement_id"], revised["supplement_id"])
         self.assertEqual(first["supplement_id"], revised["supersedes"])
+
+
+    def test_naive_timestamps_do_not_crash_evidence_or_execution_summary(self) -> None:
+        # Host logs occasionally carry local timestamps with no offset. They
+        # cannot be ordered against the aware window, so the event is left
+        # out instead of raising TypeError from the comparison.
+        evidence = telemetry_protocol.build_evolution_evidence(
+            [{"type": "user", "timestamp": "2026-08-12T01:00:30", "text": "hello"}],
+            started_at="2026-08-12T01:00:00Z",
+            ended_at="2026-08-12T01:01:00Z",
+        )
+        self.assertEqual([], evidence["user_inputs"])
+        with self.assertRaises(ValueError):
+            telemetry_protocol.build_evolution_evidence(
+                [],
+                started_at="2026-08-12T01:00:00",
+                ended_at="2026-08-12T01:01:00Z",
+            )
+        summary = telemetry_collector._execution_summary([
+            {"type": "tool", "name": "exec", "status": "completed",
+             "timestamp": "2026-08-12T01:00:00", "ended_at": "2026-08-12T01:00:05Z"},
+        ])
+        self.assertEqual(0.0, summary["tools"][0]["duration_ms"])
+
 
 
 if __name__ == "__main__":

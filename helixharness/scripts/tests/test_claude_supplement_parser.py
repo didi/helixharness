@@ -92,5 +92,16 @@ class ClaudeSupplementParserTest(unittest.TestCase):
         self.assertEqual(usage, result)
 
 
+    def test_naive_timestamp_record_is_skipped_not_fatal(self) -> None:
+        usage = {"input_tokens": 3, "output_tokens": 4}
+        result = self.collect([
+            self.assistant({"input_tokens": 99, "output_tokens": 99},
+                           timestamp="2026-08-01T00:01:00"),
+            self.assistant(usage),
+        ])
+        self.assertEqual(usage, result)
+
+
+
 if __name__ == "__main__":
     unittest.main()
