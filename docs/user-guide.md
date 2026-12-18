@@ -126,8 +126,6 @@ The agent reads project constraints and knowledge, clarifies the requirement, an
 /helix:apply search-empty-state
 ```
 
-Apply updates the Spec stage and task progress and asks for your confirmation before changing requirements, acceptance criteria, or task structure.
-
 Once implementation, testing, and review are complete, archive the feature:
 
 ```text

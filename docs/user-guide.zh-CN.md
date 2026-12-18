@@ -127,8 +127,6 @@ Claude Code、Codex、Cursor 和 Qoder 初始化会写入项目文档和宿主�
 /helix:apply search-empty-state
 ```
 
-Apply 会更新 Spec 阶段和任务进度，调整需求、验收标准或任务结构前会先请你确认。
-
 实现、测试和评审完成后归档：
 
 ```text
