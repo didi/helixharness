@@ -28,9 +28,12 @@ def _message_text(payload: dict[str, Any]) -> str:
 
 def _timestamp(value: Any) -> datetime | None:
     try:
-        return datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
     except (TypeError, ValueError):
         return None
+    # A timestamp without an offset cannot be ordered against the aware
+    # window bounds; treat it as unavailable instead of crashing on compare.
+    return parsed if parsed.tzinfo is not None else None
 
 
 def _in_window(value: Any, started_at: str, ended_at: str) -> bool:
@@ -82,6 +85,10 @@ def collect_codex_window(
     events: list[dict[str, Any]] = []
     baseline_usage: dict[str, int] | None = None
     current_usage: dict[str, int] | None = None
+    start, end = _timestamp(started_at), _timestamp(ended_at)
+    baseline_uncertain = False
+    latest_uncertain = False
+    past_window = False
     model: str | None = None
     calls: dict[str, dict[str, Any]] = {}
     for ordinal, line in enumerate(_source_lines(path, max_bytes)):
@@ -116,11 +123,25 @@ def collect_codex_window(
                 and not isinstance(value, bool)
             }
             parsed = _timestamp(timestamp)
-            start = _timestamp(started_at)
-            if parsed is not None and start is not None and parsed < start:
+            if start is None or end is None:
+                continue
+            if parsed is None:
+                # An unplaced cumulative sample can hide a newer baseline or
+                # final total. A later timed sample on the same side supersedes it.
+                if not normalized or past_window:
+                    continue
+                if current_usage is None:
+                    baseline_uncertain = True
+                else:
+                    latest_uncertain = True
+                continue
+            past_window = parsed > end
+            if parsed < start:
                 baseline_usage = normalized
-            elif _in_window(timestamp, started_at, ended_at):
+                baseline_uncertain = False
+            elif not past_window:
                 current_usage = normalized
+                latest_uncertain = False
                 raw_model = payload.get("model") or info.get("model")
                 if isinstance(raw_model, str) and raw_model:
                     model = raw_model
@@ -179,8 +200,10 @@ def collect_codex_window(
             event["error"] = "tool result missing"
     _mark_last_assistant_final(events)
     usage: dict[str, Any] = {}
-    if current_usage is not None:
-        before = baseline_usage or {key: 0 for key in current_usage}
+    if baseline_uncertain or latest_uncertain:
+        usage.update(collection_status="unavailable", unavailable_reason="ambiguous_token_timestamp")
+    elif current_usage is not None:
+        before = baseline_usage if baseline_usage is not None else {key: 0 for key in current_usage}
         if set(before) == set(current_usage):
             delta = {key: current_usage[key] - before[key] for key in current_usage}
             if all(value >= 0 for value in delta.values()):

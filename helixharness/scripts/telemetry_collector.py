@@ -117,9 +117,12 @@ def _execution_summary(events: list[dict[str, Any]]) -> dict[str, Any]:
 
 def _timestamp(value: Any) -> datetime | None:
     try:
-        return datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
     except (TypeError, ValueError):
         return None
+    # A timestamp without an offset cannot be ordered against the aware
+    # window bounds; treat it as unavailable instead of crashing on compare.
+    return parsed if parsed.tzinfo is not None else None
 
 
 def _ledger_entry(repo: Path, locator: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:

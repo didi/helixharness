@@ -51,9 +51,12 @@ _FENCED_CODE = re.compile(r"(?s)```[^\n]*\n.*?```")
 
 def _time(value: Any) -> datetime | None:
     try:
-        return datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
     except (TypeError, ValueError):
         return None
+    # A timestamp without an offset cannot be ordered against the aware
+    # window bounds; treat it as unavailable instead of crashing on compare.
+    return parsed if parsed.tzinfo is not None else None
 
 
 def sanitize_text(value: Any) -> tuple[str, int]:
