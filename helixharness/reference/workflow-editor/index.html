@@ -1,12 +1,53 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>工作流 · HelixHarness</title><link rel="stylesheet" href="/style.css"></head><body class="wp-shell">
-<header class="brandbar"><div class="brand"><span class="brandmark">HH</span>HelixHarness</div><nav class="topnav" aria-label="个人工作流导航"><button disabled id="flowNav" class="active" aria-current="page">工作流</button><button disabled id="libraryNav">插件库</button><button disabled id="executionsNav">执行记录</button><button disabled id="preferencesNav">偏好设置</button></nav><div id="editorNavWarning" class="editor-nav-warning" hidden><span class="editor-idle-dot" aria-hidden="true"></span><span id="editorNavCountdown" role="timer" aria-live="off"></span><button id="editorNavKeepAlive" class="small">继续使用</button></div></header>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>工作流 · HelixHarness</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/workbench.css"></head><body class="wp-shell">
+<header class="brandbar"><div class="brand"><span class="brandmark">HH</span>HelixHarness</div><nav class="topnav" aria-label="个人工作流导航"><button disabled id="workbenchNav">需求</button><button disabled id="flowNav" class="active" aria-current="page">工作流</button><button disabled id="libraryNav">插件库</button><button disabled id="executionsNav">执行记录</button><button disabled id="preferencesNav">偏好设置</button></nav><div id="editorNavWarning" class="editor-nav-warning" hidden><span class="editor-idle-dot" aria-hidden="true"></span><span id="editorNavCountdown" role="timer" aria-live="off"></span><button id="editorNavKeepAlive" class="small">继续使用</button></div></header>
 <div class="layout">
 <main><div id="editorServiceNotice" class="note editor-service-notice" role="status" hidden><span id="editorServiceNoticeText"></span><button id="editorKeepAlive" class="small">继续使用</button></div>
 <header class="purpose" hidden><p class="eyebrow">HELIXHARNESS · 工作流设置</p><h1>让 AI 按你的研发流程做需求</h1><p>选一套流程，按需加入自己的检查。以后在 Codex 或 Claude Code 中发起新需求，AI 就会按这些步骤执行。</p></header>
 <ol id="setupProgress" class="setup-progress" aria-label="配置步骤"><li id="chooseProgress" aria-current="step"><span>1</span><div>选择流程<small>先用推荐配置</small></div></li><li id="editProgress"><span>2</span><div>按需调整<small>可以直接保留默认</small></div></li><li id="saveProgress"><span>3</span><div>保存并使用<small>用于以后新建的需求</small></div></li></ol>
 <div id="connectionError" class="connection-error" role="alert" hidden><div><strong id="connectionTitle">暂时无法连接本地配置服务</strong><p id="connectionHelp"></p></div><button id="retryConnection">重新连接</button></div>
 <div id="message" role="status" aria-live="polite" hidden><span id="messageText"></span><button id="messageDismiss" type="button" aria-label="关闭提示">×</button></div>
+
+<section id="workbenchView" hidden aria-labelledby="workbenchTitle">
+  <header class="workbench-heading"><div><h1 id="workbenchTitle">发起需求</h1><p id="workbenchProject" class="muted"></p></div><button id="workbenchHistory" type="button" class="quiet">执行记录</button></header>
+  <p id="workbenchUnavailable" class="note" hidden>请从已初始化的多仓工作区运行 <code>helix workflow .</code>。</p>
+  <form id="workbenchStart" class="workbench-card" hidden>
+    <label>需求标识<input id="workbenchFeature" required maxlength="64" pattern="[a-zA-Z0-9][a-zA-Z0-9._\-]*" placeholder="例如 asset-list-filter"></label>
+    <fieldset><legend>需求来源</legend><div class="workbench-source">
+      <label><input type="radio" name="workbench-source" value="text" checked> 直接填写</label>
+      <label><input type="radio" name="workbench-source" value="file"> 上传 Markdown</label>
+    </div>
+    <label id="workbenchTextLabel">需求描述<textarea id="workbenchDescription" required rows="8" placeholder="描述期望变化和验收条件"></textarea></label>
+    <label id="workbenchFileLabel" hidden>Markdown 文件<input id="workbenchFile" type="file" accept=".md,text/markdown"></label>
+    </fieldset>
+    <fieldset><legend>参与仓库</legend><div id="workbenchRepos"></div><p class="muted">从协调仓记录的提交准备独立分支。</p></fieldset>
+    <button type="submit" class="primary">准备分支并生成方案</button>
+  </form>
+  <section id="workbenchCurrent" hidden>
+    <ol id="workbenchStages" class="workbench-stages" aria-label="需求流程"></ol>
+    <div class="workbench-grid">
+      <aside class="workbench-card workbench-side">
+        <h2 id="workbenchStatus" role="status"></h2><p id="workbenchSource"></p>
+        <ul id="workbenchBranches" class="workbench-branches"></ul>
+        <form id="workbenchQuestion" hidden><h3>需要你确认</h3><div id="workbenchQuestionFields"></div><button class="primary">提交回答</button></form>
+        <form id="workbenchReview" hidden>
+          <label id="workbenchFeedbackLabel">退回意见<textarea id="workbenchFeedback" rows="4" maxlength="12000"></textarea></label>
+          <div class="workbench-actions">
+            <button id="workbenchNext" type="button" class="primary"></button>
+            <button id="workbenchRevise" type="submit">退回重做</button>
+          </div>
+        </form>
+        <details id="workbenchAgent" hidden><summary>执行回复</summary><pre id="workbenchAgentText"></pre></details>
+      </aside>
+      <article class="workbench-card workbench-reader">
+        <h2>阶段文档</h2>
+        <label id="workbenchDocumentPicker" hidden><span class="muted">选择工件</span><select id="workbenchDocuments"></select></label>
+        <div id="workbenchMarkdown" class="workbench-markdown"></div>
+      </article>
+    </div>
+  </section>
+  <p id="workbenchError" class="formerror" role="alert" hidden></p>
+</section>
 
 <section id="workflowHome" hidden><section class="workflow-section"><div class="workflow-section-head"><div><p class="eyebrow">MY WORKFLOWS</p><h1>我的工作流</h1><p>勾选即使用，取消即停用。同一目录最多一套，仅影响新需求。</p></div><div class="actions"><button id="newWorkflow" class="wp-primary primary">＋ 新增工作流</button></div></div><div id="workflowDraftNotice" hidden></div><p id="workflowUsageSummary" class="workflow-usage-summary" aria-live="polite"></p><div id="myWorkflows" class="workflow-cards"></div><div class="workflow-notices"><details id="workflowConfigNotice" class="workflow-notice config-notice" hidden><summary id="workflowConfigSummary"></summary><p>此配置问题会影响工作流使用，请展开查看原因并处理。</p><p id="workflowConfigDetails"></p></details></div></section><section class="workflow-section official-workflows"><div class="workflow-section-head"><div><p class="eyebrow">HELIXHARNESS</p><h2 id="officialHeading">官方工作流</h2><p id="officialDescription">从现成组合开始，了解执行过程后应用为自己的方案。</p></div></div><div id="officialWorkflows" class="workflow-cards"></div></section></section>
 <section id="welcome" class="getting-started" aria-labelledby="welcomeTitle"><div class="starter-copy"><p class="eyebrow">第一次使用 · 推荐从这里开始</p><h2 id="welcomeTitle">先用一套完整的基础流程</h2><p>已经包含需求确认、代码实现、测试、评审和归档。无需填写参数。</p><ol class="starter-flow"><li><strong>确认需求</strong><span>明确做什么、怎么验收</span></li><li><strong>实现与验证</strong><span>写代码、跑测试、做评审</span></li><li><strong>归档结果</strong><span>保留变更和验证记录</span></li></ol><button id="startBasic" class="primary" disabled>使用基础研发流程 →</button><p class="starter-note">先预览，再保存。你可以随时添加自己的步骤。</p></div><aside class="starter-alternative"><h3>需要检查验收标准？</h3><p>在插件库中选择随包的验收标准检查，添加到自己的工作流。</p><button id="browseLibrary" class="quiet">打开插件库</button></aside></section>
@@ -73,4 +114,4 @@
 <dialog id="workflowCheckDialog" class="wp-dialog" aria-labelledby="workflowCheckTitle"><div class="dialoghead"><div><h2 id="workflowCheckTitle">快速验证工作流</h2><p id="workflowCheckSummary">检查已保存配置，不调用模型、不执行插件。</p></div><button data-close aria-label="关闭验证">×</button></div><div class="dialogbody"><ol id="workflowCheckResults" class="workflow-check-results"></ol><div id="workflowCheckError" class="formerror" hidden></div><section id="workflowTrialSection" hidden><h3>下一步：真实试跑</h3><p>选择试跑使用的 Agent，将生成的指令复制到该 Agent 的对话中，在独立测试副本中执行并保留记录和产物。</p><label>试跑 Agent<select id="workflowTrialHost"><option value="">请选择 Agent</option></select></label><details id="workflowTrialPreview" hidden><summary>查看试跑指令</summary><pre id="workflowTrialPrompt" class="mono"></pre></details><button id="copyWorkflowTrial" disabled>复制试跑指令</button></section></div><div class="dialogfoot"><button data-close>关闭</button></div></dialog>
 
 <dialog id="editorConfirmDialog" class="wp-dialog" aria-labelledby="editorConfirmTitle"><div class="dialoghead"><h2 id="editorConfirmTitle">确认操作</h2><button data-close aria-label="关闭确认">×</button></div><div class="dialogbody"><p id="editorConfirmText"></p><div id="editorConfirmError" class="formerror" hidden></div></div><div class="dialogfoot"><button data-close>取消</button><button id="editorConfirmAction" class="primary">确认</button></div></dialog>
-<script src="/app.js"></script><script src="/executions.js"></script><script src="/editor-tools.js"></script></body></html>
+<script src="/app.js"></script><script src="/executions.js"></script><script src="/editor-tools.js"></script><script src="/workbench.js"></script></body></html>

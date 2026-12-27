@@ -93,6 +93,7 @@ def make_server(repo=None, port=0):
     request_lock = RLock()
 
     views = {}
+    workbenches = {}
 
     def serialized(method):
         def handle(handler):
@@ -155,6 +156,15 @@ def make_server(repo=None, port=0):
             require(target in known, '只能查看或管理已登记项目的执行记录。')
             return Path(target)
 
+        def workbench(self):
+            from .scopes import global_root, is_global
+            from .workbench import Workbench
+            require(not is_global(repo), '请先打开已初始化的工作区。')
+            key = (repo, global_root())
+            if key not in workbenches:
+                workbenches[key] = Workbench(*key)
+            return workbenches[key]
+
         @serialized
         def do_GET(self):
             try:
@@ -163,8 +173,8 @@ def make_server(repo=None, port=0):
                     self.send_response(204)
                     self.end_headers()
                     return
-                if self.path in {'/', '/app.js', '/executions.js', '/editor-tools.js', '/style.css'}:
-                    name, mime = {'/': ('index.html', 'text/html'), '/app.js': ('app.js', 'text/javascript'), '/executions.js': ('executions.js', 'text/javascript'), '/editor-tools.js': ('editor-tools.js', 'text/javascript'), '/style.css': ('style.css', 'text/css')}[self.path]
+                if self.path in {'/', '/app.js', '/executions.js', '/editor-tools.js', '/style.css', '/workbench.js', '/workbench.css'}:
+                    name, mime = {'/': ('index.html', 'text/html'), '/app.js': ('app.js', 'text/javascript'), '/executions.js': ('executions.js', 'text/javascript'), '/editor-tools.js': ('editor-tools.js', 'text/javascript'), '/style.css': ('style.css', 'text/css'), '/workbench.js': ('workbench.js', 'text/javascript'), '/workbench.css': ('workbench.css', 'text/css')}[self.path]
                     self.send(200, (assets / name).read_bytes(), mime)
                     return
                 self.authorized()
@@ -175,6 +185,9 @@ def make_server(repo=None, port=0):
                     require(hasattr(self.server, 'editor_controls'), '请通过 helix workflow 启动后台服务。')
                     controls = self.server.editor_controls
                     self.send(200, controls.status())
+                    return
+                if self.path == '/api/workbench':
+                    self.send(200, self.workbench().view())
                     return
                 if self.path == '/api/executions':
                     from .execution_view import execution_view
@@ -201,6 +214,7 @@ def make_server(repo=None, port=0):
                 require(isinstance(body, dict), 'JSON object required')
                 if self.path == '/api/service-stop':
                     require(hasattr(self.server, 'service_info'), 'not a managed service')
+                    require(not self.server.workbench_running(), '需求阶段正在执行，完成后可重启服务。')
                     self.send(200, {'stopping': True})
                     Thread(target=self.server.shutdown, daemon=True).start()
                     return
@@ -220,7 +234,13 @@ def make_server(repo=None, port=0):
                         raise PluginError('未知服务操作。')
                     self.send(200, result)
                     return
-                if self.path == '/api/workflow-check':
+                if self.path == '/api/workbench/create':
+                    result = self.workbench().create(body)
+                elif self.path == '/api/workbench/action':
+                    result = self.workbench().action(body)
+                elif self.path == '/api/workbench/document':
+                    result = self.workbench().document(body)
+                elif self.path == '/api/workflow-check':
                     from .editor_validation import check_workflow
                     value = body.get('repo_root')
                     require(isinstance(value, str) and Path(value).is_absolute() and Path(value).is_dir(),
@@ -342,6 +362,7 @@ def make_server(repo=None, port=0):
                 self.send(400, {'error': str(exc)})
 
     server = ThreadingHTTPServer(('127.0.0.1', port), Handler)
+    server.workbench_running = lambda: any(item.running for item in tuple(workbenches.values()))
     server.session_token = token
     server.local_url = f'http://127.0.0.1:{server.server_port}/#token={token}'
     return server

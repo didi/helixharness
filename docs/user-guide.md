@@ -299,6 +299,14 @@ In **Implementation and verification** (实现与验证), open the preceding plu
 
 **Background service.** In Preferences (偏好设置) → Background service (后台服务), the default is to keep running. To enable idle shutdown, select 5, 30 or 60 minutes and save the setting. A countdown appears in the final 60 seconds. Choose **Continue using** (继续使用) to reset it. Unsaved changes or an operation in progress postpone shutdown. To stop the service manually, choose **Stop background service** (关闭后台服务) and confirm. Saved workflows and execution history are retained, and active AI workflows can continue. Run `helix workflow` to reopen the editor. [Single-repository workflow plugin protocol](../helixharness/reference/workflow-plugins.md)
 
+#### Start a requirement in the Workspace editor
+
+Run `helix workflow .` in an initialized multi-repository Workspace and open the Requirements tab. Enter a requirement ID and description, or upload a UTF-8 Markdown file up to 128 KiB. Select the participating repositories. The editor uses the revisions recorded by the coordinator to create isolated checkouts and `helix/<requirement-id>` branches in local workflow storage.
+
+Prepare the branches and generate a proposal with your signed-in local Codex installation. Read the Workspace and repository specs and tasks, then request revisions or approve implementation. Review the verification reports before archiving. Answer any follow-up questions on the current requirement page. Archiving preserves history in Execution Records and does not commit or push changes.
+
+Each coordinator has one current requirement. Start another after archiving. You can close the browser and return to the current requirement while the local service is running.
+
 ### Workflow Artifacts
 
 As initialization and feature execution proceed, the main artifacts in an application repository are:
