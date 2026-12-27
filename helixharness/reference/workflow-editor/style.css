@@ -210,9 +210,10 @@ body.wp-shell{display:block;min-height:100vh;background:#f6f8fb}
 
 .template-preview{width:min(760px,calc(100vw - 32px));max-width:760px}
 .template-stage{border:1px solid #dde5e0;border-radius:9px;margin:0 0 16px;overflow:hidden}
-.template-stage>header{display:flex;gap:12px;align-items:center;padding:14px 18px;background:#f2f6f2;border-bottom:1px solid #dde5e0}
+.template-stage>header{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:14px 18px;background:#f2f6f2;border-bottom:1px solid #dde5e0}
 .template-stage>header>span{font-size:11px;color:#748779}
 .template-stage h3{font-size:14px;color:#294d39;margin:0}
+.template-stage>header>code{font-size:11px;color:#365246;overflow-wrap:anywhere}
 .template-stage>div{padding:12px 18px}
 .template-core{border-left:2px solid #c9d5cc;padding:10px 14px;margin:8px 0;font-size:13px;color:#42574b;background:#f8faf8}
 .template-slot>small{display:block;font-size:11px;color:#768479;margin:12px 0 6px}

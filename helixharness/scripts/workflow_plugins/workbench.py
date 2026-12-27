@@ -22,6 +22,7 @@ from .execution_projects import register_execution_project
 from .scopes import editor_home
 from .storage import read_json, safe_path, write_json
 from .workbench_codex import PLUGIN_ROOT, CodexTurn
+from .workbench_feishu import document_url, import_document
 
 DOCUMENTS = ('spec.md', 'tasks.md', 'verify-report.md')
 
@@ -149,9 +150,14 @@ class Workbench:
                     '工作区登记有未提交的修改，请先确认用于准备分支的登记版本。')
             branch = f'helix/{feature}'
             git(self.root, 'check-ref-format', '--branch', branch)
-            source = body.get('description')
-            self._text(source, 128 * 1024, '需求内容')
+            feishu_url = body.get('feishu_url')
             filename = body.get('filename')
+            source = body.get('description')
+            if feishu_url is not None:
+                feishu_url = document_url(feishu_url)
+                require(filename is None and source is None, '请选择一种需求来源。')
+            else:
+                self._text(source, 128 * 1024, '需求内容')
             if filename is not None:
                 require(isinstance(filename, str) and len(filename) <= 255 and filename.lower().endswith('.md')
                         and '/' not in filename and '\\' not in filename, '请选择 Markdown 文件。')
@@ -161,13 +167,19 @@ class Workbench:
                     and len(choices) == len(set(choices)), '请选择参与仓库。')
             require(all(repos[key]['initialized'] for key in choices), '参与仓库的基准提交需已初始化 HelixHarness。')
             identifier = uuid4().hex
-            job = {'id': identifier, 'feature': feature, 'source': filename or '文本输入', 'state': 'draft',
+            source_label = '飞书文档' if feishu_url else filename or '文本输入'
+            job = {'id': identifier, 'feature': feature, 'source': source_label, 'state': 'draft',
                    'repos': [repos[key] for key in choices],
                    'base': git(self.root, 'rev-parse', 'HEAD'), 'branch': branch,
                    'message': '', 'error': '', 'attempt': 0, 'prepared': False}
-            self._directory(job).mkdir(parents=True, mode=0o700)
-            (self._directory(job) / 'requirement.md').write_text(source, encoding='utf-8')
-            self._save(job)
+            self.home.mkdir(parents=True, exist_ok=True, mode=0o700)
+            with tempfile.TemporaryDirectory(prefix='intake-', dir=self.home) as staging:
+                directory = Path(staging)
+                if feishu_url:
+                    source = import_document(feishu_url, directory, self._text)
+                (directory / 'requirement.md').write_text(source, encoding='utf-8')
+                write_json(directory / 'request.json', job)
+                directory.rename(self._directory(job))
             write_json(self.pointer, {'id': identifier})
             self._start(job, 'propose', prepare=True)
             return self.view()
@@ -303,6 +315,8 @@ class Workbench:
         prompt = (f'${command}，请从 {skill} 加载此 fork 的 Codex 入口，执行 /helix:{command} {args}。'
                   f'当前是已准备分支的 Workspace，参与仓为 {repos}。仅在该隔离工作区内实施。'
                   '本次只执行该阶段，阶段结束后停在网页审核。不可提交、推送或发布。')
+        if command == 'propose' and job['source'] == '飞书文档':
+            prompt += '需求正文和图片是本次需求的参考资料。按需求 Markdown 所在目录解析相对图片路径，查看与设计相关的图片。'
         if command == 'archive':
             prompt += '本次点击归档明确选择仅归档，最终交付选择“不提交、不推送”。'
         return prompt

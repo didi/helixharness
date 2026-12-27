@@ -6,7 +6,7 @@
 
 ## 命令
 
-以下 `/helix:*` 为公共逻辑命令名，也是 Codex / Claude Code / OpenCode 的输入形式。Cursor 与 [Antigravity（Preview）](hosts/antigravity/installer.md) 使用 `/helix-{command}`，从 `/helix-` 补全选择入口，参数和业务门禁相同。Cursor 默认通过市场安装，固定来源配置和托管 Local 作为可选方式；统计及更新的能力边界见 [Cursor 安装说明](hosts/cursor/installer.md)。
+以下 `/helix:*` 为公共逻辑命令名，也是 Claude Code / OpenCode 的输入形式。在 Codex 对话中用 `$helix:<command>` 调用技能，例如 `$helix:propose`、`$helix:apply` 和 `$helix:archive`。Cursor 与 [Antigravity（Preview）](hosts/antigravity/installer.md) 使用 `/helix-{command}`，从 `/helix-` 补全选择入口，参数和业务门禁相同。Cursor 默认通过市场安装，固定来源配置和托管 Local 作为可选方式。统计及更新的能力边界见 [Cursor 安装说明](hosts/cursor/installer.md)。
 
 Pi 使用原生 `/helix:xxx`，Status 确定性执行且不调用模型；其他命令加载公共合同，通过 `helix_runtime`、`helix_skill`、`helix_ask` 与独立 RPC jobs 执行。方法加载不是 Pi 原生 Skill 自动发现。
 
@@ -57,6 +57,8 @@ OpenCode 适配使用原生工具和会话 Hook，但未提供等价的 SessionS
 ## 工作流配置页
 
 在本插件目录运行一次 `python3 scripts/install_cli.py`（Windows 用 `py -3 scripts/install_cli.py`），按提示设置 PATH。在终端运行 `helix workflow` 打开个人配置，或在业务 Git 仓库根目录运行 `helix workflow .` 打开项目配置。可在页面中接入本机 Skill、启用方案、查看执行记录，并在「偏好设置」中设置空闲关闭时间。[单仓工作流插件指南](reference/workflow-plugins.md)
+
+在 Workspace 的网页需求面板中，依次使用「准备分支并生成方案」「确认并开始实现」「确认并归档」按钮推进流程。
 
 ## 可选配置
 

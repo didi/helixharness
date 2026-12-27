@@ -208,7 +208,7 @@ function renderWorkbench(value) {
     blocked:'continue', running:'continue'})[job.state];
   $('workbenchReview').hidden = !action;
   $('workbenchNext').dataset.action = action || '';
-  $('workbenchNext').textContent = ({apply:'确认并开始实现', archive:'确认并归档', new:'发起新需求', continue:'继续当前步骤'})[action] || '';
+  $('workbenchNext').textContent = workbenchStageButtons[action] || ({new:'发起新需求', continue:'继续当前步骤'})[action] || '';
   $('workbenchRevise').hidden = action !== 'apply';
   $('workbenchFeedbackLabel').hidden = !['apply', 'continue'].includes(action);
   $('workbenchFeedback').placeholder = action === 'continue' ? '填写补充信息（可选）' : '填写需要修改的地方';
@@ -252,25 +252,40 @@ async function refreshWorkbench() {
 $('workbenchNav').onclick = () => run(() => showView('workbench'));
 $('workbenchHistory').onclick = () => $('executionsNav').click();
 $('workbenchDocuments').onchange = () => void openWorkbenchDocument();
+function showWorkbenchSource(source) {
+  $('workbenchTextLabel').hidden = source !== 'text';
+  $('workbenchFileLabel').hidden = source !== 'file';
+  $('workbenchFeishuLabel').hidden = source !== 'feishu';
+  $('workbenchDescription').required = source === 'text';
+  $('workbenchFile').required = source === 'file';
+  $('workbenchFeishu').required = source === 'feishu';
+}
 $('workbenchStart').onchange = event => {
-  if (event.target.name !== 'workbench-source') return;
-  const file = event.target.value === 'file';
-  $('workbenchFileLabel').hidden = !file;
-  $('workbenchTextLabel').hidden = file;
-  $('workbenchFile').required = file;
-  $('workbenchDescription').required = !file;
+  if (event.target.name === 'workbench-source') showWorkbenchSource(event.target.value);
 };
 $('workbenchStart').onsubmit = event => {
   event.preventDefault();
   void run(async () => {
-    const data = new FormData(event.currentTarget || $('workbenchStart'));
-    const file = data.get('workbench-source') === 'file' ? $('workbenchFile').files[0] : null;
+    const form = event.currentTarget || $('workbenchStart');
+    const data = new FormData(form);
+    const source = data.get('workbench-source');
+    const file = source === 'file' ? $('workbenchFile').files[0] : null;
     if (file && (!file.name.toLowerCase().endsWith('.md') || file.size > 128 * 1024)) throw Error('请上传 128 KiB 以内的 .md 文件。');
-    const description = file ? new TextDecoder('utf-8', {fatal:true}).decode(await file.arrayBuffer()) : $('workbenchDescription').value;
-    renderWorkbench(await api('workbench/create', {
-      feature: $('workbenchFeature').value, description, filename: file?.name || null,
-      repositories: data.getAll('repositories')
-    }));
+    const input = source === 'feishu' ? {feishu_url: $('workbenchFeishu').value.trim()} : {
+      description: file ? new TextDecoder('utf-8', {fatal:true}).decode(await file.arrayBuffer()) : $('workbenchDescription').value,
+      filename: file?.name || null
+    };
+    const submit = form.querySelector('button[type="submit"]');
+    const label = submit.textContent;
+    if (source === 'feishu') submit.textContent = '正在导入飞书文档…';
+    try {
+      renderWorkbench(await api('workbench/create', {
+        feature: $('workbenchFeature').value, ...input,
+        repositories: data.getAll('repositories')
+      }, source === 'feishu' ? 100000 : undefined));
+    } finally {
+      submit.textContent = label;
+    }
   }, 'workbenchError');
 };
 function sendWorkbenchAction(action, details = {}) {
@@ -280,10 +295,7 @@ function sendWorkbenchAction(action, details = {}) {
     $('workbenchFeedback').value = '';
     if (action === 'new') {
       $('workbenchStart').reset();
-      $('workbenchTextLabel').hidden = false;
-      $('workbenchDescription').required = true;
-      $('workbenchFileLabel').hidden = true;
-      $('workbenchFile').required = false;
+      showWorkbenchSource('text');
       workbenchRepoKey = '';
       await refreshWorkbench();
     }

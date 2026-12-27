@@ -1,5 +1,7 @@
 """Regression coverage for intake, isolation, review gating, and execution history."""
 from pathlib import Path
+import json
+import subprocess
 import tempfile
 import time
 import unittest
@@ -75,6 +77,46 @@ class WorkspaceWorkbenchTest(unittest.TestCase):
     def action(self, job, action, **details):
         return self.workbench.action({'id': job['id'], 'action': action,
                                       'review_digest': job['review_digest'], **details})
+
+    def test_feishu_intake_keeps_embedded_image_with_requirement(self):
+        url = 'https://example.feishu.cn/docx/docExample'
+        input_source = {'feature': 'review-example', 'feishu_url': url + '?from=share#section',
+                        'repositories': ['backend']}
+        actual_run = subprocess.run
+
+        def lark_response(command, *args, **kwargs):
+            if command[0] != 'lark-cli':
+                return actual_run(command, *args, **kwargs)
+            self.assertEqual(command[:2], ['lark-cli', 'docs'])
+            self.assertEqual(command[-2:], ['--as', 'user'])
+            if command[2] == '+fetch':
+                self.assertIn(url, command)
+                data = {'document': {'content': '# Demo\n\n![原型](https://feishu.cn/file/sampleImage)\n'}}
+            else:
+                self.assertEqual(command[2:5], ['+media-preview', '--token', 'sampleImage'])
+                image = kwargs['cwd'] / 'assets/image-01.png'
+                image.write_bytes(b'fixture')
+                data = {'saved_path': str(image), 'content_type': 'image/png'}
+            return subprocess.CompletedProcess(command, 0, json.dumps({'ok': True, 'data': data}).encode(), b'')
+
+        with patch('workflow_plugins.workbench_feishu.subprocess.run', side_effect=lark_response), \
+                patch.object(Workbench, '_start'):
+            job = self.workbench.create(input_source)['job']
+        directory = self.workbench._directory(job)
+        self.assertEqual(job['source'], '飞书文档')
+        self.assertIn(f'> 飞书文档来源：{url}', (directory / 'requirement.md').read_text(encoding='utf-8'))
+        self.assertIn('![原型](assets/image-01.png)', (directory / 'requirement.md').read_text(encoding='utf-8'))
+        self.assertTrue((directory / 'assets/image-01.png').is_file())
+        self.assertIn('相对图片路径', self.workbench._prompt(job, 'propose', '', False, False))
+
+    def test_feishu_import_failure_does_not_create_active_requirement(self):
+        body = {'feature': 'review-example', 'feishu_url': 'https://example.feishu.cn/wiki/demo',
+                'repositories': ['backend']}
+        with patch('workflow_plugins.workbench.import_document', side_effect=PluginError('图片下载失败')):
+            with self.assertRaisesRegex(PluginError, '图片下载失败'):
+                self.workbench.create(body)
+        self.assertIsNone(self.workbench.view()['job'])
+        self.assertEqual(list(self.workbench.home.iterdir()), [])
 
     def test_intake_revision_review_archive_and_history(self):
         stage_status = {'propose': 'review_propose', 'apply': 'review_apply', 'archive': 'archived'}

@@ -112,7 +112,14 @@ OpenCode 适配使用原生工具和会话 Hook，但未提供等价的 SessionS
 
 在要开发的**业务仓库**新开 Agent 会话，Claude Code、Codex、Cursor 与 Qoder 通过宿主原生界面审阅插件 hooks；OpenCode 由插件包注册入口。然后在对话中输入对应宿主的命令。
 
-Codex / Claude Code / OpenCode / Qoder / Pi：
+在 Codex 对话中用 `$helix:…` 调用 Helix 技能。
+
+```text
+$helix:init
+$helix:propose task-filter ./requirements/task-filter.md --loop
+```
+
+Claude Code / OpenCode / Qoder / Pi：
 
 ```text
 /helix:init
@@ -126,17 +133,19 @@ Cursor / Antigravity：
 /helix-propose task-filter ./requirements/task-filter.md --loop
 ```
 
-Cursor 与 Antigravity 使用 `/helix-<command>`，Codex、Claude Code、OpenCode、Qoder 与 Pi 使用 `/helix:<command>`；命令参数和工作流相同。Qoder 的九个入口来自插件 `hosts/qoder/skills/` 下的薄入口，而不是宿主原生命令面，但输入形式和参数一致。
+Codex 使用 `$helix:<command>`，Claude Code、OpenCode、Qoder 与 Pi 使用 `/helix:<command>`，Cursor 与 Antigravity 使用 `/helix-<command>`。各入口的参数相同。Qoder 的入口由插件的 `hosts/qoder/skills/` 提供。
 
 [任务筛选示例](examples/README.md)提供起始项目、需求和独立验收脚本，可直接跟着操作。`--loop` 串联 Propose → Apply → Archive，遇到需要决策的问题或阻断时暂停，不包含代码发布或部署。
 
-也可分别执行 `/helix:propose`、`/helix:apply` 和 `/helix:archive`。详见[九个公开命令](docs/user-guide.zh-CN.md#命令参考)。
+在 Codex 中也可依次调用 `$helix:propose <需求名> <需求或文件路径>`、`$helix:apply <需求名>` 和 `$helix:archive <需求名>`。详见[九个公开命令](docs/user-guide.zh-CN.md#命令参考)。
 
-产品名称为 **HelixHarness**，插件 ID 和命令前缀使用 **`helix`**。使用 `/helix:status`（Cursor：`/helix-status`）查看进度与阻塞，使用 `/helix:config`（Cursor：`/helix-config`）查看或修改统计授权和上报地址。
+产品名称为 **HelixHarness**，插件 ID 为 **`helix`**。Codex 中使用 `$helix:status` 查看进度与阻塞，使用 `$helix:config` 查看或修改统计授权和上报地址。其他宿主按上面的前缀调用同名入口。
 
 ### 工作流插件
 
 在 HelixHarness 仓库根目录运行一次 `python3 helixharness/scripts/install_cli.py`（Windows 用 `py -3 helixharness/scripts/install_cli.py`），将脚本输出的安装目录加入 `PATH`，并保留这份 HelixHarness。在任意目录运行 `helix workflow` 打开个人配置页，或运行 `helix workflow "/path/to/project"` 打开指定 Git 项目的配置页。 [各系统的安装目录与 PATH 设置](docs/installation.md#workflow-editor-terminal-launcher--工作流编辑器终端入口)
+
+Workspace 的网页需求面板按按钮推进。点击「准备分支并生成方案」，审阅方案后点击「确认并开始实现」，验收结果后点击「确认并归档」。
 
 在 Propose、Apply 或 Archive 前后添加 Skill，保存并启用。每个新建的单仓需求会冻结自己的流程和 Skill 资源。[工作流插件协议](helixharness/reference/workflow-plugins.md)
 

@@ -199,6 +199,7 @@ function inputDependencyRow(b,p,key,schema,{readonly=false,workflow=effective?.b
 function inputChoices(b,schema,key){if(key==='manual_results')return [['','未提供'],['context:manual_results','本地人工验收证据']];const choices=[['','不传入'],...availableContexts(b).filter(([,v])=>v[1]===schema.type).map(([k,v])=>['context:'+k,v[0]])];for(const prior of priorBindings(b)){const p=plugin(prior.plugin_id);for(const name of p.outputs.required||[])if(p.outputs.properties[name]?.type===schema.type||(p.outputs.properties[name]?.type==='integer'&&schema.type==='number'))choices.push(['artifact:'+prior.id+'.'+name,'前面插件的结果：'+stepName(editingSteps().find(s=>s.id===prior.slot))+' / '+p.name+' → '+name+'（'+prior.id+'）']);}if(schema.type==='string')choices.push(['file_path','本地文件路径'],['directory','本地目录路径']);choices.push(['literal','直接填写固定内容（JSON）']);return choices;}
 
 const coreStages={propose:['需求确认（Propose）','propose'],apply:['实现与验证（Apply）','apply.implementation'],archive:['归档（Archive）','archive']};
+const workbenchStageButtons={propose:'准备分支并生成方案',apply:'确认并开始实现',archive:'确认并归档'};
 function contextTargets(b,ordered=editingSteps()){const position=ordered.findIndex(s=>s.id===b.slot);return Object.entries(coreStages).filter(([,v])=>position>=0&&position<ordered.findIndex(s=>s.id===v[1]));}
 function outputName(p,key){return p.outputs.properties[key]?.title||(builtinRef(p)?{cases:'测试用例',automation:'自动化用例',review:'检查结论'}[key]:null)||key;}
 function coreContextFields(b,p,{readonly=false,ordered=editingSteps()}={}){
@@ -562,8 +563,13 @@ function templateWorkflowMarkup(t){
   return `<details class="template-plugin"><summary><strong>${esc(p.name)}</strong><span>${triggerLabel(b)} <i>⌄</i></span></summary><div class="template-plugin-config">${p.description?'<p class="skill-description">'+esc(p.description)+'</p>':''}${toolDependencyHint(p)}${pluginConfigurationFields(b,p,{readonly:true,workflow:t,ordered})}${parameterRows.length?'<div class="section"><h3>参数</h3><dl>'+rows(parameterRows)+'</dl></div>':''}</div></details>`;
  };
  const groups=[];
- for(const step of ordered){const key=step.stage;if(groups.at(-1)?.id!==key)groups.push({id:key,name:step.independent?step.name:{propose:'需求确认',apply:'实现与验证',archive:'归档'}[key]||key,steps:[]});groups.at(-1).steps.push(step);}
- return groups.map((group,index)=>`<section class="template-stage"><header><span>${String(index+1).padStart(2,'0')}</span><h3>${esc(group.name)}</h3></header><div>${group.steps.map(step=>step.kind==='core'?`<div class="template-core">${esc(stepName(step))}</div>`:t.bindings.filter(b=>b.slot===step.id).map(b=>`<div class="template-slot"><small>${esc(step.name||names[step.id]||step.id)}</small>${pluginCard(b)}</div>`).join('')).join('')}</div></section>`).join('');
+ for(const step of ordered){const key=step.stage;if(groups.at(-1)?.id!==key)groups.push({id:key,name:step.independent?step.name:coreStages[key]?.[0]||key,command:!step.independent&&Object.hasOwn(coreStages,key)?key:null,steps:[]});groups.at(-1).steps.push(step);}
+ return groups.map((group,index)=>{
+  const command=group.command?`<span>Codex 技能</span><code>${esc(`$helix:${group.command} <需求标识>${group.command==='propose'?' <需求描述或路径>':''}`)}</code>`:'';
+  const webAction=group.command?`<p class="muted tiny">网页按钮「${esc(workbenchStageButtons[group.command])}」</p>`:'';
+  const steps=group.steps.map(step=>step.kind==='core'?`<div class="template-core">${esc(stepName(step))}</div>`:t.bindings.filter(b=>b.slot===step.id).map(b=>`<div class="template-slot"><small>${esc(step.name||names[step.id]||step.id)}</small>${pluginCard(b)}</div>`).join('')).join('');
+  return `<section class="template-stage"><header><span>${String(index+1).padStart(2,'0')}</span><h3>${esc(group.name)}</h3>${command}</header><div>${webAction}${steps}</div></section>`;
+ }).join('');
 }
 async function openProfileView(id,repo){
  const value=await api('profile-view',{profile_id:id,repo_root:repo});

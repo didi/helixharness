@@ -114,7 +114,14 @@ The product name is **HelixHarness**; its plugin ID and command namespace are **
 
 Open a new agent session in the **application repository** you want to develop. On Claude Code, Codex, Cursor and Qoder, review the plugin hooks through the host's native interface; OpenCode registers its surfaces from the plugin package. Then enter the commands for your host in the conversation.
 
-Codex / Claude Code / OpenCode / Qoder / Pi:
+In the Codex conversation, invoke the Helix skills with `$helix:…`.
+
+```text
+$helix:init
+$helix:propose task-filter ./requirements/task-filter.md --loop
+```
+
+Claude Code / OpenCode / Qoder / Pi:
 
 ```text
 /helix:init
@@ -128,17 +135,19 @@ Cursor / Antigravity:
 /helix-propose task-filter ./requirements/task-filter.md --loop
 ```
 
-Cursor and Antigravity use `/helix-<command>` throughout; Codex, Claude Code, OpenCode, Qoder and Pi use `/helix:<command>`. On Qoder the nine entries come from the plugin's `hosts/qoder/skills/` thin entries rather than a native command surface, but the invocation text and arguments are the same.
+The entry syntax is `$helix:<command>` for Codex, `/helix:<command>` for Claude Code, OpenCode, Qoder and Pi, and `/helix-<command>` for Cursor and Antigravity. Arguments are the same. Qoder's entries come from the plugin's `hosts/qoder/skills/` directory.
 
 Use the [self-contained task-filter example](examples/README.md) to get a starter project, requirement and acceptance check. `--loop` runs Propose → Apply → Archive, pausing for decisions or blockers. It does not publish or deploy your code.
 
-You can also run `/helix:propose`, `/helix:apply` and `/helix:archive` separately. See [all nine commands](docs/user-guide.md#commands).
+In Codex, you can run `$helix:propose <name> <requirement-or-path>`, `$helix:apply <name>` and `$helix:archive <name>` separately. See [all nine commands](docs/user-guide.md#commands).
 
-Use `/helix:status` (Cursor: `/helix-status`) to inspect progress and blockers, and `/helix:config` (Cursor: `/helix-config`) to view or change telemetry consent and reporting addresses.
+In Codex, use `$helix:status` to inspect progress and blockers, and `$helix:config` to view or change telemetry consent and reporting addresses. Use the same command names with your host's prefix elsewhere.
 
 ### Workflow plugins
 
 From the HelixHarness repository root, run `python3 helixharness/scripts/install_cli.py` once (Windows: `py -3 helixharness/scripts/install_cli.py`). Put the printed bin directory on your `PATH` and keep this copy of HelixHarness in place. From any directory, run `helix workflow` for personal settings or `helix workflow "/path/to/project"` for a Git project. [Installation paths and PATH setup by OS](docs/installation.md#workflow-editor-terminal-launcher--工作流编辑器终端入口)
+
+In the web workbench for a Workspace, follow the buttons to prepare the branches and generate a proposal, confirm and start implementation, then confirm and archive after acceptance.
 
 Add a Skill before or after Propose, Apply, or Archive, then save and enable the workflow. Each new single-repository feature pins its workflow and Skill resources. [Workflow plugin protocol](helixharness/reference/workflow-plugins.md)
 
