@@ -1,5 +1,5 @@
 {
-  "name": "helixharness-marketplace",
+  "name": "dpmap-helix-marketplace",
   "owner": {"name": "HelixHarness contributors"},
   "metadata": {"description": "Standalone HelixHarness Cursor marketplace"},
   "plugins": [

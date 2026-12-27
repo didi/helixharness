@@ -102,7 +102,7 @@ class NativeInstallTests(unittest.TestCase):
 
     def test_payload_verification_never_claims_session_loaded(self):
         self.tool.configure(self.snapshot,True)
-        root=self.tool.home/'plugins/cache/helixharness-marketplace/helix'/('a'*40)
+        root=self.tool.home/'plugins/cache/dpmap-helix-marketplace/helix'/('a'*40)
         root.mkdir(parents=True);(root/'file').write_bytes(b'data')
         self.snapshot['files']={'file':hashlib.sha1(b'blob 4\0data').hexdigest()}
         self.assertEqual(self.tool.check(self.snapshot,root)['session_loaded'],'not_verified')
@@ -126,7 +126,7 @@ class SnapshotTests(unittest.TestCase):
                         raise UpdateHostError('synthetic source is not a commit')
                     return SimpleNamespace(stdout=(actual_sha or 'a'*40)+'\n')
                 if 'show' in argv:
-                    value=({'name':'helixharness-marketplace','plugins':[{'name':'helix','source':source}]} if argv[-1].endswith('marketplace.json') else {'name':'helix','hooks':'./hosts/cursor/hooks.json'})
+                    value=({'name':'dpmap-helix-marketplace','plugins':[{'name':'helix','source':source}]} if argv[-1].endswith('marketplace.json') else {'name':'helix','hooks':'./hosts/cursor/hooks.json'})
                     return SimpleNamespace(stdout=json.dumps(value))
                 if 'ls-tree' in argv:
                     prefix='' if source=='.' else 'helixharness/'

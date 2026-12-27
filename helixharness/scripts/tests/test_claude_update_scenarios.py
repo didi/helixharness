@@ -28,7 +28,7 @@ def emit(value):
 if args == ["plugin", "list", "--json"]:
     entries = []
     for scope, version in state["scope_versions"].items():
-        item = {"id": "helix@helixharness-marketplace", "enabled": True,
+        item = {"id": "helix@dpmap-helix-marketplace", "enabled": True,
                 "scope": scope, "version": version,
                 "installPath": state.get("reported_path", state["plugin_root"])}
         if scope == "project":
@@ -36,13 +36,13 @@ if args == ["plugin", "list", "--json"]:
         entries.append(item)
     emit(entries)
 elif args == ["plugin", "marketplace", "list", "--json"]:
-    emit([{"name": "helixharness-marketplace", "source": "directory",
+    emit([{"name": "dpmap-helix-marketplace", "source": "directory",
            "installLocation": state["marketplace"]}])
-elif args == ["plugin", "marketplace", "update", "helixharness-marketplace"]:
+elif args == ["plugin", "marketplace", "update", "dpmap-helix-marketplace"]:
     if state.get("fail_refresh"):
         sys.exit(18)
     emit({"refreshed": True})
-elif len(args) == 5 and args[:4] == ["plugin", "update", "helix@helixharness-marketplace", "--scope"]:
+elif len(args) == 5 and args[:4] == ["plugin", "update", "helix@dpmap-helix-marketplace", "--scope"]:
     scope = args[4]
     if scope not in state["scope_versions"]:
         sys.exit(92)
@@ -136,7 +136,7 @@ class ClaudeUpdateScenarioTests(unittest.TestCase):
         self.assertEqual((result["current_version"], result["latest_version"]), ("1.0.0", "1.1.0"))
         self.assertFalse(self.authorization.exists())
         self.assertEqual(self.calls(installations_only=True), [])
-        self.assertIn(["plugin", "marketplace", "update", "helixharness-marketplace"], self.calls())
+        self.assertIn(["plugin", "marketplace", "update", "dpmap-helix-marketplace"], self.calls())
         self.assertEqual(self.installed_version(), before)
 
     def test_pending_and_unconfirmed_decision_cannot_install(self):
@@ -177,7 +177,7 @@ class ClaudeUpdateScenarioTests(unittest.TestCase):
         self.assertTrue(result["restart_required"])
         self.assertEqual(self.installed_version(), "1.1.0")
         self.assertEqual(self.calls(installations_only=True), [
-            ["plugin", "update", "helix@helixharness-marketplace", "--scope", "user"]])
+            ["plugin", "update", "helix@dpmap-helix-marketplace", "--scope", "user"]])
         self.install(challenge, code=2)
         self.assertEqual(self.check()["update_status"], "latest")
 
@@ -187,7 +187,7 @@ class ClaudeUpdateScenarioTests(unittest.TestCase):
         self.install(self.approve("project"))
         self.assertEqual(self.native()["scope_versions"], {"user": "1.0.0", "project": "1.1.0"})
         self.assertEqual(self.calls(installations_only=True), [
-            ["plugin", "update", "helix@helixharness-marketplace", "--scope", "project"]])
+            ["plugin", "update", "helix@dpmap-helix-marketplace", "--scope", "project"]])
 
     def test_all_scope_resumes_failed_project_without_repeating_user_update(self):
         self.native(scope_versions={"user": "1.0.0", "project": "1.0.0"})

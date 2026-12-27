@@ -183,7 +183,7 @@ class ProjectHooksTest(unittest.TestCase):
             stale_command = shlex.join([
                 r"C:\Old Python\python.exe",
                 "-X", "utf8",
-                r"C:\Old Plugin\plugins\cache\helixharness-marketplace\helix\1.0.0\scripts\project_linter.py",
+                r"C:\Old Plugin\plugins\cache\dpmap-helix-marketplace\helix\1.0.0\scripts\project_linter.py",
                 "--repo-root", r"C:\Old Checkout",
                 "--linter", "invariant-check",
             ])
@@ -317,7 +317,7 @@ class ProjectHooksTest(unittest.TestCase):
                     "type": "command",
                     "command": windows_command([
                         r"C:\Python's bin\python.exe", "-X", "utf8",
-                        r"C:\Users\team\.claude\plugins\cache\helixharness-marketplace\helix\2.3.2\scripts\project_linter.py",
+                        r"C:\Users\team\.claude\plugins\cache\dpmap-helix-marketplace\helix\2.3.2\scripts\project_linter.py",
                         "--repo-root", r"C:\Old Checkout", "--linter", name,
                     ]),
                     "timeout": 23,

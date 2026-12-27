@@ -67,7 +67,7 @@ class CursorIntegrationTest(unittest.TestCase):
     def test_init_hook_merge_preserves_native_installation_settings(self):
         settings = self.repo / '.cursor/settings.json'
         settings.parent.mkdir()
-        baseline = json.dumps({'plugins': {'helixharness-marketplace/helix': {
+        baseline = json.dumps({'plugins': {'dpmap-helix-marketplace/helix': {
             'enabled': True, 'gitUrl': 'https://example.invalid/release.git',
             'gitRef': 'a' * 40, 'gitPath': './helixharness'}}, 'unrelated': True})
         settings.write_text(baseline)

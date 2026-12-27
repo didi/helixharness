@@ -22,7 +22,7 @@ if os.name == "nt":
 else:
     import fcntl
 
-KEY = "helixharness-marketplace/helix"
+KEY = "dpmap-helix-marketplace/helix"
 MISSING = {"absent": True}
 
 
@@ -91,7 +91,7 @@ def source_snapshot(url, commit, runner=None):
         if git("rev-parse", "FETCH_HEAD^{commit}").strip() != commit:
             raise ValueError("source commit mismatch")
         market = eval_json.loads(git("show", commit + ":.cursor-plugin/marketplace.json"))
-        if not isinstance(market, dict) or market.get("name") != "helixharness-marketplace":
+        if not isinstance(market, dict) or market.get("name") != "dpmap-helix-marketplace":
             raise ValueError("unexpected marketplace")
         entries = market.get("plugins", [])
         if not isinstance(entries, list):
@@ -261,7 +261,7 @@ class ProjectInstall:
     def check(self, snapshot, plugin_root):
         if self.configuration().get("plugins", {}).get(KEY) != snapshot["binding"]:
             raise ValueError("project binding mismatch")
-        expected = self.home / "plugins/cache/helixharness-marketplace/helix" / snapshot["binding"]["gitRef"]
+        expected = self.home / "plugins/cache/dpmap-helix-marketplace/helix" / snapshot["binding"]["gitRef"]
         root = safe(plugin_root)
         if root != expected or self.conflicts():
             raise ValueError("unexpected plugin root or Local conflict")

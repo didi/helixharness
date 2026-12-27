@@ -129,7 +129,7 @@ $ARGUMENTS
 进入业务流程前，读取此 plugin 捆绑的 `reference/version-update-protocol.md`，按“主流程快速版本检查模式”执行：
 
 - 每次命令执行和阶段续跑都调用 `{helix_python} "{plugin_root}/scripts/version_update.py" --platform {canonical_host_id} --repo-root {repo_root} check`；`canonical_host_id` 必须取自预绑定 Host Context，禁止传操作系统名；不得继承任何前序版本结论
-- `check` 只认 `helix@helixharness-marketplace`，自动识别正式安装、处理缓存、刷新同一 marketplace 并动态解析其 plugin source；禁止手工调用 plugin list、读取 CHANGELOG 或猜测版本
+- `check` 只认 `helix@dpmap-helix-marketplace`，自动识别正式安装、处理缓存、刷新同一 marketplace 并动态解析其 plugin source；禁止手工调用 plugin list、读取 CHANGELOG 或猜测版本
 - 严格按脚本最终 `next_action` 执行：`continue_silently` 静默；`prompt_update` 弹框；`block_for_update` 阻断；`continue_with_warning` 只原样输出脚本 `warning` 后继续
 - `update_status=latest|current-newer` 或有效 `skip_effective=true` 时必须静默继续；用户刚选择跳过后也不输出 WARN
 - 快速检查绝不自动安装；选择升级时进入 `/helix:update` 的弹框确认与一次性授权流程

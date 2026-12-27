@@ -76,18 +76,18 @@ pi install /absolute/path/to/helixharness-pi-bundle
 
 macOS 与原生 Windows 的依赖、解释器探测及宿主要求见[跨平台说明](docs/platform-support.md)。Windows Codex 使用 PowerShell；Windows Claude Code 使用 Git for Windows Bash。Cursor 实机验收目前覆盖 macOS，Windows Cursor 不在本期已验证范围。Qoder 的 Host Kit 契约测试已进入 CI 矩阵，但 Qoder App 尚未完成 Windows 实机验收，且只提供 POSIX hook 启动器。
 
-仓库公开后，Codex 和 Claude Code 使用下方终端命令，Cursor 使用随后说明的市场界面安装，Qoder 使用随后说明的本地 ZIP 安装流程；市场安装方式无需先手动克隆源码：
+DpMap HelixHarness 在 [DpMap fork](https://github.com/royalzhao/helixharness) 的本地 `master` 分支维护。Codex 和 Claude Code 从该目录安装。Cursor 使用市场界面，Qoder 使用本地 ZIP。
 
 ```bash
 # Codex
-codex plugin marketplace add https://github.com/didi/helixharness.git
-codex plugin add helix@helixharness-marketplace
+codex plugin marketplace add /absolute/path/to/dpmap-helixharness
+codex plugin add helix@dpmap-helix-marketplace
 ```
 
 ```bash
 # Claude Code
-claude plugin marketplace add https://github.com/didi/helixharness.git
-claude plugin install helix@helixharness-marketplace
+claude plugin marketplace add /absolute/path/to/dpmap-helixharness
+claude plugin install helix@dpmap-helix-marketplace
 ```
 
 Cursor 用户通过 **Customize → helix → Install** 从市场安装，随后重载窗口并新建 Agent。团队管理员需先将已发布的发行仓库导入团队市场。Cursor 使用 `/helix-init`、`/helix-propose` 等入口，详见[市场安装、可选 Local 安装及能力限制](docs/installation.md#cursor-preview)。

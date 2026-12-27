@@ -55,24 +55,24 @@ Propose → Apply → Archive
 | 真实版本评测 | 平台依赖、可用的 Codex 执行环境、模型凭据、可访问的 Git 仓库，以及 Case 所需的构建与测试工具 |
 | 前端预览与视觉验证 | 项目自身的 Node.js、包管理器及浏览器工具；设计服务按实际使用情况配置 |
 
-下面的终端示例使用 Bash / Zsh。Codex/Claude Code 的市场安装无需先手动克隆源码；下方 OpenCode 2.3.2 安装步骤采用源码克隆与本地目录配置，运行平台或开发插件也需要源码副本。下文 Qoder 安装同样需要源码副本，因为该 App 没有等价的市场 CLI。
+下面的终端示例使用 Bash / Zsh。Codex/Claude Code 使用团队插件分支的本地检出目录；下方 OpenCode 2.3.2 安装步骤采用源码克隆与本地目录配置，运行平台或开发插件也需要源码副本。下文 Qoder 安装同样需要源码副本，因为该 App 没有等价的市场 CLI。
 
 ### 1. 安装 HelixHarness 插件
 
-仓库公开后，Codex 和 Claude Code 使用下方对应终端命令，Cursor 使用市场界面安装，Qoder 使用从源码副本构建的插件 ZIP。发布前测试或修改插件时，使用[开发者安装（本地源码）](installation.md#developer-installation)。
+Codex 和 Claude Code 使用下方终端命令，Cursor 使用市场界面安装，Qoder 使用从源码副本构建的插件 ZIP。发布前测试或修改插件时，使用[开发者安装（本地源码）](installation.md#developer-installation)。
 
 **Codex**
 
 ```bash
-codex plugin marketplace add https://github.com/didi/helixharness.git
-codex plugin add helix@helixharness-marketplace
+codex plugin marketplace add /absolute/path/to/dpmap-helixharness
+codex plugin add helix@dpmap-helix-marketplace
 ```
 
 **Claude Code**
 
 ```bash
-claude plugin marketplace add https://github.com/didi/helixharness.git
-claude plugin install helix@helixharness-marketplace
+claude plugin marketplace add /absolute/path/to/dpmap-helixharness
+claude plugin install helix@dpmap-helix-marketplace
 ```
 
 **OpenCode（安装已在 2.3.2 验证）**
@@ -642,7 +642,7 @@ Candidate 生成在普通用户（包括 macOS 本地用户）下默认使用 Co
 <details>
 <summary>为什么安装之后没有命令？</summary>
 
-确认 marketplace 指向整体仓库根目录（独立插件副本可指向插件目录），安装名称是 `helix@helixharness-marketplace`，并在业务仓库中新开宿主会话。如果 CLI 不识别插件子命令，先核对宿主是否支持所用的插件安装方式。
+确认 marketplace 指向整体仓库根目录（独立插件副本可指向插件目录），安装名称是 `helix@dpmap-helix-marketplace`，并在业务仓库中新开宿主会话。如果 CLI 不识别插件子命令，先核对宿主是否支持所用的插件安装方式。
 
 </details>
 

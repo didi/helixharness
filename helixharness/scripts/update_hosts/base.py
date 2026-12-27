@@ -14,8 +14,8 @@ from typing import Any, Mapping, Sequence
 import eval_json
 from process_runtime import kill_group, spawn_group
 
-MARKETPLACE = "helixharness-marketplace"
-PLUGIN_ID = "helix@helixharness-marketplace"
+MARKETPLACE = "dpmap-helix-marketplace"
+PLUGIN_ID = "helix@dpmap-helix-marketplace"
 PLUGIN_NAME = "helix"
 INSPECT_TIMEOUT_SECONDS = 8.0
 MARKETPLACE_TIMEOUT_SECONDS = 20.0

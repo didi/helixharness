@@ -158,7 +158,7 @@ def _is_legacy_claude_linter(command: str, name: str) -> bool:
         plugin = script.parent.parent
         if plugin == path_type(str(PLUGIN_ROOT)):
             return True
-        if plugin.parts[-5:-1] == ("plugins", "cache", "helixharness-marketplace", "helix"):
+        if plugin.parts[-5:-1] == ("plugins", "cache", "dpmap-helix-marketplace", "helix"):
             return True
     return False
 

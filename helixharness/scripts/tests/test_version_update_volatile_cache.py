@@ -40,7 +40,7 @@ class VersionUpdateVolatileCacheTest(unittest.TestCase):
         (root / ".claude-plugin/marketplace.json").write_text(
             json.dumps(
                 {
-                    "name": "helixharness-marketplace",
+                    "name": "dpmap-helix-marketplace",
                     "plugins": [
                         {"name": "helix", "source": ".", "version": VERSION}
                     ],
@@ -53,7 +53,7 @@ class VersionUpdateVolatileCacheTest(unittest.TestCase):
                 {
                     "schema_version": "1.0",
                     "plugin": "helix",
-                    "marketplace": "helixharness-marketplace",
+                    "marketplace": "dpmap-helix-marketplace",
                     "latest_version": VERSION,
                     "minimum_supported_version": "1.0.0",
                     "force_update_below": "1.0.0",
@@ -77,7 +77,7 @@ class VersionUpdateVolatileCacheTest(unittest.TestCase):
         return {
             "installed": [
                 {
-                    "pluginId": "helix@helixharness-marketplace",
+                    "pluginId": "helix@dpmap-helix-marketplace",
                     "installed": True,
                     "enabled": True,
                     "version": VERSION,
@@ -102,7 +102,7 @@ class VersionUpdateVolatileCacheTest(unittest.TestCase):
                 plugin_list_data=self.pluginList(plugin),
                 marketplace_list_data={
                     "marketplaces": [
-                        {"name": "helixharness-marketplace", "root": str(plugin)}
+                        {"name": "dpmap-helix-marketplace", "root": str(plugin)}
                     ]
                 },
                 volatile_cache_path=volatile,
@@ -159,7 +159,7 @@ class VersionUpdateVolatileCacheTest(unittest.TestCase):
                 plugin_list_data=self.pluginList(plugin),
                 marketplace_list_data={
                     "marketplaces": [
-                        {"name": "helixharness-marketplace", "root": str(plugin)}
+                        {"name": "dpmap-helix-marketplace", "root": str(plugin)}
                     ]
                 },
                 volatile_cache_path=volatile,
@@ -189,7 +189,7 @@ class VersionUpdateVolatileCacheTest(unittest.TestCase):
                 plugin_list_data=self.pluginList(plugin),
                 marketplace_list_data={
                     "marketplaces": [
-                        {"name": "helixharness-marketplace", "root": str(plugin)}
+                        {"name": "dpmap-helix-marketplace", "root": str(plugin)}
                     ]
                 },
                 volatile_cache_path=volatile,

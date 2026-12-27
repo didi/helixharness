@@ -29,8 +29,8 @@ class OpenCodeUpdateTest(IsolatedSettingsTestCase):
         plugin = self.source / "helixharness"
         plugin.mkdir()
         def release(version):
-            marketplace = {"name": "helixharness-marketplace", "plugins": [{"name": "helix", "source": "./helixharness", "version": version}]}
-            policy = {"schema_version": "1.0", "plugin": "helix", "marketplace": "helixharness-marketplace", "latest_version": version,
+            marketplace = {"name": "dpmap-helix-marketplace", "plugins": [{"name": "helix", "source": "./helixharness", "version": version}]}
+            policy = {"schema_version": "1.0", "plugin": "helix", "marketplace": "dpmap-helix-marketplace", "latest_version": version,
                 "minimum_supported_version": "1.0.0", "force_update_below": None, "force_update_message": None,
                 "releases": [{"version": value, "date": "2026-11-23", "update_type": "recommended", "title": "Synthetic", "changes": ["Synthetic"], "restart_required": True}
                              for value in ([version, "1.0.0"] if version != "1.0.0" else [version])]}

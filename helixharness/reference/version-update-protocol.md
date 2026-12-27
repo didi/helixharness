@@ -40,9 +40,9 @@ Host Kit 的 update adapter。未来新增宿主必须先实现正式安装识�
 
 脚本内部匹配规则：
 
-1. Claude Code/Codex 只匹配完整 ID `helix@helixharness-marketplace` 且 enabled；`helix-local`、其他 marketplace、手工目录全部忽略。
+1. Claude Code/Codex 只匹配完整 ID `helix@dpmap-helix-marketplace` 且 enabled；`helix-local`、其他 marketplace、手工目录全部忽略。
 2. Claude Code project 安装仅在 `projectPath` 覆盖当前 repo 时生效；多个匹配时选路径最深者，否则选择唯一 user scope。Codex 只接受唯一 enabled/installed 的正式 plugin，scope 固定为 `default`。
-3. Claude Code 当前执行脚本的 plugin root 必须等于 `installPath`，或等于唯一已注册 `source=directory` marketplace 的 manifest 中 `helix.source` 声明的本地路径；该相对路径不得越出 marketplace root。Codex 允许 plugin root 等于 `source.path`，或等于 `${CODEX_HOME:-$HOME/.codex}/plugins/cache/helixharness-marketplace/helix/{selected.version}` 这一精确的宿主管理版本缓存路径。两端版本都必须等于脚本所在的当前宿主 version 权威源（Claude Code 为 `.claude-plugin/marketplace.json` 的 entry version，Codex 为 `.codex-plugin/plugin.json` 的 version）；否则报告 `WARN:helixharness_version_unknown`，不得猜测或跨来源比较。
+3. Claude Code 当前执行脚本的 plugin root 必须等于 `installPath`，或等于唯一已注册 `source=directory` marketplace 的 manifest 中 `helix.source` 声明的本地路径；该相对路径不得越出 marketplace root。Codex 允许 plugin root 等于 `source.path`，或等于 `${CODEX_HOME:-$HOME/.codex}/plugins/cache/dpmap-helix-marketplace/helix/{selected.version}` 这一精确的宿主管理版本缓存路径。两端版本都必须等于脚本所在的当前宿主 version 权威源（Claude Code 为 `.claude-plugin/marketplace.json` 的 entry version，Codex 为 `.codex-plugin/plugin.json` 的 version）；否则报告 `WARN:helixharness_version_unknown`，不得猜测或跨来源比较。
 
 4. Cursor 只接受 `${HELIXHARNESS_CURSOR_HOME:-$HOME/.cursor}/plugins/local/helix`，执行根必须等于已登记安装根。外部 `managed-install.json` 绑定安装 ID、Git 来源/ref、布局；安装目录内 receipt 绑定该登记、版本、commit 和文件摘要。未登记、来源不符、版本或文件被修改时拒绝更新，不接管其他副本。首次安装使用 [Cursor installer](../hosts/cursor/installer.md)。
 
@@ -52,18 +52,18 @@ Host Kit 的 update adapter。未来新增宿主必须先实现正式安装识�
 
 ```bash
 # Claude Code
-claude plugin marketplace update helixharness-marketplace
+claude plugin marketplace update dpmap-helix-marketplace
 claude plugin marketplace list --json
 
 # Codex
 # 先读取来源；本地来源不执行仅支持 Git 来源的 upgrade。
 codex plugin marketplace list --json
 # 仅 Git 来源执行：
-codex plugin marketplace upgrade helixharness-marketplace --json
+codex plugin marketplace upgrade dpmap-helix-marketplace --json
 codex plugin marketplace list --json
 ```
 
-脚本从 marketplace list 中找到唯一 `name == "helixharness-marketplace"`，Claude 读取 `installLocation`、Codex 读取 `root`，记为 `{marketplace_root}`。
+脚本从 marketplace list 中找到唯一 `name == "dpmap-helix-marketplace"`，Claude 读取 `installLocation`、Codex 读取 `root`，记为 `{marketplace_root}`。
 Cursor 从登记的 Git 来源/ref 获取临时、不可变的 commit 快照，只提取公开分发文件，使用 `.cursor-plugin/marketplace.json`。检查只更新版本缓存，不修改已安装副本；来源中的未提交改动不会被发布。
 
 根 manifest 路径由当前 update adapter 的 `marketplace_manifest_path` 提供；路径必须留在所选来源内，禁止越界符号链接。现有两宿主仍读取：
@@ -193,8 +193,8 @@ Codex Desktop 必须完全退出并重新启动，仅新建 task 不足以刷新
 Claude Code 根据实际安装 scope 执行：
 
 ```bash
-claude plugin update helix@helixharness-marketplace --scope user
-claude plugin update helix@helixharness-marketplace --scope project
+claude plugin update helix@dpmap-helix-marketplace --scope user
+claude plugin update helix@dpmap-helix-marketplace --scope project
 ```
 
 如果 user 和 project scope 都启用了 HelixHarness：
@@ -236,12 +236,12 @@ Cursor: ${HELIXHARNESS_CURSOR_HOME:-$HOME/.cursor}/helixharness/version-check-ca
 {
   "schema_version": "1.0",
   "platform": "claude-code",
-  "plugin_id": "helix@helixharness-marketplace",
+  "plugin_id": "helix@dpmap-helix-marketplace",
   "checked_at": "2026-07-04T04:00:00Z",
-  "marketplace": "helixharness-marketplace",
+  "marketplace": "dpmap-helix-marketplace",
   "current_version": "0.9.0",
   "current_scope": "project",
-  "current_source": "helixharness-marketplace",
+  "current_source": "dpmap-helix-marketplace",
   "latest_version": "1.0.0",
   "minimum_supported_version": "0.9.0",
   "force_update_below": "0.9.0",
@@ -274,8 +274,8 @@ Cursor: ${HELIXHARNESS_CURSOR_HOME:-$HOME/.cursor}/helixharness/version-check-ca
 
 1. 上述纳入检查的每次命令和阶段续跑调用 `scripts/version_update.py --platform {platform} --repo-root {repo_root} check`。脚本内部完成正式安装识别、缓存匹配、必要的 marketplace 刷新、动态 source 定位、policy 校验和最终 resolve；命令或 Agent 不得拆开重做。
 2. 未注册宿主固定返回 `unsupported_host + continue_silently`；调用方立即继续业务，不得提示版本、访问宿主 home 或尝试其他来源。
-3. Claude Code / Codex `check` 都只允许 `helix@helixharness-marketplace` 与同一 `helixharness-marketplace` policy 比较。Claude Code 当前执行路径必须匹配所选 `installPath`；Codex 当前执行路径必须匹配所选 `source.path` 或其精确版本化宿主管理 cache。只存在 local/其他来源、当前执行路径不满足对应宿主规则或版本不一致时返回 `WARN:helixharness_version_unknown`，不得继续寻找替代来源。
-4. 缓存缺失、非法、超过 24 小时，或 platform/current version/scope/source 与正式安装不同，脚本刷新 `helixharness-marketplace`。刷新只更新 marketplace snapshot 和版本缓存，不执行 plugin 安装。Codex 从正式 marketplace 的 Git checkout 读取 origin 与当前分支（detached checkout 保持固定提交），在临时目录获取策略快照，读取后删除；不得在 check 中调用会替换已安装缓存的原生 `marketplace upgrade`。
+3. Claude Code / Codex `check` 都只允许 `helix@dpmap-helix-marketplace` 与同一 `dpmap-helix-marketplace` policy 比较。Claude Code 当前执行路径必须匹配所选 `installPath`；Codex 当前执行路径必须匹配所选 `source.path` 或其精确版本化宿主管理 cache。只存在 local/其他来源、当前执行路径不满足对应宿主规则或版本不一致时返回 `WARN:helixharness_version_unknown`，不得继续寻找替代来源。
+4. 缓存缺失、非法、超过 24 小时，或 platform/current version/scope/source 与正式安装不同，脚本刷新 `dpmap-helix-marketplace`。刷新只更新 marketplace snapshot 和版本缓存，不执行 plugin 安装。Codex 从正式 marketplace 的 Git checkout 读取 origin 与当前分支（detached checkout 保持固定提交），在临时目录获取策略快照，读取后删除；不得在 check 中调用会替换已安装缓存的原生 `marketplace upgrade`。
 5. policy 路径必须通过 marketplace manifest 的 `plugins[].source` 动态解析；`version-policy.json` 是唯一决策来源。policy 缺失、结构非法或与 manifest 版本不一致时不得读取 CHANGELOG 猜 latest。
 6. 若远端刷新失败但存在与当前正式安装完全匹配的持久或 Codex 临时正缓存，使用缓存判断；否则写入
    当前安装绑定的 15 分钟临时负缓存并返回 `continue_with_warning + WARN:helixharness_version_check_unavailable`。

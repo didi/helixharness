@@ -1,10 +1,10 @@
 # 安装与更新
 
-完整步骤见[安装指南](../../../docs/installation.md)。当前单仓源码使用仓库根目录的绝对路径；独立插件副本可使用插件目录。公开发布后也可使用 `https://github.com/didi/helixharness.git`，记为 `HELIXHARNESS_SOURCE`。
+完整步骤见[安装指南](../../../docs/installation.md)。当前单仓源码使用仓库根目录的绝对路径；独立插件副本可使用插件目录。将 DpMap fork 的本地 `master` 分支检出后，把该目录的绝对路径记为 `HELIXHARNESS_SOURCE`。
 
 ```bash
 codex plugin marketplace add "$HELIXHARNESS_SOURCE"
-codex plugin add helix@helixharness-marketplace
+codex plugin add helix@dpmap-helix-marketplace
 ```
 
 安装后新开会话确认 9 个公开命令可见：`init`、`propose`、`apply`、`archive`、`bug-fix`、`ut`、`update`、`status`、`config`。更新使用同一已配置 marketplace，`/helix:update` 调用宿主更新适配器。

@@ -20,9 +20,9 @@ The combined repository's `.cursor-plugin/marketplace.json` points to `./helixha
 
 ## Advanced pinned project source / 高级固定来源配置
 
-For reproducible project installation, pin a remote repository and full commit in the project's `.cursor/settings.json`. Keep the plugin key `helixharness-marketplace/helix` and `/helix-xxx` commands. This was tested in Cursor 3.30.14 Agents Window on macOS; it is not an official marketplace listing or acceptance of every Cursor version.
+For reproducible project installation, pin a remote repository and full commit in the project's `.cursor/settings.json`. Keep the plugin key `dpmap-helix-marketplace/helix` and `/helix-xxx` commands. This was tested in Cursor 3.30.14 Agents Window on macOS; it is not an official marketplace listing or acceptance of every Cursor version.
 
-需要固定版本的项目可在 `.cursor/settings.json` 固定远程仓库与完整提交，保留 `helixharness-marketplace/helix` 和 `/helix-xxx`。已实测 macOS Cursor 3.30.14 Agents Window；不代表官方市场上架或所有版本均已验收。
+需要固定版本的项目可在 `.cursor/settings.json` 固定远程仓库与完整提交，保留 `dpmap-helix-marketplace/helix` 和 `/helix-xxx`。已实测 macOS Cursor 3.30.14 Agents Window；不代表官方市场上架或所有版本均已验收。
 
 Merge only the Helix entry into existing settings (do not replace other settings). Replace URL and SHA with a reviewed, reachable release; use `.` for a standalone plugin repository and `./helixharness` for the combined repository:
 
@@ -31,7 +31,7 @@ Merge only the Helix entry into existing settings (do not replace other settings
 ```json
 {
   "plugins": {
-    "helixharness-marketplace/helix": {
+    "dpmap-helix-marketplace/helix": {
       "enabled": true,
       "gitUrl": "https://example.invalid/owner/helixharness.git",
       "gitRef": "REPLACE_WITH_FULL_40_CHARACTER_COMMIT_SHA",

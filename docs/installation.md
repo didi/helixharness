@@ -10,24 +10,24 @@ HelixHarness supports Pi Coding Agent 1.7.0 on macOS. Install Pi’s required No
 
 The shared runtime supports macOS, native Windows and Linux; see [platform support and verification](platform-support.md). Windows Codex uses the PowerShell entrypoint, while Claude Code hooks require Git for Windows Bash. Cursor native acceptance currently covers macOS; Windows Cursor is outside this release's verified scope. Qoder's Host Kit contract tests run in the CI matrix, but the Qoder App has no Windows acceptance yet and only the POSIX hook launcher exists.
 
-Unless marked PowerShell, the examples use Bash/Zsh. `didi/helixharness` is the planned public repository; remote commands become usable after its publication. For testing before publication or modifying the plugin, use [developer installation](#developer-installation).
+Unless marked PowerShell, the examples use Bash/Zsh. The DpMap fork is based on [didi/helixharness](https://github.com/didi/helixharness). For plugin development, use [developer installation](#developer-installation).
 
-This edition uses only the HelixHarness identifiers: `helix@helixharness-marketplace`, logical `/helix:*` commands (Cursor and Antigravity use `/helix-{command}`), `.helixharness/`, `helixharness.workspace.yaml`, and `HELIXHARNESS_*` environment variables. It does not recognize or migrate identifiers, configuration or runtime data from previous branding. Initialize a fresh application copy when validating this edition.
+This edition uses only the HelixHarness identifiers: `helix@dpmap-helix-marketplace`, logical `/helix:*` commands (Cursor and Antigravity use `/helix-{command}`), `.helixharness/`, `helixharness.workspace.yaml`, and `HELIXHARNESS_*` environment variables. It does not recognize or migrate identifiers, configuration or runtime data from previous branding. Initialize a fresh application copy when validating this edition.
 
-## Install from GitHub after publication
+## Install from the local checkout
 
-For Codex and Claude Code, run the following terminal commands. For Cursor, use the [marketplace flow](#cursor). For Qoder, build a local ZIP and install it through the App — see [Qoder](#qoder). These marketplace routes do not require a manual source clone:
+In Codex or Claude Code, register the local checkout of the DpMap fork on `master`. For Cursor, use the [marketplace flow](#cursor). For Qoder, build a local ZIP and install it through the App — see [Qoder](#qoder).
 
 ```bash
 # Codex
-codex plugin marketplace add https://github.com/didi/helixharness.git
-codex plugin add helix@helixharness-marketplace
+codex plugin marketplace add /absolute/path/to/dpmap-helixharness
+codex plugin add helix@dpmap-helix-marketplace
 ```
 
 ```bash
 # Claude Code
-claude plugin marketplace add https://github.com/didi/helixharness.git
-claude plugin install helix@helixharness-marketplace
+claude plugin marketplace add /absolute/path/to/dpmap-helixharness
+claude plugin install helix@dpmap-helix-marketplace
 ```
 
 <a id="pi-preview"></a>
@@ -57,18 +57,12 @@ Clone `feature/antigravity-1.2.0` to test the preview, or clone `main` once it c
 
 ## OpenCode local-directory installation (verified with 2.3.2)
 
-The plugin package lives in this repository's `helixharness/` subdirectory. In the tested OpenCode 2.3.2 client, native `plugin add` accepts npm/Git package specifications, but not an absolute local directory or a Git subdirectory suffix. Clone the repository after publication (replace the destination placeholder), then configure the plugin directory:
-
-```bash
-git clone https://github.com/didi/helixharness.git /absolute/path/to/helixharness-source
-```
-
-Merge this entry into the existing `plugins` array in project or global `opencode.json(c)`, preserving other settings and plugins:
+The plugin package lives in this repository's `helixharness/` subdirectory. In the tested OpenCode 2.3.2 client, native `plugin add` accepts npm/Git package specifications, but not an absolute local directory or a Git subdirectory suffix. From the local DpMap fork checkout on `master`, merge this entry into the existing `plugins` array in project or global `opencode.json(c)`, preserving other settings and plugins:
 
 ```jsonc
 {
   "$schema": "https://opencode.ai/config.json",
-  "plugins": ["/absolute/path/to/helixharness-source/helixharness"]
+  "plugins": ["/absolute/path/to/dpmap-helixharness/helixharness"]
 }
 ```
 
@@ -95,19 +89,19 @@ Use local source when developing the plugin or testing before publication. Downl
 export HELIXHARNESS_SOURCE="$(pwd)"
 # Choose one host:
 codex plugin marketplace add "$HELIXHARNESS_SOURCE"
-codex plugin add helix@helixharness-marketplace
+codex plugin add helix@dpmap-helix-marketplace
 ```
 
 For Claude Code, replace the last two lines with:
 
 ```bash
 claude plugin marketplace add "$HELIXHARNESS_SOURCE"
-claude plugin install helix@helixharness-marketplace
+claude plugin install helix@dpmap-helix-marketplace
 ```
 
 For OpenCode local development, use the same [local-directory configuration](#opencode-local-directory-installation-verified-with-232) with the absolute plugin subdirectory of your source copy; no native `plugin add` step is used.
 
-A standalone plugin copy can still use the absolute path to `helixharness/`; its nested marketplace points to `.`. Register only one source under `helixharness-marketplace` at a time. When switching sources, remove the old marketplace using the host's plugin management first.
+A standalone plugin copy can still use the absolute path to `helixharness/`; its nested marketplace points to `.`. Register only one source under `dpmap-helix-marketplace` at a time. When switching sources, remove the old marketplace using the host's plugin management first.
 
 ## Workflow editor terminal launcher / 工作流编辑器终端入口
 
@@ -228,7 +222,7 @@ On Claude Code and Codex, run `/helix:update` in the host conversation. The plug
 
 ## Uninstall
 
-Use the host's plugin management to uninstall `helix@helixharness-marketplace`; for this repository's OpenCode directory configuration, remove only its entry from the `plugins` array and restart or reload OpenCode; for Qoder, uninstall through Extensions → Installed → the plugin → … → Delete. Generated project knowledge, requirements and business code are retained. Review project hook settings separately if you no longer want the host to invoke HelixHarness in that application repository.
+Use the host's plugin management to uninstall `helix@dpmap-helix-marketplace`; for this repository's OpenCode directory configuration, remove only its entry from the `plugins` array and restart or reload OpenCode; for Qoder, uninstall through Extensions → Installed → the plugin → … → Delete. Generated project knowledge, requirements and business code are retained. Review project hook settings separately if you no longer want the host to invoke HelixHarness in that application repository.
 
 ## 中文说明
 
@@ -240,7 +234,7 @@ Use the host's plugin management to uninstall `helix@helixharness-marketplace`; 
 
 OpenCode 适配使用原生工具和会话 Hook，但未提供等价的 SessionStart/Stop/失败/会话结束业务保证。任务跟踪通过 `scripts/task_plan.py` 原子更新同一份 `tasks.md`。统计在明确授权后记录阶段事实和工作流轨迹，不采集原始会话，token 和未观察到的工具次数保持未知。`/helix:update` 对有明确 Git upstream 的干净源码安装执行既有确认协议，锁定 commit 并仅快进；有本地修改、游离版本或包管理安装时不自动更新。Init 合并 `AGENTS.md`，不创建 `.opencode/` settings；插件在原生 write/edit/patch 成功后执行已有项目巡检，shell 修改仍需显式检查。d-d2c 的 Claude skill-scoped Stop/PreToolUse guard 不执行，采用无 hook / `--bare` 语义，仍须遵守用户决策、视觉验收和完成门禁。
 
-正式发布后，Codex 与 Claude Code 使用上面的 GitHub 安装命令，Cursor 使用市场界面流程，这些市场安装方式无需先手动克隆源码。Qoder 通过 App 安装本地 ZIP：克隆本仓库，在 `helixharness/` 内运行 `python3 scripts/package_qoder_plugin.py` 生成 `dist/helix-<version>.zip`，再由 Qoder 扩展面板或 `qoder-settings.install_extension` 完成安装，之后在 App 内审阅并信任 hooks、新开一个会话；升级须重新打包并安装新版 ZIP，同一会话不会刷新已绑定的 `plugin_root`。OpenCode 的安装已在 2.3.2 验证：按[本地目录安装步骤](#opencode-local-directory-installation-verified-with-232)先克隆本仓库，再将 `helixharness/` 子目录的绝对路径加入项目或全局 `opencode.json(c)` 的 `plugins`；保留已有配置和其他插件，无需 `bun install`，随后重启或重新加载并新开会话。该版本原生 `plugin add` 不接受绝对本地目录或 Git 子目录后缀；其他版本须另行核验。发布前测试或修改插件时，使用[开发者安装（本地源码）](#developer-installation)：先下载或克隆源码；Codex/Claude Code 从**包含两个子项目的根目录**添加本地市场，OpenCode 继续使用上述本地目录配置。根市场指向 `./helixharness`，不会安装平台。独立插件副本仍可添加插件目录本身；同名市场只保留一个来源。
+Codex 与 Claude Code 从 DpMap fork 的本地 `master` 检出目录安装，Cursor 使用市场界面流程。Qoder 通过 App 安装本地 ZIP：克隆本仓库，在 `helixharness/` 内运行 `python3 scripts/package_qoder_plugin.py` 生成 `dist/helix-<version>.zip`，再由 Qoder 扩展面板或 `qoder-settings.install_extension` 完成安装，之后在 App 内审阅并信任 hooks、新开一个会话；升级须重新打包并安装新版 ZIP，同一会话不会刷新已绑定的 `plugin_root`。OpenCode 的安装已在 2.3.2 验证：按[本地目录安装步骤](#opencode-local-directory-installation-verified-with-232)先克隆本仓库，再将 `helixharness/` 子目录的绝对路径加入项目或全局 `opencode.json(c)` 的 `plugins`；保留已有配置和其他插件，无需 `bun install`，随后重启或重新加载并新开会话。该版本原生 `plugin add` 不接受绝对本地目录或 Git 子目录后缀；其他版本须另行核验。发布前测试或修改插件时，使用[开发者安装（本地源码）](#developer-installation)：先下载或克隆源码；Codex/Claude Code 从**包含两个子项目的根目录**添加本地市场，OpenCode 继续使用上述本地目录配置。根市场指向 `./helixharness`，不会安装平台。独立插件副本仍可添加插件目录本身；同名市场只保留一个来源。
 
 安装后新开会话，确认九个命令可见；Claude Code/Codex/Cursor 检查插件 hooks 已审阅并实际执行，Qoder 在扩展面板审阅插件 hooks，OpenCode 检查命令展开后的当前仓库/会话 Host Context 绑定，再在业务仓库运行 `/helix:init`（Cursor 为 `/helix-init`，Qoder 亦为 `/helix:init`，来源是 `hosts/qoder/skills/` 薄入口）并检查项目文档及宿主支持的项目 hooks（OpenCode 不生成项目 hooks）。单仓 Init 还需检查非空的 `docs/harness/index.md`、`docs/knowledge/index.md`、`docs/knowledge/project-context.md` 及对应项目类型要求的其他产物，不能只看“已完成”回复。若出现 `plugin_source_mismatch`，先核对市场来源与当前安装插件，选定正确来源并新开会话，避免混用其他 checkout 或缓存版本。Claude Code/Codex 更新使用 `/helix:update`；本地来源需先自行更新源码，不能把版本识别成功当作已完成跨版本升级。Cursor 在 macOS/Linux 上使用 `/helix-update` 升级已登记的 Helix 托管本地安装，复用检查、确认与一次性授权协议；手工副本和原生市场安装仍通过原安装方式更新。Qoder 的 `plugin_update` 声明为 `unsupported`，`/helix:update` 返回阻断，升级须重新打包并安装新版 ZIP；重跑 `/helix:init` 时 Qoder 的 Host Kit 会按 `--linter` 参数与脚本路径识别自家 handler，自动收敛旧版本目录与不同路径写法留下的重复条目。
 
@@ -255,7 +249,7 @@ From the combined repository root in PowerShell:
 ```powershell
 $env:HELIXHARNESS_SOURCE = (Get-Location).Path
 codex plugin marketplace add "$env:HELIXHARNESS_SOURCE"
-codex plugin add helix@helixharness-marketplace
+codex plugin add helix@dpmap-helix-marketplace
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\helixharness\scripts\runtime_preflight.ps1 check
 ```
 

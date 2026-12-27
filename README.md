@@ -76,18 +76,18 @@ For project scope, run `pi install -l /absolute/path/to/helixharness-pi-bundle` 
 
 For macOS and native Windows setup, interpreter detection and host-specific requirements, see [platform support](docs/platform-support.md). Windows Codex uses PowerShell; Windows Claude Code uses Git for Windows Bash. Cursor native acceptance currently covers macOS; Windows Cursor is outside this release's verified scope. Qoder's Host Kit contract tests run in the CI matrix, but the Qoder App has no Windows acceptance yet and only the POSIX hook launcher exists.
 
-After the repository is public, install Codex and Claude Code plugins with the terminal commands below. Cursor uses the marketplace UI described afterward. Qoder installs through a locally built ZIP because it has no marketplace CLI. These marketplace routes do not require a manual source clone:
+DpMap HelixHarness is maintained in the [DpMap fork](https://github.com/royalzhao/helixharness) on the local `master` branch. Point Codex or Claude Code at that checkout. Cursor uses its marketplace UI and Qoder uses a locally built ZIP.
 
 ```bash
 # Codex
-codex plugin marketplace add https://github.com/didi/helixharness.git
-codex plugin add helix@helixharness-marketplace
+codex plugin marketplace add /absolute/path/to/dpmap-helixharness
+codex plugin add helix@dpmap-helix-marketplace
 ```
 
 ```bash
 # Claude Code
-claude plugin marketplace add https://github.com/didi/helixharness.git
-claude plugin install helix@helixharness-marketplace
+claude plugin marketplace add /absolute/path/to/dpmap-helixharness
+claude plugin install helix@dpmap-helix-marketplace
 ```
 
 Cursor users install `helix` from their Cursor marketplace through **Customize → helix → Install**, then reload the window and open a new Agent. A team administrator first imports the published release repository into the team's marketplace. Cursor uses `/helix-init`, `/helix-propose`, etc. See [marketplace setup, optional Local installation and capability limits](docs/installation.md#cursor-preview).

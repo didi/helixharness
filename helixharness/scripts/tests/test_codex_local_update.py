@@ -18,7 +18,7 @@ class CodexMarketplaceRefreshTest(unittest.TestCase):
 
     def source(self, kind, root="/synthetic/marketplace", source="https://example.invalid/plugin.git"):
         self.runner.run_json.return_value = {
-            "marketplaces": [{"name": "helixharness-marketplace", "root": root,
+            "marketplaces": [{"name": "dpmap-helix-marketplace", "root": root,
                               "marketplaceSource": {"sourceType": kind, "source": source}}]
         }
 
@@ -61,8 +61,8 @@ class CodexMarketplaceRefreshTest(unittest.TestCase):
     def test_native_refresh_is_an_authorized_install_step(self):
         self.source("git")
         steps = self.adapter.install_steps("default", self.runner)
-        self.assertEqual(("codex", "plugin", "marketplace", "upgrade", "--json", "helixharness-marketplace"), steps[0].command)
-        self.assertEqual(("codex", "plugin", "add", "helix@helixharness-marketplace", "--json"), steps[1].command)
+        self.assertEqual(("codex", "plugin", "marketplace", "upgrade", "--json", "dpmap-helix-marketplace"), steps[0].command)
+        self.assertEqual(("codex", "plugin", "add", "helix@dpmap-helix-marketplace", "--json"), steps[1].command)
 
     def test_local_install_does_not_attempt_git_marketplace_upgrade(self):
         self.source("local")

@@ -5,13 +5,14 @@
   "author": {
     "name": "HelixHarness contributors"
   },
+  "repository": "https://github.com/royalzhao/helixharness",
   "license": "Apache-2.0",
   "skills": "./hosts/codex/skills/",
   "interface": {
-    "displayName": "HelixHarness",
+    "displayName": "DpMap HelixHarness",
     "shortDescription": "AI development workflow with harness, knowledge, and verification",
     "longDescription": "HelixHarness is a specification-driven AI development workflow with constraint management, knowledge base, approval gates, multi-agent review, and independent verification. Use /helix: commands to guide AI-driven development.",
-    "developerName": "helixharness",
+    "developerName": "DpMap",
     "category": "Developer Tools",
     "capabilities": [
       "Interactive",

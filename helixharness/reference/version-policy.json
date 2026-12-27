@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "plugin": "helix",
-  "marketplace": "helixharness-marketplace",
+  "marketplace": "dpmap-helix-marketplace",
   "latest_version": "1.2.3",
   "minimum_supported_version": "1.0.0",
   "force_update_below": "1.0.0",

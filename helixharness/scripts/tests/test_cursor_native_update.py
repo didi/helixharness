@@ -15,7 +15,7 @@ class NativeUpdateTests(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
         self.home=Path(self.temp.name).resolve()
-        self.root=self.home/'plugins/cache/helixharness-marketplace/helix'/('a'*40)
+        self.root=self.home/'plugins/cache/dpmap-helix-marketplace/helix'/('a'*40)
         (self.root/'.cursor-plugin').mkdir(parents=True)
         (self.root/'.cursor-plugin/plugin.json').write_text(json.dumps({'name':'helix','version':'1.0.0'}))
         self.adapter=CursorUpdateAdapter(updates._version_text,updates._read_json,home=self.home)

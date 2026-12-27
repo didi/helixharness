@@ -54,24 +54,24 @@ Install **HelixHarness** for everyday development. Add **helixharness-platform**
 | Real version evaluation | Platform dependencies, a working Codex execution environment, model credentials, accessible Git repositories, and the build/test tools required by each Case |
 | Frontend previews and visual verification | Your project's Node.js, package manager, and browser tools; configure design services as needed |
 
-The terminal examples below use Bash / Zsh. Codex/Claude Code marketplace installation does not require a manual clone. The OpenCode 2.3.2 route below uses a source clone and local-directory configuration; running the platform or developing the plugin also requires a source checkout. The Qoder route below needs a source checkout too, because that App has no marketplace CLI.
+The terminal examples below use Bash / Zsh. For Codex or Claude Code, use a local checkout of the DpMap plugin branch. The OpenCode 2.3.2 route below uses a source clone and local-directory configuration; running the platform or developing the plugin also requires a source checkout. The Qoder route below needs a source checkout too, because that App has no marketplace CLI.
 
 ### 1. Install the Plugin
 
-After the repository is public, use the terminal commands below for Codex/Claude Code, the marketplace UI for Cursor, or the plugin ZIP you build from a checkout for Qoder. For testing before publication or modifying the plugin, use [developer installation from local source](installation.md#developer-installation).
+Use the terminal commands below for Codex or Claude Code, the marketplace UI for Cursor, or a plugin ZIP built from a checkout for Qoder. For testing before publication or modifying the plugin, use [developer installation from local source](installation.md#developer-installation).
 
 **Codex**
 
 ```bash
-codex plugin marketplace add https://github.com/didi/helixharness.git
-codex plugin add helix@helixharness-marketplace
+codex plugin marketplace add /absolute/path/to/dpmap-helixharness
+codex plugin add helix@dpmap-helix-marketplace
 ```
 
 **Claude Code**
 
 ```bash
-claude plugin marketplace add https://github.com/didi/helixharness.git
-claude plugin install helix@helixharness-marketplace
+claude plugin marketplace add /absolute/path/to/dpmap-helixharness
+claude plugin install helix@dpmap-helix-marketplace
 ```
 
 **OpenCode (installation verified with 2.3.2)**
@@ -641,7 +641,7 @@ No. Install HelixHarness and make sure your coding agent is signed in or has its
 <details>
 <summary>Why are the commands missing after installation?</summary>
 
-Check that the marketplace points to the combined repository root (or the plugin directory for a standalone copy) and the installed plugin is `helix@helixharness-marketplace`. Open a new host session in your application repository. If the CLI does not recognize plugin subcommands, check whether your host supports the installation method you are using.
+Check that the marketplace points to the combined repository root (or the plugin directory for a standalone copy) and the installed plugin is `helix@dpmap-helix-marketplace`. Open a new host session in your application repository. If the CLI does not recognize plugin subcommands, check whether your host supports the installation method you are using.
 
 </details>
 

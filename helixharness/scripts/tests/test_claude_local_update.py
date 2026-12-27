@@ -21,10 +21,10 @@ class ClaudeLocalInstallationTest(unittest.TestCase):
         self.write_manifest()
         self.adapter = ClaudeCodeUpdateAdapter(str, lambda path: json.loads(path.read_text()))
         self.runner = Mock()
-        self.marketplace = {"name": "helixharness-marketplace", "source": "directory",
+        self.marketplace = {"name": "dpmap-helix-marketplace", "source": "directory",
                             "installLocation": str(self.source)}
         self.runner.run_json.return_value = [self.marketplace]
-        self.installed = [{"id": "helix@helixharness-marketplace", "enabled": True,
+        self.installed = [{"id": "helix@dpmap-helix-marketplace", "enabled": True,
                            "scope": "user", "version": "1.0.0", "installPath": str(self.root / "cache")}]
 
     def write_manifest(self):

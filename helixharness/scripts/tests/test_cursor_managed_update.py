@@ -50,8 +50,8 @@ class CursorManagedUpdateTests(unittest.TestCase):
         plugin = self.source if standalone else self.source / "helixharness"
         plugin.mkdir(exist_ok=True)
         manifest = {"name": "helix", "version": version, "skills": "./hosts/cursor/skills/", "hooks": "./hosts/cursor/hooks.json"}
-        marketplace = {"name": "helixharness-marketplace", "plugins": [{"name": "helix", "source": "." if standalone else "./helixharness", "version": version}]}
-        policy = {"schema_version": "1.0", "plugin": "helix", "marketplace": "helixharness-marketplace", "latest_version": version, "minimum_supported_version": "1.0.0", "force_update_below": None, "force_update_message": None, "releases": [{"version": v, "date": "2026-11-18", "update_type": "recommended", "title": "Synthetic release " + v, "changes": ["Synthetic change"], "restart_required": True} for v in ([version, "1.0.0"] if version != "1.0.0" else [version])]}
+        marketplace = {"name": "dpmap-helix-marketplace", "plugins": [{"name": "helix", "source": "." if standalone else "./helixharness", "version": version}]}
+        policy = {"schema_version": "1.0", "plugin": "helix", "marketplace": "dpmap-helix-marketplace", "latest_version": version, "minimum_supported_version": "1.0.0", "force_update_below": None, "force_update_message": None, "releases": [{"version": v, "date": "2026-11-18", "update_type": "recommended", "title": "Synthetic release " + v, "changes": ["Synthetic change"], "restart_required": True} for v in ([version, "1.0.0"] if version != "1.0.0" else [version])]}
         files = {plugin / ".cursor-plugin/plugin.json": json.dumps(manifest), self.source / ".cursor-plugin/marketplace.json": json.dumps(marketplace), plugin / "reference/version-policy.json": json.dumps(policy), plugin / "skills/example/SKILL.md": payload, plugin / "scripts/example.py": "# Synthetic distribution\n"}
         entries = {}
         for command in ("init", "propose", "apply", "archive", "ut", "bug-fix", "update", "status", "config"):
@@ -66,7 +66,7 @@ class CursorManagedUpdateTests(unittest.TestCase):
         files[plugin / "hosts/cursor/hooks.json"] = '{"version":1,"hooks":{}}'
         files[plugin / "scripts/update_hosts/cursor.py"] = "# Synthetic candidate code; never executed\n"
         if not standalone:
-            files[plugin / ".cursor-plugin/marketplace.json"] = json.dumps({"name": "helixharness-marketplace", "plugins": [{"name": "helix", "source": ".", "version": version}]})
+            files[plugin / ".cursor-plugin/marketplace.json"] = json.dumps({"name": "dpmap-helix-marketplace", "plugins": [{"name": "helix", "source": ".", "version": version}]})
         for path, content in files.items():
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(content, encoding="utf-8")

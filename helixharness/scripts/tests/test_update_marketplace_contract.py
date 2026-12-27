@@ -35,14 +35,14 @@ class UpdateMarketplaceContractTest(unittest.TestCase):
             (root / '.future-plugin').mkdir(exist_ok=True)
         (plugin / '.future-plugin/plugin.json').write_text(json.dumps({'version': '1.0.0'}))
         (self.root / '.future-plugin/marketplace.json').write_text(json.dumps({
-            'name': 'helixharness-marketplace',
+            'name': 'dpmap-helix-marketplace',
             'plugins': [{'name': 'helix', 'source': source, 'version': '1.0.0'}],
         }))
         reference = plugin / 'reference'
         reference.mkdir()
         policy = reference / 'version-policy.json'
         policy.write_text(json.dumps({
-            'schema_version': '1.0', 'plugin': 'helix', 'marketplace': 'helixharness-marketplace',
+            'schema_version': '1.0', 'plugin': 'helix', 'marketplace': 'dpmap-helix-marketplace',
             'latest_version': '1.0.0', 'minimum_supported_version': None,
             'force_update_below': None, 'force_update_message': None,
             'releases': [{'version': '1.0.0', 'date': '2026-11-18',

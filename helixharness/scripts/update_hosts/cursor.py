@@ -196,7 +196,7 @@ class CursorUpdateAdapter(UpdateHostAdapter):
 
     def entry_policy(self, plugin_root: Path) -> dict[str, Any] | None:
         root = plugin_root.expanduser().absolute()
-        cache = self._home / "plugins/cache/helixharness-marketplace/helix"
+        cache = self._home / "plugins/cache/dpmap-helix-marketplace/helix"
         native_namespace = self._home / "plugins/cache"
         if root.parent != cache or not re.fullmatch(r"[0-9a-f]{40}", root.name):
             if root == native_namespace or native_namespace in root.parents:

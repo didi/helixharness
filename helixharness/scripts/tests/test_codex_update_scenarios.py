@@ -42,17 +42,17 @@ def install():
     manifest.write_text(json.dumps(data), encoding="utf-8")
     state["version"] = version
     state_path.write_text(json.dumps(state))
-if args == ["plugin", "list", "--json", "--marketplace", "helixharness-marketplace"]:
-    emit({"installed": [{"pluginId": "helix@helixharness-marketplace", "installed": True,
+if args == ["plugin", "list", "--json", "--marketplace", "dpmap-helix-marketplace"]:
+    emit({"installed": [{"pluginId": "helix@dpmap-helix-marketplace", "installed": True,
         "enabled": True, "version": state["version"],
         "source": {"path": state.get("reported_path", state["plugin_root"])}}]})
 elif args == ["plugin", "marketplace", "list", "--json"]:
-    emit({"marketplaces": [{"name": "helixharness-marketplace", "root": state["marketplace"],
+    emit({"marketplaces": [{"name": "dpmap-helix-marketplace", "root": state["marketplace"],
         "marketplaceSource": {"sourceType": state["kind"], "source": state["release_root"]}}]})
-elif args == ["plugin", "marketplace", "upgrade", "--json", "helixharness-marketplace"]:
+elif args == ["plugin", "marketplace", "upgrade", "--json", "dpmap-helix-marketplace"]:
     install()
     emit({"upgraded": True})
-elif args == ["plugin", "add", "helix@helixharness-marketplace", "--json"]:
+elif args == ["plugin", "add", "helix@dpmap-helix-marketplace", "--json"]:
     if state.get("fail_add"):
         print("synthetic native install failure", file=sys.stderr)
         sys.exit(17)
@@ -136,11 +136,11 @@ class CodexUpdateScenarioTests(unittest.TestCase):
 
     def release(self, root, version, *, required=False):
         files = {
-            ".claude-plugin/marketplace.json": {"name": "helixharness-marketplace", "plugins": [
+            ".claude-plugin/marketplace.json": {"name": "dpmap-helix-marketplace", "plugins": [
                 {"name": "helix", "source": ".", "version": version}]},
             ".codex-plugin/plugin.json": {"name": "helix", "version": version},
             "reference/version-policy.json": {
-                "schema_version": "1.0", "plugin": "helix", "marketplace": "helixharness-marketplace",
+                "schema_version": "1.0", "plugin": "helix", "marketplace": "dpmap-helix-marketplace",
                 "latest_version": version, "minimum_supported_version": "1.0.0",
                 "force_update_below": "1.0.0", "force_update_message": "Synthetic policy",
                 "releases": [{"version": version, "date": "2026-11-18",
@@ -259,7 +259,7 @@ class CodexUpdateScenarioTests(unittest.TestCase):
         self.assertTrue(result["authorization_consumed"])
         self.assertTrue(result["restart_required"])
         self.assertEqual(self.installed_version(), "1.1.0")
-        self.assertEqual(self.calls(mutations_only=True), [["plugin", "add", "helix@helixharness-marketplace", "--json"]])
+        self.assertEqual(self.calls(mutations_only=True), [["plugin", "add", "helix@dpmap-helix-marketplace", "--json"]])
         self.install(challenge, code=2)
         self.assertEqual(self.check()["update_status"], "latest")
 
