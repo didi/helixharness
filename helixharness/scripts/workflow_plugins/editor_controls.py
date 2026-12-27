@@ -58,7 +58,8 @@ class EditorControls:
     def blockers(self):
         now = self.clock()
         self.clients = {k: v for k, v in self.clients.items() if now - v['seen'] <= LEASE_SECONDS}
-        return any(v['dirty'] or v['busy'] for v in self.clients.values())
+        working = getattr(self.server, 'workbench_running', lambda: False)
+        return working() or any(v['dirty'] or v['busy'] for v in self.clients.values())
 
     def status(self):
         with self.lock:
